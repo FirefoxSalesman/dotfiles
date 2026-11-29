@@ -63,7 +63,4 @@ Not all the stuff I've stolen is still here, & most of the places I've stolen fr
 + [ ] Look into holo layer
 + [ ] https://github.com/yoshinari-nomura/efzf
 + [X] Take a look at this https://github.com/offline-ant/phimacs
-+ [ ] Compilation
-  - [ ] Figure out how to have history per project
-  - [ ] Get pkg to be a compile option for home manager
 + [ ] Get the robot to have a look at jdt workspace symbols
