@@ -1,36 +1,62 @@
+{ inputs, ... }:
 {
   flake.homeModules = {
-    ai.programs.emacs.init.usePackage = {
-      agent-shell = {
-        enable = true;
-        custom.agent-shell-cursor-acp-command = [
-          ''"cursor-agent"''
-          ''"acp"''
-        ];
-        hook = [
-          {
-            namesDeferred = [ "agent-shell-mode" ];
-            actions = [
-              "(lambda () (display-line-numbers-mode -1))"
-              "(local! completion-at-point-functions (list 'agent-shell--command-completion-at-point 'agent-shell--file-completion-at-point 'cape-file 'cape-dict 'cape-dabbrev))"
-            ];
-          }
-        ];
-        generalOne.global-leader = {
-          "a" = "'(:ignore t)";
-          "as" = "'agent-shell";
-          "ar" = "'agent-shell-send-region";
-        };
-        config = ''
-          (with-eval-after-load 'evil-collection-agent-shell
-              (efs/evil-collection-remap 'evil-collection-agent-shell-setup
-               'insert agent-shell-mode-map
-               "S-<return>" nil
-               "S-RET" nil))
-        '';
-      };
+    ai = {
+      imports = [ inputs.agent-skills.homeManagerModules.default ];
 
-      popper.setopt.popper-reference-buffers = [ "'agent-shell-mode" ];
+      programs = {
+        agent-skills = {
+          enable = true;
+          sources.emacs = {
+            path = inputs.emacs-skills;
+            subdir = "skills";
+          };
+          skills.enable = [
+            "dired"
+            "open"
+            "select"
+            "highlight"
+            "describe"
+            "github-activity"
+            "emacsclient"
+            "file-links"
+          ];
+          targets.agents.enable = true;
+        };
+
+        emacs.init.usePackage = {
+          agent-shell = {
+            enable = true;
+            custom.agent-shell-cursor-acp-command = [
+              ''"cursor-agent"''
+              ''"acp"''
+            ];
+            hook = [
+              {
+                namesDeferred = [ "agent-shell-mode" ];
+                actions = [
+                  "(lambda () (display-line-numbers-mode -1))"
+                  "(local! completion-at-point-functions (list 'agent-shell--command-completion-at-point 'agent-shell--file-completion-at-point 'cape-file 'cape-dict 'cape-dabbrev))"
+                ];
+              }
+            ];
+            generalOne.global-leader = {
+              "a" = "'(:ignore t)";
+              "as" = "'agent-shell";
+              "ar" = "'agent-shell-send-region";
+            };
+            config = ''
+              (with-eval-after-load 'evil-collection-agent-shell
+                  (efs/evil-collection-remap 'evil-collection-agent-shell-setup
+                   'insert agent-shell-mode-map
+                   "S-<return>" nil
+                   "S-RET" nil))
+            '';
+          };
+
+          popper.setopt.popper-reference-buffers = [ "'agent-shell-mode" ];
+        };
+      };
     };
 
     personalAI.programs = {

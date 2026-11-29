@@ -7,6 +7,7 @@
     emacs-overlay.url = "github:nix-community/emacs-overlay";
     flake-parts.url = "github:hercules-ci/flake-parts";
     import-tree.url = "github:vic/import-tree";
+    agent-skills.url = "github:Kyure-A/agent-skills-nix";
     sops-nix = {
       url = "github:Mic92/sops-nix";
       inputs.nixpkgs.follows = "nixpkgs";
@@ -33,7 +34,12 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
-    # packages
+    emacs-skills = {
+      url = "github:xenodium/emacs-skills";
+      flake = false;
+    };
+
+    # emacs packages
     repeaters = {
       url = "github:mmarshall540/repeaters";
       flake = false;

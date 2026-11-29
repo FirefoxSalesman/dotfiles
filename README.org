@@ -58,10 +58,13 @@ Not all the stuff I've stolen is still here, & most of the places I've stolen fr
   - [X] Try opencode
   - [ ] Try pi
   - [ ] Try cline
+    - [ ] Here's what seems to make cline special:
+      - [ ] Different models for plan & execute
+      - [ ] The ability to automatically create a per-project memory bank (basically, it indexes the project)
+      - [ ] Coding rules (this seems to just be agents.md)
   - [X] Try groq
 + [ ] https://github.com/sini/hm-wrapper-modules
 + [ ] Look into holo layer
-+ [ ] https://github.com/Kyure-A/agent-skills-nix
 + [ ] https://github.com/yoshinari-nomura/efzf
 + [ ] Take a look at this https://github.com/offline-ant/phimacs
 + [ ] Compilation
