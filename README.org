@@ -55,7 +55,6 @@ Not all the stuff I've stolen is still here, & most of the places I've stolen fr
 + [ ] Add keys for majutsu conflicts that're consistent with smerge mode
 + [-] Agents
   - [ ] Try some agent shell extensions
-  - [X] Try opencode
   - [ ] Try pi
   - [X] +Try+ get a layman's understanding of cline
     - Here's what seems to make cline special: The ability to automatically create a per-project memory bank (basically, it indexes the project)

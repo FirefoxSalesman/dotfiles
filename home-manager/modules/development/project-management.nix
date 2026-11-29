@@ -44,27 +44,10 @@
               forge = true;
               todo = true;
             };
+            git-modes.enable = true;
             project = true;
           };
           usePackage = {
-            git-modes = {
-              enable = true;
-              mode = [
-                ''("/\\.gitattributes\\'" . gitattributes-mode)''
-                ''("/info/attributes\\'" . gitattributes-mode)''
-                ''("/git/attributes\\'" . gitattributes-mode)''
-                ''("/\\.gitconfig\\'" . gitconfig-mode)''
-                ''("/\\.git/config\\'" . gitconfig-mode)''
-                ''("/modules/.*/config\\'" . gitconfig-mode)''
-                ''("/git/config\\'" . gitconfig-mode)''
-                ''("/\\.gitmodules\\'" . gitconfig-mode)''
-                ''("/etc/gitconfig\\'" . gitconfig-mode)''
-                ''("/\\.gitignore\\'" . gitignore-mode)''
-                ''("/info/exclude\\'" . gitignore-mode)''
-                ''("/git/ignore\\'" . gitignore-mode)''
-              ];
-            };
-
             magit =
               let
                 mkMajutsuCmd = name: magitCommand: majutsuCommand: ''
@@ -137,54 +120,30 @@
               '';
             };
 
-            project.setopt.project-compilation-buffer-name-function = "'project-prefixed-buffer-name";
-
-            projection-ibuffer = {
-              enable = true;
-              generalOne.project-prefix-map = {
-                C-b = ''`("ibuffer" . ,(cmd! (ibuffer) (ibuffer-filter-by-projection-root (project-current))))'';
-                i = '''("info" . projection-show-project-info)'';
-              };
-            };
-
-            consult-compile-multi = {
-              enable = true;
-              after = [ "compile-multi" ];
-              config = "(consult-compile-multi-mode)";
-            };
-
-            compile-multi-nerd-icons = {
-              enable = true;
-              after = [ "compile-multi" ];
-            };
-
-            projection-multi = {
-              custom.projection-gradle-use-daemon = false;
-              config = ''
+            projection-multi.config = ''
+              (advice-add
+               'projection-multi-npm-scripts--targets-from-file2
+               :override
+               (lambda ()
+                 (hash-table-keys
+                  (gethash
+                   "scripts"
+                   (with-temp-buffer
+                     (insert-file-contents
+                      (expand-file-name
+                       (concat (project-root (project-current)) "package.json")))
+                     (json-parse-string (buffer-string)))))))
+              
+              (with-eval-after-load 'projection-types
                 (advice-add
-                 'projection-multi-npm-scripts--targets-from-file2
-                 :override
-                 (lambda ()
-                   (hash-table-keys
-                    (gethash
-                     "scripts"
-                     (with-temp-buffer
-                       (insert-file-contents
-                        (expand-file-name
-                         (concat (project-root (project-current)) "package.json")))
-                       (json-parse-string (buffer-string)))))))
-                
-                (with-eval-after-load 'projection-types
-                  (advice-add
-                   'projection-gradle-run-build
-                   :override (lambda () (projection-gradle--command "build")))
-                
-                  (oset
-                   projection-project-type-gradle
-                   run
-                   "./gradlew --no-daemon --parallel runClient"))
-              '';
-            };
+                 'projection-gradle-run-build
+                 :override (lambda () (projection-gradle--command "build")))
+              
+                (oset
+                 projection-project-type-gradle
+                 run
+                 "./gradlew --no-daemon --parallel runClient"))
+            '';
 
             forge.config = ''
               (add-to-list 'forge-alist '("gitlab.tetramem-eng.com" "gitlab.tetramem-eng.com/api/v4" "gitlab.tetramem-eng.com"

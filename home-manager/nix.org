@@ -2095,27 +2095,10 @@ I think most of it was from the github page for lsp mode, but it's been a while,
               forge = true;
               todo = true;
             };
+            git-modes.enable = true;
             project = true;
           };
           usePackage = {
-            git-modes = {
-              enable = true;
-              mode = [
-                ''("/\\.gitattributes\\'" . gitattributes-mode)''
-                ''("/info/attributes\\'" . gitattributes-mode)''
-                ''("/git/attributes\\'" . gitattributes-mode)''
-                ''("/\\.gitconfig\\'" . gitconfig-mode)''
-                ''("/\\.git/config\\'" . gitconfig-mode)''
-                ''("/modules/.*/config\\'" . gitconfig-mode)''
-                ''("/git/config\\'" . gitconfig-mode)''
-                ''("/\\.gitmodules\\'" . gitconfig-mode)''
-                ''("/etc/gitconfig\\'" . gitconfig-mode)''
-                ''("/\\.gitignore\\'" . gitignore-mode)''
-                ''("/info/exclude\\'" . gitignore-mode)''
-                ''("/git/ignore\\'" . gitignore-mode)''
-              ];
-            };
-
             magit =
               let
                 mkMajutsuCmd = name: magitCommand: majutsuCommand: ''
@@ -2188,33 +2171,9 @@ I think most of it was from the github page for lsp mode, but it's been a while,
               '';
             };
 
-            project.setopt.project-compilation-buffer-name-function = "'project-prefixed-buffer-name";
-
-            projection-ibuffer = {
-              enable = true;
-              generalOne.project-prefix-map = {
-                C-b = ''`("ibuffer" . ,(cmd! (ibuffer) (ibuffer-filter-by-projection-root (project-current))))'';
-                i = '''("info" . projection-show-project-info)'';
-              };
-            };
-
-            consult-compile-multi = {
-              enable = true;
-              after = [ "compile-multi" ];
-              config = "(consult-compile-multi-mode)";
-            };
-
-            compile-multi-nerd-icons = {
-              enable = true;
-              after = [ "compile-multi" ];
-            };
-
-            projection-multi = {
-              custom.projection-gradle-use-daemon = false;
-              config = ''
-                <<Emacs Development Projection Config>>
-              '';
-            };
+            projection-multi.config = ''
+              <<Emacs Development Projection Config>>
+            '';
 
             forge.config = ''
               (add-to-list 'forge-alist '("gitlab.tetramem-eng.com" "gitlab.tetramem-eng.com/api/v4" "gitlab.tetramem-eng.com"
