@@ -57,18 +57,16 @@ Not all the stuff I've stolen is still here, & most of the places I've stolen fr
   - [ ] Try some agent shell extensions
   - [X] Try opencode
   - [ ] Try pi
-  - [ ] Try cline
-    - [ ] Here's what seems to make cline special:
-      - [ ] Different models for plan & execute
-      - [ ] The ability to automatically create a per-project memory bank (basically, it indexes the project)
-      - [ ] Coding rules (this seems to just be agents.md)
+  - [X] +Try+ get a layman's understanding of cline
+    - Here's what seems to make cline special: The ability to automatically create a per-project memory bank (basically, it indexes the project)
   - [X] Try groq
 + [ ] https://github.com/sini/hm-wrapper-modules
 + [ ] Look into holo layer
 + [ ] https://github.com/yoshinari-nomura/efzf
-+ [ ] Take a look at this https://github.com/offline-ant/phimacs
-+ [ ] Compilation
-  - [ ] Figure out how to have a buffer per project
++ [X] Take a look at this https://github.com/offline-ant/phimacs
++ [-] Compilation
+  - [X] Figure out how to have a buffer per project
   - [ ] Figure out how to have history per project
   - [ ] Get a better multi-compile.
-+ [ ] Get the robot to have a look at jdt:// links
+    - [ ] This is solved with better projection defaults
++ [ ] Get the robot to have a look at jdt workspace symbols

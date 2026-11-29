@@ -88,9 +88,7 @@
                                       (progn (majutsu dir))
                                       (magit dir)))
                           ${mkMajutsuCmd "commit" "(magit-commit)" "(majutsu-bookmark-advance) (majutsu-commit)"}
-                          ${mkMajutsuCmd "pull" "(magit-pull)"
-                            "(call-interactively 'majutsu-git-fetch)"
-                          }
+                          ${mkMajutsuCmd "pull" "(magit-pull)" "(call-interactively 'majutsu-git-fetch)"}
                           ${mkMajutsuCmd "push" "(magit-push)" "(call-interactively 'majutsu-git-push)"}
                           ${mkMajutsuCmd "branch" "(call-interactively (magit-branch))" "(majutsu-bookmark)"}
                 '';
@@ -120,7 +118,10 @@
               extraConfig = ":autoload majutsu-repository-config-id";
               hook = [
                 {
-                  names = [ "find-file" "after-revert" ];
+                  names = [
+                    "find-file"
+                    "after-revert"
+                  ];
                   actions = [ "'majutsu-conflict-ensure-mode" ];
                 }
               ];
@@ -136,12 +137,25 @@
               '';
             };
 
+            project.setopt.project-compilation-buffer-name-function = "'project-prefixed-buffer-name";
+
             projection-ibuffer = {
               enable = true;
               generalOne.project-prefix-map = {
                 C-b = ''`("ibuffer" . ,(cmd! (ibuffer) (ibuffer-filter-by-projection-root (project-current))))'';
                 i = '''("info" . projection-show-project-info)'';
               };
+            };
+
+            consult-compile-multi = {
+              enable = true;
+              after = [ "compile-multi" ];
+              config = "(consult-compile-multi-mode)";
+            };
+
+            compile-multi-nerd-icons = {
+              enable = true;
+              after = [ "compile-multi" ];
             };
 
             projection-multi = {
