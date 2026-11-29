@@ -173,6 +173,16 @@
                         (expand-file-name
                          (concat (project-root (project-current)) "package.json")))
                        (json-parse-string (buffer-string)))))))
+                
+                (with-eval-after-load 'projection-types
+                  (advice-add
+                   'projection-gradle-run-build
+                   :override (lambda () (projection-gradle--command "build")))
+                
+                  (oset
+                   projection-project-type-gradle
+                   run
+                   "./gradlew --no-daemon --parallel runClient"))
               '';
             };
 
