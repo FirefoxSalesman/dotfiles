@@ -11,6 +11,7 @@ audacity4
 autostart
 blender
 cursor
+Cursor
 dconf
 direnv
 discord
@@ -30,6 +31,7 @@ i3status-rust
 ibus/
 java
 JetBrains/
+jiratui/
 jj
 kdeglobals
 kdenliverc

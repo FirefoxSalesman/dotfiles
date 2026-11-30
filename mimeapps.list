@@ -1,4 +1,13 @@
-
 [Default Applications]
 x-scheme-handler/discord=vesktop.desktop
 x-scheme-handler/org-protocol=org-protocol.desktop
+x-scheme-handler/mailto=userapp-Thunderbird-PDDMW3.desktop
+x-scheme-handler/mid=userapp-Thunderbird-PDDMW3.desktop
+message/rfc822=userapp-Thunderbird-PDDMW3.desktop
+x-scheme-handler/net.thunderbird=userapp-Thunderbird-OZPLW3.desktop
+
+[Added Associations]
+x-scheme-handler/mailto=userapp-Thunderbird-PDDMW3.desktop;
+x-scheme-handler/mid=userapp-Thunderbird-PDDMW3.desktop;
+message/rfc822=userapp-Thunderbird-PDDMW3.desktop;
+x-scheme-handler/net.thunderbird=userapp-Thunderbird-OZPLW3.desktop;
