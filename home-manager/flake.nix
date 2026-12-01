@@ -94,6 +94,11 @@
       url = "github:sachac/whisper.el";
       flake = false;
     };
+
+    agent-shell-workspace = {
+      url = "github:gveres/agent-shell-workspace";
+      flake = false;
+    };
   };
 
   outputs = inputs: inputs.flake-parts.lib.mkFlake { inherit inputs; } (inputs.import-tree ./modules);

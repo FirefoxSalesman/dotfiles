@@ -99,6 +99,11 @@
       url = "github:sachac/whisper.el";
       flake = false;
     };
+
+    agent-shell-workspace = {
+      url = "github:gveres/agent-shell-workspace";
+      flake = false;
+    };
   };
 
   outputs = inputs: inputs.flake-parts.lib.mkFlake { inherit inputs; } (inputs.import-tree ./modules);
@@ -144,6 +149,7 @@ in
               mpc-wrapper = packages.mpc-wrapper;
               roll = packages.roll;
               pertab = packages.pertab;
+              agent-shell-workspace = packages.agent-shell-workspace;
               embark = packages.embark;
               code-review = packages.code-review;
               whisper = packages.whisper;
@@ -6771,6 +6777,32 @@ Useful in `speech-input-commands'."
 #+begin_src nix-ts :tangle modules/ai/agents.nix
 { inputs, ... }:
 {
+  perSystem =
+    {
+      lib,
+      pkgs,
+      config,
+      ...
+    }:
+    let
+      epkgs = pkgs.emacs.pkgs;
+    in
+    {
+      packages.agent-shell-workspace = (
+        epkgs.callPackage epkgs.trivialBuild rec {
+          pname = "agent-shell-workspace";
+          version = "current";
+          src = inputs.agent-shell-workspace;
+
+          propagatedUserEnvPkgs = with epkgs; [
+            agent-shell
+          ];
+
+          buildInputs = propagatedUserEnvPkgs;
+        }
+      );
+    };
+
   flake.homeModules = {
     ai = {
       imports = [ inputs.agent-skills.homeManagerModules.default ];
@@ -6831,7 +6863,12 @@ Useful in `speech-input-commands'."
               "agent-shell"
               "org"
             ];
-	    babel = "agent-shell";
+            babel = "agent-shell";
+          };
+
+          agent-shell-workspace = {
+            enable = true;
+            generalOne.project-prefix-map.a = "'agent-shell-workspace-toggle";
           };
 
           popper.setopt.popper-reference-buffers = [ "'agent-shell-mode" ];

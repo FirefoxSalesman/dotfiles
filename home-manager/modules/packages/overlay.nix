@@ -34,6 +34,7 @@ in
               mpc-wrapper = packages.mpc-wrapper;
               roll = packages.roll;
               pertab = packages.pertab;
+              agent-shell-workspace = packages.agent-shell-workspace;
               embark = packages.embark;
               code-review = packages.code-review;
               whisper = packages.whisper;

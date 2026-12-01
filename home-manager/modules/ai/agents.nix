@@ -1,5 +1,31 @@
 { inputs, ... }:
 {
+  perSystem =
+    {
+      lib,
+      pkgs,
+      config,
+      ...
+    }:
+    let
+      epkgs = pkgs.emacs.pkgs;
+    in
+    {
+      packages.agent-shell-workspace = (
+        epkgs.callPackage epkgs.trivialBuild rec {
+          pname = "agent-shell-workspace";
+          version = "current";
+          src = inputs.agent-shell-workspace;
+
+          propagatedUserEnvPkgs = with epkgs; [
+            agent-shell
+          ];
+
+          buildInputs = propagatedUserEnvPkgs;
+        }
+      );
+    };
+
   flake.homeModules = {
     ai = {
       imports = [ inputs.agent-skills.homeManagerModules.default ];
@@ -60,7 +86,12 @@
               "agent-shell"
               "org"
             ];
-	    babel = "agent-shell";
+            babel = "agent-shell";
+          };
+
+          agent-shell-workspace = {
+            enable = true;
+            generalOne.project-prefix-map.a = "'agent-shell-workspace-toggle";
           };
 
           popper.setopt.popper-reference-buffers = [ "'agent-shell-mode" ];
