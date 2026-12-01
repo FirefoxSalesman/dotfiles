@@ -54,6 +54,15 @@
             '';
           };
 
+          ob-agent-shell = {
+            enable = true;
+            after = [
+              "agent-shell"
+              "org"
+            ];
+	    babel = "agent-shell";
+          };
+
           popper.setopt.popper-reference-buffers = [ "'agent-shell-mode" ];
         };
       };

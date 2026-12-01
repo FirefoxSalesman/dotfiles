@@ -39,7 +39,6 @@ Not all the stuff I've stolen is still here, & most of the places I've stolen fr
 
 * TODO Future Improvements
 + [ ] dash template gets cleaned up & goes to live in its own repo
-+ [ ] diff-hl
 + [ ] https://ianyepan.github.io/posts/git-blame-emacs/
 + [-] Port mcdev
   - [ ] Mixin method selector (partially done, but it may be nice if we could have method signatures)
@@ -52,7 +51,6 @@ Not all the stuff I've stolen is still here, & most of the places I've stolen fr
 + [ ] https://github.com/yibie/exc.el
 + [ ] Find a way to make ghostel play nice with eshell
 + [ ] burnish
-+ [ ] Add keys for majutsu conflicts that're consistent with smerge mode
 + [-] Agents
   - [ ] Try some agent shell extensions
   - [ ] Try pi
