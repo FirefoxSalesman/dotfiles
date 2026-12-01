@@ -22,6 +22,11 @@ in
         packages = self.packages.${pkgs.system};
       in
       {
+        # Stock jj still snapshots smudged Git LFS blobs. PR #9635 skips
+        # filter=lfs paths during snapshot (git.ignore-filters defaults to
+        # ["lfs"]); hydrate/commit those files with git lfs instead.
+        jujutsu = inputs.jujutsu-lfs.packages.${pkgs.system}.jujutsu;
+
         emacsPackagesFor =
           emacs:
           ((prev.emacsPackagesFor emacs).overrideScope (
