@@ -298,7 +298,7 @@
               (let ((name (buffer-name)))
                 (efs/register-mixin-to-json
                  (substring name 0 (- (length name) 5)))))
-
+            
             (defun eglot-jdtls-init-opts (server)
               "Return JDT LS initialization options for SERVER.
             Declares the project root and its submodules as workspace folders so
@@ -345,7 +345,7 @@
                   (when-let* ((project (project-current))
                               (servers (gethash project eglot--servers-by-project)))
                     (car servers))))
-
+            
             (defun eglot-java--jdt-uri-handler (_operation &rest args)
               "Support Eclipse jdtls `jdt://' uri scheme."
               (let* ((uri (car args))

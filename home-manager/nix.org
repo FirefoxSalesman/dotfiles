@@ -2198,6 +2198,16 @@ I think most of it was from the github page for lsp mode, but it's been a while,
               '';
             };
 
+            blamer = {
+              enable = true;
+	      hook = [
+		{
+		  names = [ "find-file" ];
+		  actions = [ "'blamer-mode" ];
+		}
+	      ];
+            };
+
             projection-multi.config = ''
               <<Emacs Development Projection Config>>
             '';

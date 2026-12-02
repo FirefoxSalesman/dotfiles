@@ -39,7 +39,6 @@ Not all the stuff I've stolen is still here, & most of the places I've stolen fr
 
 * TODO Future Improvements
 + [ ] dash template gets cleaned up & goes to live in its own repo
-+ [ ] https://ianyepan.github.io/posts/git-blame-emacs/
 + [-] Port mcdev
   - [ ] Mixin method selector (partially done, but it may be nice if we could have method signatures)
   - [X] Mixin @At.value selector
@@ -59,3 +58,4 @@ Not all the stuff I've stolen is still here, & most of the places I've stolen fr
 + [ ] https://github.com/sini/hm-wrapper-modules
 + [ ] Look into holo layer
 + [ ] https://github.com/yoshinari-nomura/efzf
++ [ ] Pull blamer into the framework

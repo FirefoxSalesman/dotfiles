@@ -121,6 +121,16 @@
               '';
             };
 
+            blamer = {
+              enable = true;
+	      hook = [
+		{
+		  names = [ "find-file" ];
+		  actions = [ "'blamer-mode" ];
+		}
+	      ];
+            };
+
             projection-multi.config = ''
               (advice-add
                'projection-multi-npm-scripts--targets-from-file2
