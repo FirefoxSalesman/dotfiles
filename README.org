@@ -52,7 +52,6 @@ Not all the stuff I've stolen is still here, & most of the places I've stolen fr
 + [ ] Find a way to make ghostel play nice with eshell
 + [ ] burnish
 + [-] Agents
-  - [ ] Try some agent shell extensions
   - [ ] Try pi
   - [X] +Try+ get a layman's understanding of cline
     - Here's what seems to make cline special: The ability to automatically create a per-project memory bank (basically, it indexes the project)
@@ -60,5 +59,3 @@ Not all the stuff I've stolen is still here, & most of the places I've stolen fr
 + [ ] https://github.com/sini/hm-wrapper-modules
 + [ ] Look into holo layer
 + [ ] https://github.com/yoshinari-nomura/efzf
-+ [X] Take a look at this https://github.com/offline-ant/phimacs
-+ [ ] Get the robot to have a look at jdt workspace symbols

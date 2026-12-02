@@ -298,6 +298,27 @@
               (let ((name (buffer-name)))
                 (efs/register-mixin-to-json
                  (substring name 0 (- (length name) 5)))))
+
+            (defun eglot-jdtls-init-opts (server)
+              "Return JDT LS initialization options for SERVER.
+            Declares the project root and its submodules as workspace folders so
+            that jdtls indexes the whole workspace and can answer
+            `workspace/symbol' queries."
+              (let* ((project (or (ignore-errors (eglot--project server))
+                                  (project-current)))
+                     (root (file-name-as-directory
+                            (if project (project-root project) default-directory)))
+                     (dirs (cl-delete-duplicates
+                            (cons root
+                                  (mapcar #'file-name-directory
+                                          (append
+                                           (file-expand-wildcards (concat root "*/pom.xml"))
+                                           (file-expand-wildcards (concat root "*/build.gradle"))
+                                           (file-expand-wildcards (concat root "*/build.gradle.kts"))
+                                           (file-expand-wildcards (concat root "*/.project")))))
+                            :test #'string=)))
+                (list :extendedClientCapabilities '(:classFileContentsSupport t)
+                      :workspaceFolders (vconcat (mapcar #'eglot-path-to-uri dirs)))))
           '';
 	  generalTwoConfig.":n".java-ts-mode-map = {
             "S" = ''`,(cmd! (nix-emacs/starred-evil-open 'evil-open-below "block_comment"))'';
@@ -305,7 +326,7 @@
             "o" = "'evil-previous-visual-line";
             "O" = "'evil-scroll-up";
           };
-	  eglot = lib.mkForce ''("jdtls" :initializationOptions (:extendedClientCapabilities (:classFileContentsSupport t)))'';
+	  eglot = lib.mkForce ''("jdtls" :initializationOptions eglot-jdtls-init-opts)'';
 	  config = ''
             (defun eglot-java--make-path (root-dir &rest path-elements)
               "Compose a path from a base folder ROOT-DIR and a set of items PATH-ELEMENTS."
@@ -315,26 +336,45 @@
                   (setq new-path (concat (file-name-as-directory new-path) p)))
                 new-path))
             
+            (defun eglot-java--server ()
+              "Return the Eglot server responsible for the current project.
+            Unlike `eglot-current-server' this also finds the server from
+            buffers Eglot does not manage, such as the minibuffer in which
+            `consult-eglot-symbols' previews `jdt://' locations."
+              (or (eglot-current-server)
+                  (when-let* ((project (project-current))
+                              (servers (gethash project eglot--servers-by-project)))
+                    (car servers))))
+
             (defun eglot-java--jdt-uri-handler (_operation &rest args)
-                          "Support Eclipse jdtls `jdt://' uri scheme."
-                          (let* ((uri (car args))
-                                 (cache-dir (expand-file-name ".eglot-java" (project-root (project-current t))))
-                                 (source-file
-                                  (expand-file-name
-                                   (eglot-java--make-path
-                                    cache-dir
-                                    (save-match-data
-                                      (when (string-match "jdt://contents/\\(.*?\\)/\\(.*\\)\.\\(java\\|class\\)\\?" uri)
-                                        (format "%s.java" (replace-regexp-in-string "/" "." (match-string 2 uri) t t))))))))
-                            (unless (file-readable-p source-file)
-                              (let ((content (jsonrpc-request (eglot-current-server) :java/classFileContents (list :uri uri)))
-                                    (metadata-file (format "%s.%s.metadata"
-                                                           (file-name-directory source-file)
-                                                           (file-name-base source-file))))
-                                (unless (file-directory-p cache-dir) (make-directory cache-dir t))
-                                (with-temp-file source-file (insert content))
-                                (with-temp-file metadata-file (insert uri))))
-                            source-file))
+              "Support Eclipse jdtls `jdt://' uri scheme."
+              (let* ((uri (car args))
+                     (server (eglot-java--server))
+                     (root (or (and server
+                                    (ignore-errors
+                                      (project-root (eglot--project server))))
+                               (when-let* ((project (project-current)))
+                                 (project-root project))
+                               default-directory))
+                     (cache-dir (expand-file-name ".eglot-java" root))
+                     (source-file
+                      (expand-file-name
+                       (eglot-java--make-path
+                        cache-dir
+                        (save-match-data
+                          (when (string-match "jdt://contents/\\(.*?\\)/\\(.*\\)\\.\\(java\\|class\\)\\?" uri)
+                            (format "%s.java" (replace-regexp-in-string "/" "." (match-string 2 uri) t t))))))))
+                (unless (file-readable-p source-file)
+                  (unless server
+                    (user-error "No Eglot server available to fetch %s" uri))
+                  (let ((content (jsonrpc-request server :java/classFileContents (list :uri uri)))
+                        (metadata-file (format "%s.%s.metadata"
+                                               (file-name-directory source-file)
+                                               (file-name-base source-file))))
+                    (unless (file-directory-p cache-dir) (make-directory cache-dir t))
+                    (with-temp-file source-file (insert content))
+                    (with-temp-file metadata-file (insert uri))))
+                source-file))
             
             (add-to-list 'file-name-handler-alist '("\\`jdt://" . eglot-java--jdt-uri-handler))
           '';
