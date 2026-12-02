@@ -46,6 +46,7 @@
               todo = true;
             };
             git-modes.enable = true;
+            git-blame.enable = true;
             project = true;
           };
           usePackage = {
@@ -119,16 +120,6 @@
                 (magit-add-section-hook 'majutsu-log-sections-hook #'magit-todos--insert-todos nil 'append)
                         (majutsu-forge-mode)
               '';
-            };
-
-            blamer = {
-              enable = true;
-	      hook = [
-		{
-		  names = [ "find-file" ];
-		  actions = [ "'blamer-mode" ];
-		}
-	      ];
             };
 
             projection-multi.config = ''

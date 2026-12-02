@@ -46,7 +46,6 @@ Not all the stuff I've stolen is still here, & most of the places I've stolen fr
   - [X] Mixin generator function
     1. Put a new mixin in the mixins folder
     2. Add that mixin to the mixin config
-+ [ ] Get the alias builder to the framework
 + [ ] https://github.com/yibie/exc.el
 + [ ] Find a way to make ghostel play nice with eshell
 + [ ] burnish
@@ -58,4 +57,3 @@ Not all the stuff I've stolen is still here, & most of the places I've stolen fr
 + [ ] https://github.com/sini/hm-wrapper-modules
 + [ ] Look into holo layer
 + [ ] https://github.com/yoshinari-nomura/efzf
-+ [ ] Pull blamer into the framework

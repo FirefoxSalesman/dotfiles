@@ -292,11 +292,11 @@
         "use-package-eglot": "use-package-eglot"
       },
       "locked": {
-        "lastModified": 1795967917,
-        "narHash": "sha256-RCFd++4+f6xxSzVdfNssJQkQ8dR5LxzrVw/PUoEjts0=",
+        "lastModified": 1796227273,
+        "narHash": "sha256-yI9/3g8SJF9mKPb3Yr/Un+F2DMxwktwe/AdU4TyJyZ8=",
         "owner": "firefoxsalesman",
         "repo": "NixEmacs",
-        "rev": "25206d41a092cd9a3152dd3d7bcfa8576fd80924",
+        "rev": "27a54b5b1c2a1f82e88c18573ac7160e37551569",
         "type": "github"
       },
       "original": {
@@ -630,11 +630,11 @@
     "macher-agent": {
       "flake": false,
       "locked": {
-        "lastModified": 1795706063,
-        "narHash": "sha256-zATaHo5z7W5nGiLbdA4Zr5ONX3PJoa0u+lOguW9kTiA=",
+        "lastModified": 1796145164,
+        "narHash": "sha256-7mQqyD+EsOQpV+z6uzHqLT5zhDhPP4IHwBhB7tEvOlk=",
         "owner": "elij",
         "repo": "macher-agent",
-        "rev": "f2a3f71f29676be65ab4d869a9f84885cd044463",
+        "rev": "475c010cf5ddaf3c4d10b0cb2ad377762509f733",
         "type": "github"
       },
       "original": {

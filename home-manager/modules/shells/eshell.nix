@@ -35,10 +35,10 @@
               eshell-save-history-on-exit = false;
             };
             init = ''
-              	    (defun efs/make-eshell ()
-              	      (interactive)
-              	      (eshell 'N))
-              	  '';
+              (defun efs/make-eshell ()
+              	 (interactive)
+              	 (eshell 'N))
+            '';
             config = ''
               (defun efs/configure-eshell ()
                 ;; Bind some useful keys for evil-mode
@@ -81,15 +81,6 @@
                     "@jarvis"
                     (apply 'concat (mapcar (lambda (x) (concat x " ")) args)))))
                 t)
-              (advice-add 'eshell-read-aliases-list :after (lambda (&rest _)
-                              (dolist (alias '(${
-                                lib.optionals (config.home.shellAliases != { }) (
-                                  lib.concatStringsSep " " (
-                                    lib.mapAttrsToList (n: v: ''("${n}" "${v} $*")'') config.home.shellAliases
-                                  )
-                                )
-                              }))
-                                            (add-to-list 'eshell-command-aliases-list alias))))
             '';
           };
 
