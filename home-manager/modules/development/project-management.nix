@@ -1,11 +1,12 @@
 { inputs, ... }:
 {
   perSystem =
-    { pkgs, ... }:
+    { pkgs, system, ... }:
     let
       epkgs = pkgs.emacs.pkgs;
     in
     {
+      overlayAttrs = { inherit (inputs.jujutsu-lfs.packages.${system}) jujutsu; };
       packages.code-review = epkgs.callPackage epkgs.trivialBuild rec {
         pname = "code-review";
         version = "pinned";
