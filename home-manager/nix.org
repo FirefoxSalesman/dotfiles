@@ -2013,7 +2013,6 @@ I think most of it was from the github page for lsp mode, but it's been a while,
     {
       programs.emacs.init = {
         ide = {
-          citre.enable = true;
           dape.enable = true;
           direnv = true;
           treesit-fold.enable = true;
@@ -2100,6 +2099,7 @@ I think most of it was from the github page for lsp mode, but it's been a while,
     {
       programs = {
         mcp.servers.jj = {
+	  enabled = true;
           command = "${pkgs.nodejs}/bin/npx";
           args = [
             "-y"
@@ -2114,7 +2114,6 @@ I think most of it was from the github page for lsp mode, but it's been a while,
               todo = true;
             };
             git-modes.enable = true;
-            git-blame.enable = true;
             project = true;
           };
           usePackage = {
@@ -6442,18 +6441,17 @@ Here are some tips:
   :parents '(gptel-agent)
   :system
   '(:append
-    "# Language Server Protocol
-- If possible, always init the LSP server for the language you're working in before doing any work.
-- If you must reformat a file & an lsp server is available, use the LSP server's formatting capabilities. Refrain from reformatting otherwise.
-- If an LSP server is available, use its search capabilities librerally when trying to understand the codebase.
+    "# Codebase Memory
+- Prefer codebase memory's tools over the default glob/grep tools when trying to find something in a codebase.
+- You must call index_repository before using codebase memory's tools.
 
 # Version Control
 - JJ is used as a version control system.
 - Before doing any work, use the new tool to create a new change.
 - After completing your work, use the describe tool to describe your change.
 ")
-  :pre (lambda () (gptel-mcp-connect '("lsp" "jj") 'sync))
-  :tools '(:append ("mcp-lsp" "mcp-jj")))
+  :pre (lambda () (gptel-mcp-connect '("codebase-memory" "jj") 'sync))
+  :tools '(:append ("mcp-codebase-memory" "mcp-jj")))
 #+end_src
 
 #+name: Web Agent
@@ -6741,21 +6739,17 @@ Useful in `speech-input-commands'."
       enable = true;
       servers = {
         nixos = {
-          enable = true;
+          enabled = true;
           command = lib.getExe pkgs.mcp-nixos;
         };
         memory = {
-          enable = true;
+          enabled = true;
           command = lib.getExe pkgs.mcp-server-memory;
         };
-        lsp = {
-          enable = true;
-          command = "${pkgs.nodejs}/bin/npx";
-          args = [
-            "-y"
-            "@theupsider/lsp-mcp@latest"
-          ];
-        };
+	codebase-memory = {
+	  enabled = true;
+	  command = lib.getExe pkgs.codebase-memory-mcp;
+	};
       };
     };
   };
@@ -6871,7 +6865,10 @@ Useful in `speech-input-commands'."
       opencode = {
         enable = true;
         enableMcpIntegration = true;
-        context = "When you are in a JJ repository, always start a new change before doing any work, & describe that change after you finish your work.";
+        context = ''
+          - When you are in a JJ repository, always start a new change before doing any work, & describe that change after you finish your work.
+          - If you're trying to find something in a codebase, you should prefer the codebase-memory tools over standard read/grep tools.
+        '';
       };
     };
   };

@@ -267,18 +267,17 @@
                 :parents '(gptel-agent)
                 :system
                 '(:append
-                  "# Language Server Protocol
-              - If possible, always init the LSP server for the language you're working in before doing any work.
-              - If you must reformat a file & an lsp server is available, use the LSP server's formatting capabilities. Refrain from reformatting otherwise.
-              - If an LSP server is available, use its search capabilities librerally when trying to understand the codebase.
+                  "# Codebase Memory
+              - Prefer codebase memory's tools over the default glob/grep tools when trying to find something in a codebase.
+              - You must call index_repository before using codebase memory's tools.
               
               # Version Control
               - JJ is used as a version control system.
               - Before doing any work, use the new tool to create a new change.
               - After completing your work, use the describe tool to describe your change.
               ")
-                :pre (lambda () (gptel-mcp-connect '("lsp" "jj") 'sync))
-                :tools '(:append ("mcp-lsp" "mcp-jj")))
+                :pre (lambda () (gptel-mcp-connect '("codebase-memory" "jj") 'sync))
+                :tools '(:append ("mcp-codebase-memory" "mcp-jj")))
             '';
 
             gptel-quick.setopt = mkOllama [ "qwen2.5:3b" ] "-quick";

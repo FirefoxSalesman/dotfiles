@@ -105,7 +105,10 @@
       opencode = {
         enable = true;
         enableMcpIntegration = true;
-        context = "When you are in a JJ repository, always start a new change before doing any work, & describe that change after you finish your work.";
+        context = ''
+          - When you are in a JJ repository, always start a new change before doing any work, & describe that change after you finish your work.
+          - If you're trying to find something in a codebase, you should prefer the codebase-memory tools over standard read/grep tools.
+        '';
       };
     };
   };

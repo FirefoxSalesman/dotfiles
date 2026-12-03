@@ -4,21 +4,17 @@
       enable = true;
       servers = {
         nixos = {
-          enable = true;
+          enabled = true;
           command = lib.getExe pkgs.mcp-nixos;
         };
         memory = {
-          enable = true;
+          enabled = true;
           command = lib.getExe pkgs.mcp-server-memory;
         };
-        lsp = {
-          enable = true;
-          command = "${pkgs.nodejs}/bin/npx";
-          args = [
-            "-y"
-            "@theupsider/lsp-mcp@latest"
-          ];
-        };
+	codebase-memory = {
+	  enabled = true;
+	  command = lib.getExe pkgs.codebase-memory-mcp;
+	};
       };
     };
   };

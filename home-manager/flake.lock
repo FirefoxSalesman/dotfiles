@@ -292,11 +292,11 @@
         "use-package-eglot": "use-package-eglot"
       },
       "locked": {
-        "lastModified": 1796227273,
-        "narHash": "sha256-yI9/3g8SJF9mKPb3Yr/Un+F2DMxwktwe/AdU4TyJyZ8=",
+        "lastModified": 1796280188,
+        "narHash": "sha256-xDEFJkCxmKwY9AAA03r7zPivX/zAWd4keVY+q6LTQ18=",
         "owner": "firefoxsalesman",
         "repo": "NixEmacs",
-        "rev": "27a54b5b1c2a1f82e88c18573ac7160e37551569",
+        "rev": "d287a92a881eb6f34d544ed06208d7bb07320fa0",
         "type": "github"
       },
       "original": {

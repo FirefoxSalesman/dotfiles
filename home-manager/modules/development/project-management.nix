@@ -32,6 +32,7 @@
     {
       programs = {
         mcp.servers.jj = {
+	  enabled = true;
           command = "${pkgs.nodejs}/bin/npx";
           args = [
             "-y"
@@ -46,7 +47,6 @@
               todo = true;
             };
             git-modes.enable = true;
-            git-blame.enable = true;
             project = true;
           };
           usePackage = {
