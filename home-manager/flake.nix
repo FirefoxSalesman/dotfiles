@@ -22,6 +22,11 @@
 
     emacs-init.url = "github:firefoxsalesman/NixEmacs";
 
+    emacs-mcp-server = {
+      url = "github:rhblind/emacs-mcp-server";
+      flake = false;
+    };
+
     # ewm.url = "https://codeberg.org/ezemtsov/ewm/archive/master.tar.gz";
 
     home-manager = {

@@ -170,7 +170,7 @@ Secrets are SOPS-encrypted in `home-manager/secrets/secrets.yaml`; the age key i
 
 `modules/ai/agents.nix` manages OpenCode, `agent-shell`, the global agent skills, and the global OpenCode context. `~/.config/opencode/AGENTS.md` and `~/.config/opencode/opencode.json` are generated symlinks; do not edit them directly. To change global agent behavior, edit `modules/ai/agents.nix` and rebuild.
 
-Repository-specific guidance belongs in this `AGENTS.md`. The `nixos` MCP server (configured in `modules/ai/mcp.nix`) is available for nixpkgs/NixOS option and package lookups; prefer it over guessing package names or option paths.
+Repository-specific guidance belongs in this `AGENTS.md`. The `nixos` MCP server (configured in `modules/ai/mcp.nix`) is available for nixpkgs/NixOS option and package lookups; prefer it over guessing package names or option paths. The `emacs` MCP server (from `rhblind/emacs-mcp-server`) exposes the running Emacs over `~/.cache/emacs/emacs-mcp-server.sock`; it starts with Emacs and is registered through `programs.mcp.servers.emacs` for OpenCode and other MCP clients.
 
 ## Known traps
 

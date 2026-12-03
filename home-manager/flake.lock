@@ -305,6 +305,22 @@
         "type": "github"
       }
     },
+    "emacs-mcp-server": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1794319255,
+        "narHash": "sha256-yF0ojr/+CGhCA7lhzhUijQ6qcWC6jY6EbgK6+8TM7jo=",
+        "owner": "rhblind",
+        "repo": "emacs-mcp-server",
+        "rev": "6509202560334fbbd6e989c600293c860ca76be0",
+        "type": "github"
+      },
+      "original": {
+        "owner": "rhblind",
+        "repo": "emacs-mcp-server",
+        "type": "github"
+      }
+    },
     "emacs-overlay": {
       "inputs": {
         "nixpkgs": "nixpkgs_4",
@@ -1029,6 +1045,7 @@
         "code-review": "code-review",
         "doom-nano-modeline": "doom-nano-modeline",
         "emacs-init": "emacs-init",
+        "emacs-mcp-server": "emacs-mcp-server",
         "emacs-overlay": "emacs-overlay",
         "emacs-skills": "emacs-skills",
         "exwm-qutebrowser": "exwm-qutebrowser",
