@@ -98,7 +98,10 @@
           agent-shell-sidebar = {
             enable = true;
             generalOne.project-prefix-map.a = "'agent-shell-sidebar-toggle";
-            setopt.agent-shell-sidebar-maximum-width = ''"40%"'';
+            setopt = {
+              agent-shell-sidebar-default-config = "(agent-shell-cursor-make-agent-config)";
+              agent-shell-sidebar-minimum-width = ''"25%"'';
+            };
           };
         };
       };

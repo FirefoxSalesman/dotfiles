@@ -13,7 +13,7 @@
         singleMonitorMachine
       ];
     };
-    work-host = { pkgs, ... }: {
+    work-host = { pkgs, lib, ... }: {
       imports = with inputs.self.homeModules; [
         singleMonitorMachine
         workAI
@@ -43,6 +43,7 @@
             jinja2-mode = {
               enable = true;
               mode = [ ''"\\.j2\\'"'' ];
+              eglot = ''("${lib.getExe pkgs.jinja-lsp}")'';
             };
 
             ghostel.init = ''
