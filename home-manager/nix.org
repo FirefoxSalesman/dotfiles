@@ -2045,7 +2045,7 @@ I think most of it was from the github page for lsp mode, but it's been a while,
         };
 
         usePackage = {
-	  rainbow-delimiters = {
+          rainbow-delimiters = {
             enable = true;
             hook = [
               {
@@ -2061,6 +2061,11 @@ I think most of it was from the github page for lsp mode, but it's been a while,
               actions = [ "'hs-minor-mode" ];
             }
           ];
+
+          ediff-wind = {
+            enable = true;
+            setopt.ediff-window-setup-function = "'ediff-setup-windows-plain";
+          };
 
           toml-ts-mode = {
             extraPackages = [ pkgs.tombi ];

@@ -26,7 +26,7 @@
         };
 
         usePackage = {
-	  rainbow-delimiters = {
+          rainbow-delimiters = {
             enable = true;
             hook = [
               {
@@ -42,6 +42,11 @@
               actions = [ "'hs-minor-mode" ];
             }
           ];
+
+          ediff-wind = {
+            enable = true;
+            setopt.ediff-window-setup-function = "'ediff-setup-windows-plain";
+          };
 
           toml-ts-mode = {
             extraPackages = [ pkgs.tombi ];
