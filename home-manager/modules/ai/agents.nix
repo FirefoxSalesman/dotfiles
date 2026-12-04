@@ -37,7 +37,12 @@
             path = inputs.emacs-skills;
             subdir = "skills";
           };
+	  sources.grug = {
+            path = inputs.grug-skill;
+            # subdir = "caveman";
+          };
           skills.enable = [
+            "caveman"
             "dired"
             "open"
             "select"
@@ -57,6 +62,7 @@
               ''"cursor-agent"''
               ''"acp"''
             ];
+            setopt.agent-shell-session-restore-verbosity = "'full";
             hook = [
               {
                 namesDeferred = [ "agent-shell-mode" ];

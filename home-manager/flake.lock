@@ -565,6 +565,22 @@
         "type": "github"
       }
     },
+    "grug-skill": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1775516731,
+        "narHash": "sha256-86Hesbp3OPZqgd67HLk2nLZszwL7PwK8hPtoXwHQa4Q=",
+        "owner": "maxPiroddi",
+        "repo": "grug",
+        "rev": "45eac02877fe7153a56ffa87262fc9daeae916a9",
+        "type": "github"
+      },
+      "original": {
+        "owner": "maxPiroddi",
+        "repo": "grug",
+        "type": "github"
+      }
+    },
     "home-manager": {
       "inputs": {
         "nixpkgs": [
@@ -1052,6 +1068,7 @@
         "ezf": "ezf",
         "flake-parts": "flake-parts",
         "gptel-preset-collection": "gptel-preset-collection",
+        "grug-skill": "grug-skill",
         "home-manager": "home-manager",
         "import-tree": "import-tree",
         "jujutsu-lfs": "jujutsu-lfs",

@@ -49,6 +49,11 @@
       flake = false;
     };
 
+    grug-skill = {
+      url = "github:maxPiroddi/grug";
+      flake = false;
+    };
+
     # emacs packages
     repeaters = {
       url = "github:mmarshall540/repeaters";
@@ -6841,7 +6846,12 @@ Useful in `speech-input-commands'."
             path = inputs.emacs-skills;
             subdir = "skills";
           };
+	  sources.grug = {
+            path = inputs.grug-skill;
+            # subdir = "caveman";
+          };
           skills.enable = [
+            "caveman"
             "dired"
             "open"
             "select"
@@ -6861,6 +6871,7 @@ Useful in `speech-input-commands'."
               ''"cursor-agent"''
               ''"acp"''
             ];
+            setopt.agent-shell-session-restore-verbosity = "'full";
             hook = [
               {
                 namesDeferred = [ "agent-shell-mode" ];

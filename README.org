@@ -55,5 +55,6 @@ Not all the stuff I've stolen is still here, & most of the places I've stolen fr
     - Here's what seems to make cline special: The ability to automatically create a per-project memory bank (basically, it indexes the project)
   - [X] Try groq
 + [ ] https://github.com/sini/hm-wrapper-modules
+  - Technically works, actually horrible (like most wrappers)
 + [ ] Look into holo layer
 + [ ] https://github.com/yoshinari-nomura/efzf

@@ -44,6 +44,11 @@
       flake = false;
     };
 
+    grug-skill = {
+      url = "github:maxPiroddi/grug";
+      flake = false;
+    };
+
     # emacs packages
     repeaters = {
       url = "github:mmarshall540/repeaters";
