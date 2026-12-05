@@ -34,6 +34,11 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
+    system-manager = {
+      url = "github:numtide/system-manager";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+
     kmonad = {
       url = "github:kmonad/kmonad?dir=nix";
       inputs.nixpkgs.follows = "nixpkgs";
@@ -105,8 +110,8 @@
       flake = false;
     };
 
-    agent-shell-workspace = {
-      url = "github:gveres/agent-shell-workspace";
+    agent-shell-sidebar = {
+      url = "github:cmacrae/agent-shell-sidebar";
       flake = false;
     };
 

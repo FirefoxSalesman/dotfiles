@@ -34,7 +34,7 @@ in
               mpc-wrapper = packages.mpc-wrapper;
               roll = packages.roll;
               pertab = packages.pertab;
-              agent-shell-workspace = packages.agent-shell-workspace;
+              agent-shell-sidebar = packages.agent-shell-sidebar;
               mcp-server = packages.emacs-mcp-server;
               embark = packages.embark;
               code-review = packages.code-review;

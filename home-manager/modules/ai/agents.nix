@@ -11,11 +11,11 @@
       epkgs = pkgs.emacs.pkgs;
     in
     {
-      packages.agent-shell-workspace = (
+      packages.agent-shell-sidebar = (
         epkgs.callPackage epkgs.trivialBuild rec {
-          pname = "agent-shell-workspace";
+          pname = "agent-shell-sidebar";
           version = "current";
-          src = inputs.agent-shell-workspace;
+          src = inputs.agent-shell-sidebar;
 
           propagatedUserEnvPkgs = with epkgs; [
             agent-shell
@@ -37,7 +37,7 @@
             path = inputs.emacs-skills;
             subdir = "skills";
           };
-	  sources.grug = {
+          sources.grug = {
             path = inputs.grug-skill;
             # subdir = "caveman";
           };
@@ -95,27 +95,33 @@
             babel = "agent-shell";
           };
 
-          agent-shell-workspace = {
+          agent-shell-sidebar = {
             enable = true;
-            generalOne.project-prefix-map.a = "'agent-shell-workspace-toggle";
+            generalOne.project-prefix-map.a = "'agent-shell-sidebar-toggle";
+            setopt.agent-shell-sidebar-maximum-width = ''"40%"'';
           };
-
-          popper.setopt.popper-reference-buffers = [ "'agent-shell-mode" ];
         };
       };
     };
 
-    personalAI.programs = {
-      emacs.init.usePackage.agent-shell.setopt.agent-shell-opencode-default-model-id =
-        ''"opencode/deepseek-v4.1-flash-free"'';
-      opencode = {
-        enable = true;
-        enableMcpIntegration = true;
-        context = ''
-          - When you are in a JJ repository, always start a new change before doing any work, & describe that change after you finish your work.
-          - If you're trying to find something in a codebase, you should prefer the codebase-memory tools over standard read/grep tools.
+    personalAI.programs =
+      let
+        roboLaws = ''
+                    - When you are in a JJ repository, always start a new change before doing any work, & describe that change after you finish your work.
+                    - If you're trying to find something in a codebase, you should prefer the codebase-memory tools over standard read/grep tools.
+          	  - Always talk like grug.
         '';
+      in
+      {
+        emacs.init.usePackage = {
+          agent-shell.setopt.agent-shell-opencode-default-model-id = ''"opencode/deepseek-v4.1-flash-free"'';
+          agent-shell-sidebar.setopt.agent-shell-sidebar-default-config = "(agent-shell-opencode-make-agent-config)";
+        };
+        opencode = {
+          enable = true;
+          enableMcpIntegration = true;
+          context = roboLaws;
+        };
       };
-    };
   };
 }
