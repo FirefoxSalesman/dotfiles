@@ -58,10 +58,6 @@
         emacs.init.usePackage = {
           agent-shell = {
             enable = true;
-            custom.agent-shell-cursor-acp-command = [
-              ''"cursor-agent"''
-              ''"acp"''
-            ];
             setopt.agent-shell-session-restore-verbosity = "'full";
             hook = [
               {
@@ -98,10 +94,7 @@
           agent-shell-sidebar = {
             enable = true;
             generalOne.project-prefix-map.a = "'agent-shell-sidebar-toggle";
-            setopt = {
-              agent-shell-sidebar-default-config = "(agent-shell-cursor-make-agent-config)";
-              agent-shell-sidebar-minimum-width = ''"25%"'';
-            };
+            setopt.agent-shell-sidebar-minimum-width = ''"25%"'';
           };
         };
       };
@@ -126,5 +119,12 @@
           context = roboLaws;
         };
       };
+    workAI.programs.emacs.init.usePackage = {
+      agent-shell-sidebar.setopt.agent-shell-sidebar-default-config = "(agent-shell-cursor-make-agent-config)";
+      agent-shell.custom.agent-shell-cursor-acp-command = [
+        ''"cursor-agent"''
+        ''"acp"''
+      ];
+    };
   };
 }
