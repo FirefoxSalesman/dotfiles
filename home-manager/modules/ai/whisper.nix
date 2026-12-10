@@ -204,13 +204,41 @@
             (consult-buffer))
           
           ;; Window commands
-          (phony-defun sacha-phony-other-window ("other window")
-            "Switch to the other window."
-            (other-window 1))
+          (phony-defun efs-phony-down-window ("window down")
+            "Move down one window."
+            (pertab-focus-down))
           
-          (phony-defun sacha-phony-delete-window ("delete window")
+          (phony-defun efs-phony-up-window ("window up")
+            "Move up one window."
+            (pertab-focus-up))
+          
+          (phony-defun efs-phony-down-window ("window left")
+            "Move left one window."
+            (pertab-focus-left))
+          
+          (phony-defun efs-phony-right-window ("window right")
+            "Move right one window."
+            (pertab-focus-right))
+          
+          (phony-defun efs-phony-delete-window ("delete window")
             "Close the current window."
-            (delete-window))
+            (pertab-close-window))
+          
+          (phony-defun efs-phony-delete-window-and-buffer ("delete window and buffer")
+            "Close the current window and buffer."
+            (pertab-kill-buffer-close-window))
+          
+          (phony-defun efs/phony-tab-new ("tab new")
+            "Create a new tab."
+            (tab-new))
+          
+          (phony-defun efs/phony-tab-next ("tab next")
+            "Go to next tab."
+            (tab-next))
+          
+          (phony-defun efs/phony-tab-previous ("tab previous")
+            "Go to previous tab."
+            (tab-previous))
           
           ;; Editing commands
           (phony-defun sacha-phony-undo ("undo")
@@ -282,6 +310,13 @@
             "Tangle the current Org file."
             (when buffer-file-name
               (org-babel-tangle-file buffer-file-name)))
+          
+          (phony-defun efs/phony-off-the-grid ("jarvis play off the grid")
+            "Play the song 'Off the Grid' by Kanye West."
+            (mpc-clear)
+            (mpc-add "off-the-grid.flac")
+            (mpc-play))
+          
           ;; Export synchronously and skip the daemon prompt; the server
           ;; package starts the daemon later in the config.
           (let ((phony--debounce-export-requests nil)
