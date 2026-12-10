@@ -6700,11 +6700,11 @@ context after cursor, followed by the context before cursor.
           "Wf" = "'whisper-file";
         };
         setopt.whisper-install-directory = ''(concat user-emacs-directory "/whisper")'';
+        config = "(require 'phony)";
       };
 
       phony = {
         enable = true;
-        demand = true;
         generalOne.global-leader = {
           "Wc" = "'sacha-whisper-command-mode";
           "Wd" = "'sacha-whisper-dictation-mode";
@@ -6726,8 +6726,14 @@ context after cursor, followed by the context before cursor.
           (let ((phony--debounce-export-requests nil)
                 (noninteractive t))
             (phony-mode 1)
-	    (phony-experimental-mode))
+          (phony-experimental-mode))
         '';
+      };
+
+      cursorfree = {
+        enable = true;
+        after = [ "phony" ];
+        config = "(cursorfree-phony-mode)";
       };
     };
   };
@@ -8028,20 +8034,6 @@ https://greasyfork.org/en/scripts/374833-yt2invidio
 #+NAME: Internet Qutebrowser
 #+begin_src nix-ts :tangle modules/web/qutebrowser/misc.nix :noweb yes
 {
-  perSystem =
-    {
-      lib,
-      pkgs,
-      config,
-      ...
-    }:
-    {
-      # overlayAttrs = { inherit (config.packages) qutebrowser; };
-      packages.qutebrowser = pkgs.qutebrowser.overrideAttrs (oldAttrs: {
-        propagatedBuildInputs = oldAttrs.propagatedBuildInputs ++ [ pkgs.python314Packages.idna ];
-      });
-    };
-
   flake.homeModules.web =
     { config, pkgs, ... }:
 

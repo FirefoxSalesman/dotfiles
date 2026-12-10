@@ -31,11 +31,11 @@
           "Wf" = "'whisper-file";
         };
         setopt.whisper-install-directory = ''(concat user-emacs-directory "/whisper")'';
+        config = "(require 'phony)";
       };
 
       phony = {
         enable = true;
-        demand = true;
         generalOne.global-leader = {
           "Wc" = "'sacha-whisper-command-mode";
           "Wd" = "'sacha-whisper-dictation-mode";
@@ -322,8 +322,14 @@
           (let ((phony--debounce-export-requests nil)
                 (noninteractive t))
             (phony-mode 1)
-	    (phony-experimental-mode))
+          (phony-experimental-mode))
         '';
+      };
+
+      cursorfree = {
+        enable = true;
+        after = [ "phony" ];
+        config = "(cursorfree-phony-mode)";
       };
     };
   };

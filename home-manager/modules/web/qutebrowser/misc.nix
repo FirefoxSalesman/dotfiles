@@ -1,18 +1,4 @@
 {
-  perSystem =
-    {
-      lib,
-      pkgs,
-      config,
-      ...
-    }:
-    {
-      # overlayAttrs = { inherit (config.packages) qutebrowser; };
-      packages.qutebrowser = pkgs.qutebrowser.overrideAttrs (oldAttrs: {
-        propagatedBuildInputs = oldAttrs.propagatedBuildInputs ++ [ pkgs.python314Packages.idna ];
-      });
-    };
-
   flake.homeModules.web =
     { config, pkgs, ... }:
 
