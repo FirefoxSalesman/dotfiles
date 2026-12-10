@@ -31,7 +31,15 @@
           "Wf" = "'whisper-file";
         };
         setopt.whisper-install-directory = ''(concat user-emacs-directory "/whisper")'';
-        config = "(require 'phony)";
+        config = ''
+          (require 'phony)
+          ;; Let commands run in read-only buffers (Help, Dired, ...).
+          ;; Dictation is still refused by `sacha-whisper-insert-text'.
+	  (remove-hook 'whisper-before-transcription-hook #'whisper--check-buffer-read-only-p)
+          ;;(setq whisper-before-transcription-hook
+                ;;(remove #'whisper--check-buffer-read-only-p
+                        ;;whisper-before-transcription-hook))
+        '';
       };
 
       phony = {
@@ -129,12 +137,17 @@
                     (lambda (match)
                       (sacha-number-to-words (string-to-number match)))
                     text)))
-              (condition-case nil
+              (condition-case err
                   (progn
                     (sacha-whisper-phony normalized)
                     "")
                 (sacha-phony-not-parsed
-                 (string-trim text)))))
+                 (string-trim text))
+                (error
+                 ;; Command matched but failed, e.g. an editing command in a
+                 ;; read-only buffer.  Don't fall back to inserting the words.
+                 (message "Voice command failed: %s" (error-message-string err))
+                 ""))))
           
           (defun sacha-whisper-dispatcher (text)
             "Route TEXT to phony commands or dictation insertion."
@@ -165,10 +178,7 @@
         config = ''
           (setq phony-export-function #'ignore)
           (require 'phony-experimental)
-          (phony-experimental-set-parser-literal-comparator
-           (lambda (token literal)
-             (string-equal (sacha-phony-sanitize-literal token)
-                           (sacha-phony-sanitize-literal literal))))
+          (phony-experimental-set-parser-literal-normalizer #'sacha-phony-sanitize-literal)
           (setq whisper-insert-text-at-point #'sacha-whisper-dispatcher)
           ;; Voice command targets
           (phony-define-open-rule target)
@@ -227,6 +237,10 @@
           (phony-defun efs-phony-delete-window-and-buffer ("delete window and buffer")
             "Close the current window and buffer."
             (pertab-kill-buffer-close-window))
+          
+          (phony-defun efs-phony-window-layout ("window layout")
+            "Bring up the window layout menu."
+            (pertab-layout-menu))
           
           (phony-defun efs/phony-tab-new ("tab new")
             "Create a new tab."
