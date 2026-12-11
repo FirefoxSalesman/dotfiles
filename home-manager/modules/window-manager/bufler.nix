@@ -132,10 +132,12 @@
                        (next-buffer (nth next-pos buffer-list)))
                   (switch-to-buffer next-buffer))
               (funcall proc))))
+        
         (defun bufler-cycle-buffers-forward ()
           "Cycles the buffers in the workspace forward."
           (interactive)
           (bufler-cycle-buffers 'evil-next-buffer))
+        
         (defun bufler-cycle-buffers-backward ()
           "Cycles the buffers in the workspace backward."
           (interactive)
@@ -165,6 +167,10 @@
          (lambda (&rest _)
            (when (project-current)
              (pertab-set-scroll))))
+        
+        ;; (bufler-defauto-group project
+        ;;   (when-let* ((project-root (efs/super-project-root nil)))
+        ;;     (concat "Project: " project-root)))
       '';
     };
 

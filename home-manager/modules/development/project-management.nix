@@ -320,6 +320,20 @@
               '';
             };
 
+            project = {
+              setopt.project-vc-extra-root-markers = [ ''".jj"'' ];
+              preface = ''
+                (defun efs/super-project-root (may-prompt)
+                  "Get the deepest project root directory. MAY-PROMPT does nothing."
+                  (require 'majutsu)
+                  (require 'magit)
+                  (cond
+                   ((majutsu-toplevel) (majutsu-toplevel))
+                   ((magit-toplevel) (magit-toplevel))
+                   (t (consult--default-project-function may-prompt))))
+              '';
+            };
+
             projection-multi.config = ''
               (advice-add
                'projection-multi-npm-scripts--targets-from-file2

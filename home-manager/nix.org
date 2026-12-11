@@ -2214,6 +2214,13 @@ I think most of it was from the github page for lsp mode, but it's been a while,
               '';
             };
 
+            project = {
+              setopt.project-vc-extra-root-markers = [ ''".jj"'' ];
+              preface = ''
+                <<Project Preface>>
+              '';
+            };
+
             projection-multi.config = ''
               <<Emacs Development Projection Config>>
             '';
@@ -2226,6 +2233,18 @@ I think most of it was from the github page for lsp mode, but it's been a while,
       };
     };
 }
+#+end_src
+
+#+name: Project Preface
+#+begin_src emacs-lisp
+(defun efs/super-project-root (may-prompt)
+  "Get the deepest project root directory. MAY-PROMPT does nothing."
+  (require 'majutsu)
+  (require 'magit)
+  (cond
+   ((majutsu-toplevel) (majutsu-toplevel))
+   ((magit-toplevel) (magit-toplevel))
+   (t (consult--default-project-function may-prompt))))
 #+end_src
 
 #+name: Majutsu Config
@@ -4373,6 +4392,7 @@ Evil integration is from noctuid & minad
             '''(?v "VC Directory" vc-dir-bookmark-jump)''
             '''(nil "Other")''
           ];
+          consult-project-function = "'efs/super-project-root";
           kill-do-not-save-duplicates = true;
         };
         generalOne = {
@@ -5832,10 +5852,12 @@ Bufler is the other half of tab bar. It lets us automatically narrow buffers dow
                (next-buffer (nth next-pos buffer-list)))
           (switch-to-buffer next-buffer))
       (funcall proc))))
+
 (defun bufler-cycle-buffers-forward ()
   "Cycles the buffers in the workspace forward."
   (interactive)
   (bufler-cycle-buffers 'evil-next-buffer))
+
 (defun bufler-cycle-buffers-backward ()
   "Cycles the buffers in the workspace backward."
   (interactive)
@@ -5853,6 +5875,10 @@ Bufler is the other half of tab bar. It lets us automatically narrow buffers dow
  (lambda (&rest _)
    (when (project-current)
      (pertab-set-scroll))))
+
+;; (bufler-defauto-group project
+;;   (when-let* ((project-root (efs/super-project-root nil)))
+;;     (concat "Project: " project-root)))
 #+end_src
 
 *** ELWM

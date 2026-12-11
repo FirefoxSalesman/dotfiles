@@ -30,6 +30,7 @@
             '''(?v "VC Directory" vc-dir-bookmark-jump)''
             '''(nil "Other")''
           ];
+          consult-project-function = "'efs/super-project-root";
           kill-do-not-save-duplicates = true;
         };
         generalOne = {
