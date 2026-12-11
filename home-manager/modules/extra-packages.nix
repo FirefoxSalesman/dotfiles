@@ -10,6 +10,7 @@
         tor-browser
         wget
         zbar
+        obr
         # scripts
         ezf
         hdmihelper

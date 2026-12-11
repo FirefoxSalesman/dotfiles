@@ -49,6 +49,12 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
+    # Org-mode issue tracker backed by a SQLite engine.
+    obr = {
+      url = "github:jwiegley/obr";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+
     emacs-skills = {
       url = "github:xenodium/emacs-skills";
       flake = false;
@@ -177,6 +183,20 @@ in
           ));
       };
   };
+}
+#+end_src
+
+** Obr
+Org-mode issue tracker built from its flake (needs its pinned Rust nightly).
+
+#+begin_src nix-ts :tangle modules/packages/obr.nix
+{ inputs, ... }:
+{
+  perSystem =
+    { system, ... }:
+    {
+      overlayAttrs = { inherit (inputs.obr.packages.${system}) obr; };
+    };
 }
 #+end_src
 
@@ -1972,6 +1992,7 @@ I couldn't get olivetti to work.
         tor-browser
         wget
         zbar
+        obr
         # scripts
         ezf
         hdmihelper

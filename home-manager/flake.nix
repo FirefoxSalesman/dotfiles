@@ -44,6 +44,12 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
+    # Org-mode issue tracker backed by a SQLite engine.
+    obr = {
+      url = "github:jwiegley/obr";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+
     emacs-skills = {
       url = "github:xenodium/emacs-skills";
       flake = false;
