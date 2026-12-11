@@ -2203,6 +2203,7 @@ I think most of it was from the github page for lsp mode, but it's been a while,
                 "e" = "'evil-next-visual-line";
                 "o" = "'evil-previous-visual-line";
                 "B" = "'evil-goto-line";
+		"RET" = "'majutsu-edit";
               };
               setopt.majutsu-display-buffer-function = "'majutsu-display-buffer-same-window-except-diff-v1";
               config = ''

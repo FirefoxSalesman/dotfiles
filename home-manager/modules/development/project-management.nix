@@ -114,6 +114,7 @@
                 "e" = "'evil-next-visual-line";
                 "o" = "'evil-previous-visual-line";
                 "B" = "'evil-goto-line";
+		"RET" = "'majutsu-edit";
               };
               setopt.majutsu-display-buffer-function = "'majutsu-display-buffer-same-window-except-diff-v1";
               config = ''
