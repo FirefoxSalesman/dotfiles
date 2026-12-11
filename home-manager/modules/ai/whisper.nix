@@ -35,10 +35,7 @@
           (require 'phony)
           ;; Let commands run in read-only buffers (Help, Dired, ...).
           ;; Dictation is still refused by `sacha-whisper-insert-text'.
-	  (remove-hook 'whisper-before-transcription-hook #'whisper--check-buffer-read-only-p)
-          ;;(setq whisper-before-transcription-hook
-                ;;(remove #'whisper--check-buffer-read-only-p
-                        ;;whisper-before-transcription-hook))
+          (remove-hook 'whisper-before-transcription-hook #'whisper--check-buffer-read-only-p)
         '';
       };
 
@@ -175,11 +172,13 @@
             `(phony-defun
               ,name ,(mapcar (lambda (p) (concat "jarvis" p)) pattern) ,rest))
         '';
+        setopt = {
+          phony-export-function = "#'ignore";
+          whisper-insert-text-at-point = "#'sacha-whisper-dispatcher";
+        };
         config = ''
-          (setq phony-export-function #'ignore)
           (require 'phony-experimental)
           (phony-experimental-set-parser-literal-normalizer #'sacha-phony-sanitize-literal)
-          (setq whisper-insert-text-at-point #'sacha-whisper-dispatcher)
           ;; Voice command targets
           (phony-define-open-rule target)
           
