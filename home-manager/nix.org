@@ -7000,23 +7000,21 @@ context after cursor, followed by the context before cursor.
         setopt.whisper-install-directory = ''(concat user-emacs-directory "/whisper")'';
         config = ''
           (require 'phony)
-          ;; Let commands run in read-only buffers (Help, Dired, ...).
-          ;; Dictation is still refused by `sacha-whisper-insert-text'.
           (remove-hook 'whisper-before-transcription-hook #'whisper--check-buffer-read-only-p)
         '';
-	extraConfig = ''
-        :pretty-hydra
-        ((:color amaranth)
-          ("Mode"
-           (("c" sacha-whisper-command-mode "command")
-            ("t" sacha-whisper-dictation-mode "dictation"))
-           "Act"
-           (("r" whisper-run "run")
-            ("f" whisper-file "file"))
-           "Quit"
-           (("<escape>" nil "quit" :color blue :exit t)
-            ("<return>" nil "quit" :color blue :exit t))))
-      '';
+        extraConfig = ''
+          :pretty-hydra
+          ((:color amaranth :pre (global-hatty-mode 1) :post (global-hatty-mode -1))
+            ("Mode"
+             (("c" sacha-whisper-command-mode "command")
+              ("t" sacha-whisper-dictation-mode "dictation"))
+             "Act"
+             (("r" whisper-run "run")
+              ("f" whisper-file "file"))
+             "Quit"
+             (("<escape>" nil "quit" :color blue :exit t)
+              ("<return>" nil "quit" :color blue :exit t))))
+        '';
       };
 
       phony = {
@@ -7049,6 +7047,11 @@ context after cursor, followed by the context before cursor.
         enable = true;
         after = [ "phony" ];
         config = "(cursorfree-phony-mode)";
+      };
+
+      hatty = {
+        enable = true;
+        command = [ "global-hatty-mode" ];
       };
     };
   };
