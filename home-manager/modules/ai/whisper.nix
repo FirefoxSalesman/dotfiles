@@ -25,11 +25,7 @@
       whisper = {
         enable = true;
         extraPackages = [ pkgs.cmake ];
-        generalOne.global-leader = {
-          "W" = '''(:ignore t :which-key "Whisper")'';
-          "Wr" = "'whisper-run";
-          "Wf" = "'whisper-file";
-        };
+        generalOne.global-leader."W" = '''(whisper-hydra/body :which-key "Whisper")'';
         setopt.whisper-install-directory = ''(concat user-emacs-directory "/whisper")'';
         config = ''
           (require 'phony)
@@ -37,6 +33,19 @@
           ;; Dictation is still refused by `sacha-whisper-insert-text'.
           (remove-hook 'whisper-before-transcription-hook #'whisper--check-buffer-read-only-p)
         '';
+	extraConfig = ''
+        :pretty-hydra
+        ((:color amaranth)
+          ("Mode"
+           (("c" sacha-whisper-command-mode "command")
+            ("t" sacha-whisper-dictation-mode "dictation"))
+           "Act"
+           (("r" whisper-run "run")
+            ("f" whisper-file "file"))
+           "Quit"
+           (("<escape>" nil "quit" :color blue :exit t)
+            ("<return>" nil "quit" :color blue :exit t))))
+      '';
       };
 
       phony = {

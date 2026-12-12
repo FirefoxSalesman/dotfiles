@@ -58,3 +58,4 @@ Not all the stuff I've stolen is still here, & most of the places I've stolen fr
   - Technically works, actually horrible (like most wrappers)
 + [ ] Look into holo layer
 + [ ] https://github.com/yoshinari-nomura/efzf
++ [ ] Split modules apart so that we have actual dependency management.

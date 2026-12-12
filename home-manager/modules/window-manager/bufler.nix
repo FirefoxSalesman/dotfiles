@@ -144,19 +144,19 @@
           (bufler-cycle-buffers 'evil-prev-buffer))
       '';
       extraConfig = ''
-        	  :pretty-hydra
-              ((:color amaranth)
-                ("Move"
-                 (("o" bufler-cycle-buffers-backward "prev")
-                  ("e" bufler-cycle-buffers-forward "next"))
-                 "Tricks"
-                 (("/" consult-buffer "search" :color blue :exit t)
-                  ("i" ibuffer "list (ibuffer)" :color blue :exit t)
-                  ("k" kill-current-buffer "delete"))
-                 "Quit"
-                 (("<escape>" nil "quit" :color blue :exit t)
-                  ("<return>" nil "quit" :color blue :exit t))))
-        	'';
+        :pretty-hydra
+        ((:color amaranth)
+          ("Move"
+           (("o" bufler-cycle-buffers-backward "prev")
+            ("e" bufler-cycle-buffers-forward "next"))
+           "Tricks"
+           (("/" consult-buffer "search" :color blue :exit t)
+            ("i" ibuffer "list (ibuffer)" :color blue :exit t)
+            ("k" kill-current-buffer "delete"))
+           "Quit"
+           (("<escape>" nil "quit" :color blue :exit t)
+            ("<return>" nil "quit" :color blue :exit t))))
+      '';
       config = ''
         (general-advice-add
          'bufler-workspace-bookmark-handler
