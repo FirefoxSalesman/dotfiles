@@ -384,29 +384,37 @@ in
 
       {
         imports = with inputs; [
-          self.homeModules.aesthetics
-          self.homeModules.sops
-          self.homeModules.ai
-          self.homeModules.canary
+          self.homeModules.reader
+          self.homeModules.bash
+	  self.homeModules.canary
           self.homeModules.chat
+          self.homeModules.dashboard
           self.homeModules.dashTemplate
-          self.homeModules.development
-          self.homeModules.emacs
+          self.homeModules.gptelVc
+          self.homeModules.nix
+          self.homeModules.dataLangs
           self.homeModules.elisp
+          self.homeModules.emacs
+          self.homeModules.emacsTheme
           self.homeModules.extraPackages
           self.homeModules.exwm
           # self.homeModules.ewm
           self.homeModules.wm
           self.homeModules.fileManager
-          self.homeModules.java
+          self.homeModules.web
+          self.homeModules.qutebrowserTheme
+          self.homeModules.webAgent
+          self.homeModules.transparency
+          self.homeModules.posframes
+          self.homeModules.proced
           self.homeModules.media
           self.homeModules.notifications
           self.homeModules.passwordManagement
           # self.homeModules.sage
           self.homeModules.shellConfig
-          self.homeModules.web
-          self.homeModules.writing
-          stylix.homeModules.stylix
+          self.homeModules.modeline
+          self.homeModules.denote
+          self.homeModules.spellcheck
           emacs-init.homeModules.emacs-init
           emacs-init.homeModules.emacs-presets
           nur.modules.homeManager.default
@@ -470,12 +478,17 @@ in
       imports = with inputs.self.homeModules; [
         personalMachine
         singleMonitorMachine
+        voice
       ];
     };
     work-host = { pkgs, lib, ... }: {
       imports = with inputs.self.homeModules; [
         singleMonitorMachine
-        workAI
+        minuet
+        workAgents
+        jinja
+	jira
+        python
       ];
       home.packages = with pkgs; [
         rustc
@@ -484,38 +497,14 @@ in
         cmake
         firefox
       ];
-      programs = {
-        emacs.init = {
-          ide.languages.python = {
-            enable = true;
-            wantRuff = true;
-          };
-          usePackage = {
-            org-jira = {
-              enable = true;
-              setopt = {
-                jiralib-url = ''"https://tetramem.atlassian.net"'';
-                org-jira-working-dir = ''"~/doc/jira"'';
-              };
-            };
-
-            jinja2-mode = {
-              enable = true;
-              mode = [ ''"\\.j2\\'"'' ];
-              eglot = ''("${lib.getExe pkgs.jinja-lsp}")'';
-            };
-
-            ghostel.init = ''
-              (defun efs/ghostel-command (command name) (require 'ghostel) (ghostel-shell-command command name))
-              (defun efs/ghostel-docker-command (container) (efs/ghostel-command (concat "docker exec -it '" container "' bash -c '. /opt/tetramem/python_env/bin/activate; bash -i'") container))
-              (defun efs/enter-excelsior () (interactive) (efs/ghostel-docker-command "excelsior-sw-environ"))
-              (defun efs/enter-sdk () (interactive) (efs/ghostel-docker-command "tetramem-sdk"))
-              (defun efs/openocd () (interactive) (efs/ghostel-command "/mnt/nfs/ssunil/toolchains/hermetic/openocd/bin/openocd -c \"bindto 0.0.0.0\" -c \"set JTAGSN MLX200EVK025C\" -f board/mlx200_rv64_ft4232ha_evk.cfg" "openocd"))
-              (defun efs/run-excelsior () (interactive) (shell-command "docker run -dit --name excelsior-sw-environ --replace --mount \"src=$HOME/.ssh,target=/root/.ssh,type=bind\" --mount \"src=$HOME/tetramem,target=/root/tetramem,type=bind\" --mount \"src=$HOME/kernelagent,target=/root/kernelagent,type=bind\" --mount \"src=/dev/ftdi-MLX200EVK025C-ch02,target=/dev/ftdi-MLX200EVK025C-ch02,type=bind\" --device \"/dev/ft4232ha_MLX200EVK025C_uart:/dev/ft4232ha_MLX200EVK025C_uart\" --network host 'excelsior-sw-environ'"))
-            '';
-          };
-        };
-      };
+      programs.emacs.init.usePackage.ghostel.init = ''
+        (defun efs/ghostel-command (command name) (require 'ghostel) (ghostel-shell-command command name))
+        (defun efs/ghostel-docker-command (container) (efs/ghostel-command (concat "docker exec -it '" container "' bash -c '. /opt/tetramem/python_env/bin/activate; bash -i'") container))
+        (defun efs/enter-excelsior () (interactive) (efs/ghostel-docker-command "excelsior-sw-environ"))
+        (defun efs/enter-sdk () (interactive) (efs/ghostel-docker-command "tetramem-sdk"))
+        (defun efs/openocd () (interactive) (efs/ghostel-command "/mnt/nfs/ssunil/toolchains/hermetic/openocd/bin/openocd -c \"bindto 0.0.0.0\" -c \"set JTAGSN MLX200EVK025C\" -f board/mlx200_rv64_ft4232ha_evk.cfg" "openocd"))
+        (defun efs/run-excelsior () (interactive) (shell-command "docker run -dit --name excelsior-sw-environ --replace --mount \"src=$HOME/.ssh,target=/root/.ssh,type=bind\" --mount \"src=$HOME/tetramem,target=/root/tetramem,type=bind\" --mount \"src=$HOME/kernelagent,target=/root/kernelagent,type=bind\" --mount \"src=/dev/ftdi-MLX200EVK025C-ch02,target=/dev/ftdi-MLX200EVK025C-ch02,type=bind\" --device \"/dev/ft4232ha_MLX200EVK025C_uart:/dev/ft4232ha_MLX200EVK025C_uart\" --network host 'excelsior-sw-environ'"))
+      '';
     };
     monitors-host = {
       imports = [ inputs.self.homeModules.personalMachine ];
@@ -542,12 +531,15 @@ in
         wantBattery = true;
       };
     };
-    personalMachine.imports = with inputs.self; [
-      homeModules.gaming
-      homeModules.ledger
-      homeModules.webdev
-      homeModules.personalAI
-      homeModules.personalChat
+    personalMachine.imports = with inputs.self.homeModules; [
+      copilot
+      gaming
+      ledger
+      webdev
+      personalAgents
+      gptelPersonal
+      minecraft
+      personalChat
     ];
   };
 }
@@ -688,6 +680,7 @@ It's mostly here for eshell to get completions from, but it's a usable shell
 
 *** eshell
 #+begin_src nix-ts :tangle modules/shells/eshell.nix :noweb yes
+{ inputs, ... }:
 {
   flake.homeModules.shellConfig =
     {
@@ -697,8 +690,13 @@ It's mostly here for eshell to get completions from, but it's a usable shell
       ...
     }:
     {
+      imports = with inputs.self.homeModules; [
+        popper
+        corfu
+      ];
       programs.emacs.init = {
         completions.tempel.templates.eshell-mode.gbc = ''"(get-buffer-create \"" q "\")"'';
+        ide.hoverDoc = true;
         terminals = {
           eshell = true;
           eat = true;
@@ -752,14 +750,14 @@ It's mostly here for eshell to get completions from, but it's a usable shell
               "C-v" = "'evil-collection-eshell-evil-delete-line";
             };
             config = ''
-              (efs/evil-collection-remap 'evil-collection-eshell-setup-keys 'normal eshell-mode-map
-              	    			   "d" 'evil-yank
-              	    			   "D" 'evil-yank-line
-              	    			   "c" 'evil-visual-state
-              	    			   "C" 'evil-visual-line)
-	     (efs/evil-collection-remap 'evil-collection-eshell-setup-keys 'insert eshell-mode-map
-              	    			   "S-RET" nil
-              	    			   "S-<return>" nil)
+                            (efs/evil-collection-remap 'evil-collection-eshell-setup-keys 'normal eshell-mode-map
+                            	    			   "d" 'evil-yank
+                            	    			   "D" 'evil-yank-line
+                            	    			   "c" 'evil-visual-state
+                            	    			   "C" 'evil-visual-line)
+              	     (efs/evil-collection-remap 'evil-collection-eshell-setup-keys 'insert eshell-mode-map
+                            	    			   "S-RET" nil
+                            	    			   "S-<return>" nil)
             '';
           };
 
@@ -832,36 +830,40 @@ It's mostly here for eshell to get completions from, but it's a usable shell
 
 *** ghostel
 #+begin_src nix-ts :tangle modules/shells/ghostel.nix
+{ inputs, ... }:
 {
-  flake.homeModules.shellConfig.programs.emacs.init.usePackage = {
-    ghostel = {
-      enable = true;
-      hook = [
-        {
-          names = [ "on-first-input" ];
-          actions = [
-            "'ghostel-compile-global-mode"
-            "'ghostel-comint-global-mode"
-          ];
-        }
-        {
-          names = [
-            "ghostel-mode"
-            "ghostel-compile-view-mode"
-          ];
-          actions = [ "(lambda () (display-line-numbers-mode -1))" ];
-        }
-      ];
-      generalTwoConfig.":n".ghostel-mode-map = {
-        g = "'ghostel-yank";
-        G = "'ghostel-yank";
+  flake.homeModules.shellConfig = {
+    imports = [ inputs.self.homeModules.popper ];
+    programs.emacs.init.usePackage = {
+      ghostel = {
+        enable = true;
+        hook = [
+          {
+            names = [ "on-first-input" ];
+            actions = [
+              "'ghostel-compile-global-mode"
+              "'ghostel-comint-global-mode"
+            ];
+          }
+          {
+            names = [
+              "ghostel-mode"
+              "ghostel-compile-view-mode"
+            ];
+            actions = [ "(lambda () (display-line-numbers-mode -1))" ];
+          }
+        ];
+        generalTwoConfig.":n".ghostel-mode-map = {
+          g = "'ghostel-yank";
+          G = "'ghostel-yank";
+        };
       };
-    };
 
-    popper.setopt.popper-reference-buffers = [
-      "'ghostel-mode"
-      "'ghostel-compile-view-mode"
-    ];
+      popper.setopt.popper-reference-buffers = [
+        "'ghostel-mode"
+        "'ghostel-compile-view-mode"
+      ];
+    };
   };
 }
 #+end_src
@@ -1098,34 +1100,40 @@ aliasesStr = concatStringsSep "\n"
 #+end_src
 
 ** Aesthetics
-*** Icons
-#+begin_src nix-ts :tangle modules/aesthetics/icons.nix :noweb yes
+*** Dashboard
+#+begin_src nix-ts :tangle modules/aesthetics/dashboard.nix :noweb yes
 { inputs, ... }:
 
 {
-  flake.homeModules.aesthetics.programs.emacs.init = {
-    aesthetics = {
-      dashboard.enable = true;
-      icons = {
-        enable = true;
-        forceInstallAllTheIcons = true;
-      };
-    };
-    usePackage = {
-      prettify-symbols = {
-        enable = true;
-        hook = [
-          {
-            names = [ "prog-mode" ];
-            actions = [ "'prettify-symbols-mode" ];
-          }
-        ];
-      };
-
-      dashboard.setopt = {
+  flake.homeModules.dashboard = {
+    imports = [ inputs.self.homeModules.icons ];
+    programs.emacs.init = {
+      aesthetics.dashboard.enable = true;
+      usePackage.dashboard.setopt = {
         dashboard-banner-logo-title = ''"Emacs: The one true desktop environment"'';
         dashboard-startup-banner = "'logo";
       };
+    };
+  };
+}
+#+end_src
+
+*** Icons
+#+begin_src nix-ts :tangle modules/aesthetics/icons.nix :noweb yes
+{
+  flake.homeModules.icons.programs.emacs.init = {
+    aesthetics.icons = {
+      enable = true;
+      forceInstallAllTheIcons = true;
+    };
+    usePackage.prettify-symbols = {
+      enable = true;
+      hook = [
+        {
+          names = [ "prog-mode" ];
+          actions = [ "'prettify-symbols-mode" ];
+        }
+      ];
     };
   };
 }
@@ -1135,7 +1143,7 @@ aliasesStr = concatStringsSep "\n"
 At the moment we're using picom
 #+begin_src nix-ts :tangle modules/aesthetics/transparency.nix
 {
-  flake.homeModules.aesthetics = { config, pkgs, ... }: {
+  flake.homeModules.transparency = { config, pkgs, ... }: {
     services.picom = {
       enable = true;
       backend = "glx";
@@ -1173,7 +1181,7 @@ Pywal integration: https://github.com/danth/stylix/issues/99
 { inputs, ... }:
 
 {
-  flake.homeModules.aesthetics =
+  flake.homeModules.stylix =
     {
       config,
       lib,
@@ -1181,6 +1189,7 @@ Pywal integration: https://github.com/danth/stylix/issues/99
       ...
     }:
     {
+      imports = [ inputs.stylix.homeModules.stylix ];
       wayland.windowManager.hyprland.configType = "lua";
 
       stylix = {
@@ -1229,29 +1238,6 @@ Pywal integration: https://github.com/danth/stylix/issues/99
 
         pointerCursor.enable = true;
       };
-
-      programs.emacs.init.usePackage = {
-        ewal-doom-themes = {
-          enable = true;
-          demand = true;
-          config = ''
-            	  <<Emacs Colors>>
-            	'';
-          setopt = {
-            ewal-use-built-in-always-p = false;
-            ewal-use-built-in-on-failure-p = true;
-            ewal-built-in-palette = ''"sexy-material"'';
-            doom-themes-enable-bold = true;
-            doom-themes-enable-italic = true;
-          };
-        };
-
-        ewal-evil-cursors = {
-          enable = true;
-          demand = true;
-          config = "(ewal-evil-cursors-get-colors :apply t)";
-        };
-      };
     };
 }
 #+end_src
@@ -1289,6 +1275,43 @@ Pywal integration: https://github.com/danth/stylix/issues/99
 (doom-themes-org-config)
 #+end_src
 
+*** Emacs Theme
+#+begin_src nix-ts :tangle modules/aesthetics/emacs-colors.nix :noweb yes
+{ inputs, ... }:
+{
+  flake.homeModules.emacsTheme = {
+    imports = [
+      {
+        key = "stylix";
+        imports = [ inputs.self.homeModules.stylix ];
+      }
+    ];
+    programs.emacs.init.usePackage = {
+      ewal-doom-themes = {
+        enable = true;
+        demand = true;
+        config = ''
+          <<Emacs Colors>>
+        '';
+        setopt = {
+          ewal-use-built-in-always-p = false;
+          ewal-use-built-in-on-failure-p = true;
+          ewal-built-in-palette = ''"sexy-material"'';
+          doom-themes-enable-bold = true;
+          doom-themes-enable-italic = true;
+        };
+      };
+
+      ewal-evil-cursors = {
+        enable = true;
+        demand = true;
+        config = "(ewal-evil-cursors-get-colors :apply t)";
+      };
+    };
+  };
+}
+#+end_src
+
 *** Modeline
 **** i3bar
 We use this to format the date, time, & battery percentage in our modeline.
@@ -1303,7 +1326,7 @@ We use this to format the date, time, & battery percentage in our modeline.
     '';
   };
 
-  flake.homeModules.aesthetics =
+  flake.homeModules.modeline =
     {
       pkgs,
       lib,
@@ -1391,7 +1414,7 @@ The powerline separators were borrowed from punchline, because I think they look
         }
       );
     };
-  flake.homeModules.aesthetics.programs.emacs.init.usePackage.doom-nano-modeline = {
+  flake.homeModules.modeline.programs.emacs.init.usePackage.doom-nano-modeline = {
     enable = true;
     afterCall = [ "after-init-hook" ];
     setopt.mode-line-format = false;
@@ -1641,22 +1664,31 @@ This is just overriding a bunch of functions so that I can put all the info in t
 
 **** Tab Bar
 #+begin_src nix-ts :tangle modules/aesthetics/modeline/tab.nix
+{ inputs, ... }:
 {
-  flake.homeModules.aesthetics.programs.emacs.init.usePackage.tab-bar = {
-    custom.tab-bar-format = [
-      "'tab-bar-format-tabs-groups"
-      "'tab-bar-separator"
-      "'pertab-get-lighter"
-      "'doom-nano-tabline"
-      "'tab-bar-format-align-right"
-      "'tab-bar-format-global"
+  flake.homeModules.modeline = {
+    imports = [
+      {
+        key = "tabBar";
+        imports = [ inputs.self.homeModules.tabBar ];
+      }
     ];
-    setopt = {
-      tab-bar-close-button-show = false;
-      tab-bar-auto-width-max = [
-        "'(150)"
-        "20"
+    programs.emacs.init.usePackage.tab-bar = {
+      custom.tab-bar-format = [
+        "'tab-bar-format-tabs-groups"
+        "'tab-bar-separator"
+        "'pertab-get-lighter"
+        "'doom-nano-tabline"
+        "'tab-bar-format-align-right"
+        "'tab-bar-format-global"
       ];
+      setopt = {
+        tab-bar-close-button-show = false;
+        tab-bar-auto-width-max = [
+          "'(150)"
+          "20"
+        ];
+      };
     };
   };
 }
@@ -1665,14 +1697,36 @@ This is just overriding a bunch of functions so that I can put all the info in t
 *** Posframes
 Vertico Posframe puts vertico in a separate frame, causing it to actually look like dmenu.
 #+begin_src nix-ts :tangle modules/aesthetics/posframe.nix
+{ inputs, ... }:
 {
-  flake.homeModules.aesthetics.programs.emacs.init = {
-    keybinds.whichKey.posframe = {
-      enable = true;
-      unparent = true;
+  flake.homeModules.posframes = {
+    imports = with inputs.self.homeModules; [
+      vertico
+      hydra
+      help
+    ];
+    programs.emacs.init = {
+      keybinds.whichKey.posframe = {
+        enable = true;
+        unparent = true;
+      };
+      completions.vertico.posframe = true;
+      usePackage = {
+        vertico-posframe.config = "(set-face-attribute 'vertico-posframe-face nil :family 'variable-pitch)";
+        pretty-hydra = {
+          enable = true;
+          custom.hydra-hint-display-type = "'posframe";
+          config = ''
+            (gsetq hydra-posframe-show-params
+                   '(:internal-border-width
+                     1
+                     :internal-border-color "003f28"
+                     :poshandler posframe-poshandler-frame-bottom-center
+                     :refposhandler vertico-posframe-refposhandler-default))
+          '';
+        };
+      };
     };
-    completions.vertico.posframe = true;
-    usePackage.vertico-posframe.config = "(set-face-attribute 'vertico-posframe-face nil :family 'variable-pitch)";
   };
 }
 #+end_src
@@ -1683,44 +1737,53 @@ A great deal was borrowed from:
 + https://github.com/chenyanming/shrface/blob/master/config.el
 + https://github.com/Panadestein/emacsd/
 #+begin_src nix-ts :tangle modules/aesthetics/shrface.nix :noweb yes
-{
-  flake.homeModules.aesthetics = { lib, ... }: {
-    programs.emacs.init.usePackage = {
-      shr-tag-pre-highlight = {
-        enable = true;
-        after = [ "shrface" ];
-        preface = ''
-          <<Emacs Ricing Shr Tag Pre Highlight Preface>>
-        '';
-        config = ''
-          <<Emacs Ricing Shr Tag Pre Highlight Config>>
-        '';
-      };
+{ inputs, ... }:
 
-      shrface = {
-        enable = true;
-        setopt.shrface-header-line-max-level = 0;
-        config = ''
-          	  <<Emacs Ricing Shrface Config>>
-          	'';
-        generalOneConfig.shr-map."RET" =
-          "`,(cmd! (if (major-mode? 'eww-mode) (eww-follow-link) (shr-browse-url)))";
-        generalTwoConfig.local-leader.shrface-mode-map = {
-          "l" = "'shrface-links-consult";
-          "o" = "'shrface-headline-consult";
-          "]c" = "'org-next-block";
-          "[c" = "'org-previous-block";
+{
+  flake.homeModules.reader = { lib, ... }: {
+    imports = with inputs.self.homeModules; [
+      eww
+      elfeed
+    ];
+    programs.emacs.init = {
+      tools.nov = true;
+      usePackage = {
+        shr-tag-pre-highlight = {
+          enable = true;
+          after = [ "shrface" ];
+          preface = ''
+            <<Emacs Ricing Shr Tag Pre Highlight Preface>>
+          '';
+          config = ''
+            <<Emacs Ricing Shr Tag Pre Highlight Config>>
+          '';
         };
-        hook = [
-          {
-            names = [
-              "eww-mode"
-              "elfeed-show-mode"
-              "nov-mode"
-            ];
-            actions = [ "'shrface-mode" ];
-          }
-        ];
+
+        shrface = {
+          enable = true;
+          setopt.shrface-header-line-max-level = 0;
+          config = ''
+            <<Emacs Ricing Shrface Config>>
+          '';
+          generalOneConfig.shr-map."RET" =
+            "`,(cmd! (if (major-mode? 'eww-mode) (eww-follow-link) (shr-browse-url)))";
+          generalTwoConfig.local-leader.shrface-mode-map = {
+            "l" = "'shrface-links-consult";
+            "o" = "'shrface-headline-consult";
+            "]c" = "'org-next-block";
+            "[c" = "'org-previous-block";
+          };
+          hook = [
+            {
+              names = [
+                "eww-mode"
+                "elfeed-show-mode"
+                "nov-mode"
+              ];
+              actions = [ "'shrface-mode" ];
+            }
+          ];
+        };
       };
     };
   };
@@ -1872,41 +1935,58 @@ A great deal was borrowed from:
 *** Writeroom
 I couldn't get olivetti to work.
 #+begin_src nix-ts :tangle modules/aesthetics/writeroom.nix
-{ self, ... }:
+{ inputs, ... }:
 {
-  flake.homeModules.aesthetics.programs.emacs.init.usePackage.writeroom-mode = {
-    enable = true;
-    hook = [
-      {
-        names = [
-          "Man-mode"
-          "org-agenda-mode"
-          "org-mode"
-          "Info-mode"
-          "markdown-ts-mode"
-          "shrface-mode"
-        ];
-        actions = [ "'writeroom-mode" ];
-      }
-      {
-        namesDeferred = [ "writeroom-mode-enable" ];
-        actions = [ "'visual-line-mode" ];
-      }
+  flake.homeModules.reader = {
+    imports = with inputs.self.homeModules; [
+      help
+      org
     ];
-    setopt = {
-      writeroom-mode-line = true;
-      writeroom-maximize-window = false;
-      writeroom-global-effects = false;
+    programs.emacs.init.usePackage.writeroom-mode = {
+      enable = true;
+      hook = [
+        {
+          names = [
+            "Man-mode"
+            "org-agenda-mode"
+            "org-mode"
+            "Info-mode"
+            "markdown-ts-mode"
+            "shrface-mode"
+          ];
+          actions = [ "'writeroom-mode" ];
+        }
+        {
+          namesDeferred = [ "writeroom-mode-enable" ];
+          actions = [ "'visual-line-mode" ];
+        }
+      ];
+      setopt = {
+        writeroom-mode-line = true;
+        writeroom-maximize-window = false;
+        writeroom-global-effects = false;
+      };
+      generalOne.global-leader."w" = '''("writeroom" . writeroom-mode)'';
     };
-    generalOne.global-leader."w" = '''("writeroom" . writeroom-mode)'';
   };
 }
 #+end_src
 
 *** Qutebrowser
 #+begin_src nix-ts :tangle modules/aesthetics/qutebrowser.nix
+{ inputs, ... }:
 {
-  flake.homeModules.web = { lib, config, ... }: {
+  flake.homeModules.qutebrowserTheme = { lib, config, ... }: {
+    imports = with inputs.self.homeModules; [
+      {
+        key = "stylix";
+        imports = [ inputs.self.homeModules.stylix ];
+      }
+      {
+	key = "qutebrowser";
+	imports = [ inputs.self.homeModules.qutebrowser ];
+      }
+    ];
     programs.qutebrowser.settings = {
       window.transparent = true;
       colors = {
@@ -2031,72 +2111,19 @@ exec dbus-launch --exit-with-session emacs -mm --debug-init
 ** Development
 This was more directly stolen than the other parts
 I think most of it was from the github page for lsp mode, but it's been a while, & I don't remember much.
-*** Misc
-#+begin_src nix-ts :tangle modules/development/misc.nix
+
+*** Ediff
+#+begin_src nix-ts :tangle modules/development/ediff.nix
 {
-  flake.homeModules.development =
-    { pkgs, ... }:
-
-    {
-      programs.emacs.init = {
-        ide = {
-          dape.enable = true;
-          direnv = true;
-          treesit-fold.enable = true;
-          languages = {
-            bash.enable = true;
-            json.enable = true;
-            toml.enable = true;
-            yaml.enable = true;
-            xml.enable = true;
-          };
-        };
-
-        # Yoinked from heks-emacs
-        completions.tempel.templates.lisp-mode.lambda = ''"(lambda (" p ")" n> r> ")"'';
-
-        tools.apheleia = {
-          enable = true;
-          autoFormat = true;
-        };
-
-        usePackage = {
-          rainbow-delimiters = {
-            enable = true;
-            hook = [
-              {
-                names = [ "prog-mode" ];
-                actions = [ "'rainbow-delimiters-mode" ];
-              }
-            ];
-          };
-
-          racket-mode.hook = [
-            {
-              namesDeferred = [ "racket-mode " ];
-              actions = [ "'hs-minor-mode" ];
-            }
-          ];
-
-          ediff-wind = {
-            enable = true;
-            setopt.ediff-window-setup-function = "'ediff-setup-windows-plain";
-          };
-
-          toml-ts-mode = {
-            extraPackages = [ pkgs.tombi ];
-            eglot = ''("tombi" "lsp")'';
-          };
-
-          popper.setopt.popper-reference-buffers = [ "'dape-repl-mode" ];
-        };
-      };
-    };
+  flake.homeModules.ediff.programs.emacs.init.usePackage.ediff-wind = {
+    enable = true;
+    setopt.ediff-window-setup-function = "'ediff-setup-windows-plain";
+  };
 }
 #+end_src
 
-*** Project Management
-#+begin_src nix-ts :tangle modules/development/project-management.nix :noweb yes
+*** VC
+#+begin_src nix-ts :tangle modules/development/vc.nix :noweb yes
 { inputs, ... }:
 {
   perSystem =
@@ -2126,113 +2153,134 @@ I think most of it was from the github page for lsp mode, but it's been a while,
       };
     };
 
-  flake.homeModules.development =
+  flake.homeModules.vc =
     { pkgs, lib, ... }:
     {
-      programs = {
-        mcp.servers.jj = {
-          enabled = true;
-          command = "${pkgs.nodejs}/bin/npx";
-          args = [
-            "-y"
-            "jj-mcp-server"
-          ];
-        };
-        emacs.init = {
-          ide = {
-            magit = {
-              enable = true;
-              forge = true;
-              todo = true;
-            };
-            git-modes.enable = true;
-            project = true;
+      imports = [ inputs.self.homeModules.ediff ];
+      programs.emacs.init = {
+        ide = {
+          magit = {
+            enable = true;
+            forge = true;
+            todo = true;
           };
-          usePackage = {
-            magit =
-              let
-                mkMajutsuCmd = name: magitCommand: majutsuCommand: ''
-                  (defun efs/vcs-${name} ()
-                                 "Do a magit/jutsu ${name} depending on what kind of repo we have."
-                                  (interactive)
-                                  (require 'majutsu)
-                                  (if (majutsu-toplevel)
-                                      (progn ${majutsuCommand})
-                                      ${magitCommand}))
-                '';
-              in
-              {
-                setopt.magit-process-find-password-functions = [ "'magit-process-password-auth-source" ];
-                preface = ''
-                  (defun efs/vcs-status (&optional dir)
-                                 "Do a magit/jutsu status depending on what kind of repo we have."
-                                  (interactive)
-                                  (require 'majutsu)
-                                  (if (majutsu-toplevel dir)
-                                      (progn (majutsu dir))
-                                      (magit dir)))
-                          ${mkMajutsuCmd "commit" "(magit-commit)" "(majutsu-bookmark-advance) (majutsu-commit)"}
-                          ${mkMajutsuCmd "pull" "(magit-pull)" "(call-interactively 'majutsu-git-fetch)"}
-                          ${mkMajutsuCmd "push" "(magit-push)" "(call-interactively 'majutsu-git-push)"}
-                          ${mkMajutsuCmd "branch" "(call-interactively (magit-branch))" "(majutsu-bookmark)"}
-                '';
-                generalOne.project-prefix-map = {
-                  "v" = "'efs/vcs-status";
-                  "c" = "'efs/vcs-commit";
-                  "p" = "'efs/vcs-pull";
-                  "P" = "'efs/vcs-push";
-                  "b" = "'efs/vcs-branch";
-                };
-                bindLocal.project-prefix-map = lib.mkForce { };
-                generalOneConfig = {
-                  magit-mode-map = {
-                    "e" = "'evil-next-visual-line";
-                    "B" = "'evil-goto-line";
-                  };
-                  magit-status-mode-map."j" = "'magit-unstage-files";
-                };
-              };
-
-            code-review.enable = lib.mkForce false;
-
-            majutsu = {
-              enable = true;
-              extraPackages = [ pkgs.jujutsu ];
-              command = [ "majutsu-git-fetch" ];
-              extraConfig = ":autoload majutsu-repository-config-id";
-              hook = [
-                {
-                  names = [
-                    "find-file"
-                    "after-revert"
-                  ];
-                  actions = [ "'majutsu-conflict-ensure-mode" ];
-                }
-              ];
-              generalTwoConfig.":n" = {
-                majutsu-mode-map = {
-                  "e" = "'evil-next-visual-line";
-                  "o" = "'evil-previous-visual-line";
-                  "B" = "'evil-goto-line";
-                  "RET" = "'majutsu-edit";
-                };
-                majutsu-jjdescription-mode-map."A" = "'gptel-majutsu-generate-message";
-              };
-              setopt.majutsu-display-buffer-function = "'majutsu-display-buffer-same-window-except-diff-v1";
-              config = ''
-                <<Majutsu Config>>
+          git-modes.enable = true;
+        };
+        usePackage = {
+          magit =
+            let
+              mkMajutsuCmd = name: magitCommand: majutsuCommand: ''
+                (defun efs/vcs-${name} ()
+                               "Do a magit/jutsu ${name} depending on what kind of repo we have."
+                                (interactive)
+                                (require 'majutsu)
+                                (if (majutsu-toplevel)
+                                    (progn ${majutsuCommand})
+                                    ${magitCommand}))
               '';
+            in
+            {
+              setopt.magit-process-find-password-functions = [ "'magit-process-password-auth-source" ];
+              preface = ''
+                (defun efs/vcs-status (&optional dir)
+                               "Do a magit/jutsu status depending on what kind of repo we have."
+                                (interactive)
+                                (require 'majutsu)
+                                (if (majutsu-toplevel dir)
+                                    (progn (majutsu dir))
+                                    (magit dir)))
+                        ${mkMajutsuCmd "commit" "(magit-commit)" "(majutsu-bookmark-advance) (majutsu-commit)"}
+                        ${mkMajutsuCmd "pull" "(magit-pull)" "(call-interactively 'majutsu-git-fetch)"}
+                        ${mkMajutsuCmd "push" "(magit-push)" "(call-interactively 'majutsu-git-push)"}
+                        ${mkMajutsuCmd "branch" "(call-interactively (magit-branch))" "(majutsu-bookmark)"}
+              '';
+              generalOne.project-prefix-map = {
+                "v" = "'efs/vcs-status";
+                "c" = "'efs/vcs-commit";
+                "p" = "'efs/vcs-pull";
+                "P" = "'efs/vcs-push";
+                "b" = "'efs/vcs-branch";
+              };
+              bindLocal.project-prefix-map = lib.mkForce { };
+              generalOneConfig = {
+                magit-mode-map = {
+                  "e" = "'evil-next-visual-line";
+                  "B" = "'evil-goto-line";
+                };
+                magit-status-mode-map."j" = "'magit-unstage-files";
+              };
             };
 
-            hutch = {
-              enable = true;
-              after = [ "magit" ];
-              setopt.hutch-scopes = [ "':unpushed" ];
-              config = ''
-		<<Emacs Hutch Config>>
-	      '';
-            };
+          code-review.enable = lib.mkForce false;
 
+          majutsu = {
+            enable = true;
+            extraPackages = [ pkgs.jujutsu ];
+            command = [ "majutsu-git-fetch" ];
+            extraConfig = ":autoload majutsu-repository-config-id";
+            hook = [
+              {
+                names = [
+                  "find-file"
+                  "after-revert"
+                ];
+                actions = [ "'majutsu-conflict-ensure-mode" ];
+              }
+            ];
+            generalTwoConfig.":n".majutsu-mode-map = {
+              "e" = "'evil-next-visual-line";
+              "o" = "'evil-previous-visual-line";
+              "B" = "'evil-goto-line";
+              "RET" = "'majutsu-edit";
+            };
+            setopt.majutsu-display-buffer-function = "'majutsu-display-buffer-same-window-except-diff-v1";
+            config = ''
+              <<Majutsu Config>>
+            '';
+          };
+
+          forge.config = ''
+            (add-to-list 'forge-alist '("gitlab.tetramem-eng.com" "gitlab.tetramem-eng.com/api/v4" "gitlab.tetramem-eng.com"
+              forge-gitlab-repository))'';
+        };
+      };
+    };
+}
+#+end_src
+
+#+name: Majutsu Config
+#+begin_src emacs-lisp
+(magit-add-section-hook
+ 'majutsu-log-sections-hook #'magit-todos--insert-todos nil 'append)
+(majutsu-forge-mode)
+#+end_src
+
+*** Debug
+#+begin_src nix-ts :tangle modules/development/debug.nix
+{ inputs, ... }:
+{
+  flake.homeModules.debug = {
+    imports = [ inputs.self.homeModules.popper ];
+    programs.emacs.init = {
+      ide.dape.enable = true;
+      usePackage.popper.setopt.popper-reference-buffers = [ "'dape-repl-mode" ];
+    };
+  };
+}
+#+end_src
+
+*** Project Management
+#+begin_src nix-ts :tangle modules/development/project-management.nix :noweb yes
+{ inputs, ... }:
+{
+  flake.homeModules.projectManagement =
+    { pkgs, lib, ... }:
+    {
+      imports = [ inputs.self.homeModules.vertico ];
+      programs = {
+        emacs.init = {
+          ide.project = true;
+          usePackage = {
             project = {
               setopt.project-vc-extra-root-markers = [ ''".jj"'' ];
               preface = ''
@@ -2243,10 +2291,6 @@ I think most of it was from the github page for lsp mode, but it's been a while,
             projection-multi.config = ''
               <<Emacs Development Projection Config>>
             '';
-
-            forge.config = ''
-              (add-to-list 'forge-alist '("gitlab.tetramem-eng.com" "gitlab.tetramem-eng.com/api/v4" "gitlab.tetramem-eng.com"
-                forge-gitlab-repository))'';
           };
         };
       };
@@ -2264,249 +2308,6 @@ I think most of it was from the github page for lsp mode, but it's been a while,
    ((majutsu-toplevel) (majutsu-toplevel))
    ((magit-toplevel) (magit-toplevel))
    (t (consult--default-project-function may-prompt))))
-#+end_src
-
-#+name: Majutsu Config
-#+begin_src emacs-lisp
-(magit-add-section-hook
- 'majutsu-log-sections-hook #'magit-todos--insert-todos nil 'append)
-(majutsu-forge-mode)
-
-;; Generate a description with gptel, mirroring
-;; `gptel-magit-generate-message'.
-(defconst gptel-majutsu-prompt-conventional-commits
-  "You are an expert at writing Git commits. Your job is to write a short clear commit message that summarizes the changes.
-
-                The commit message should be structured as follows:
-
-                    <type>(<optional scope>): <description>
-
-                    [optional body]
-
-                - Commits MUST be prefixed with a type, which consists of one of the followings words: build, chore, ci, docs, feat, fix, perf, refactor, style, test
-                - The type feat MUST be used when a commit adds a new feature
-                - The type fix MUST be used when a commit represents a bug fix
-                - An optional scope MAY be provided after a type. A scope is a phrase describing a section of the codebase enclosed in parenthesis, e.g., fix(parser):
-                - A description MUST immediately follow the type/scope prefix. The description is a short description of the code changes, e.g., fix: array parsing issue when multiple spaces were contained in string.
-                - Try to limit the whole subject line to 60 characters
-                - Capitalize the subject line
-                - Do not end the subject line with any punctuation
-                - A longer commit body MAY be provided after the short description, providing additional contextual information about the code changes. The body MUST begin one blank line after the description.
-                - Use the imperative mood in the subject line
-                - Keep the body short and concise (omit it entirely if not useful)"
-  "A prompt adapted from Conventional Commits.")
-
-(defcustom gptel-majutsu-commit-prompt
-  gptel-majutsu-prompt-conventional-commits
-  "The prompt to use for generating a JJ commit description."
-  :type 'string
-  :group 'majutsu)
-
-(defcustom gptel-majutsu-max-tokens 2048
-  "Maximum number of tokens to request for a description."
-  :type '(choice (const :tag "Backend default" nil) (natnum :tag "Tokens"))
-  :group 'majutsu)
-
-(defun gptel-majutsu--format-commit-message (message)
-  "Format commit description MESSAGE nicely."
-  (with-temp-buffer
-    (insert message)
-    (text-mode)
-    (setq fill-column
-          (or majutsu-jjdescription-summary-max-length
-              majutsu-jjdescription-fill-column
-              72))
-    (fill-region (point-min) (point-max))
-    (goto-char (point-max))
-    (unless (bolp)
-      (insert ?\n))
-    (buffer-string)))
-
-(defun gptel-majutsu--generate (rev buffer)
-  "Generate a description for REV and insert it into BUFFER."
-  (require 'gptel)
-  (let ((diff
-         (majutsu-jj-buffer-string
-          "--ignore-working-copy" "diff" "--git" "-r" rev)))
-    (when (string-empty-p (string-trim diff))
-      (user-error "No changes to describe for %s" rev))
-    ;; A global `gptel-use-tools' value of `force' sends
-    ;; `tool_choice: required' even when no tools exist, and a
-    ;; global `gptel-max-tokens' can exceed the model limit.
-    ;; Use safe values for this one-shot request.
-    ;;
-    ;; Pass BUFFER through gptel's request context instead of
-    ;; capturing it in the callback: package `:config' bodies
-    ;; are evaluated by `eval-after-load', which loses lexical
-    ;; bindings.
-    (let ((gptel-use-tools nil)
-          (gptel-max-tokens gptel-majutsu-max-tokens))
-      (gptel-request
-       diff
-       :system gptel-majutsu-commit-prompt
-       :context (list :buffer buffer)
-       :callback
-       (lambda (response info)
-         (cond
-          ((and (stringp response) (not (string-empty-p response)))
-           (let ((target
-                  (plist-get (plist-get info :context) :buffer)))
-             (when (buffer-live-p target)
-               (with-current-buffer target
-                 (let ((inhibit-read-only t))
-                   (majutsu-jjdescription--replace-message
-                    (gptel-majutsu--format-commit-message
-                     response)))))))
-          ((null response)
-           (message "gptel-majutsu: No description generated (%s)"
-                    (or (plist-get info :status) "no response")))
-          ;; Reasoning chunks, tool calls, and the final
-          ;; streaming sentinel are not descriptions.
-          (t
-           nil)))))))
-
-(defun gptel-majutsu-generate-message ()
-  "Generate a JJ commit description for the current buffer."
-  (interactive)
-  (unless (bound-and-true-p majutsu-jjdescription-mode)
-    (user-error "Not in a JJ description buffer"))
-  (let*
-      ((buffer (current-buffer))
-       (default-directory
-        (or
-         (majutsu-jjdescription--bind-repository-root)
-         (user-error
-          "No repository associated with this JJ description buffer")))
-       (rev
-        (or (majutsu-jjdescription--change-id)
-            (user-error
-             "No JJ Change ID in this description buffer"))))
-    (gptel-majutsu--generate rev buffer)
-    (message "gptel-majutsu: Generating commit description...")))
-
-;; Generate a description before opening the description buffer, so
-;; the buffer appears once with the generated text already in place.
-
-(defvar gptel-majutsu--pending-descriptions nil
-  "Alist of Change IDs to generated descriptions waiting to be inserted.")
-
-(defun gptel-majutsu--change-id (rev)
-  "Return the Change ID of REV."
-  (string-trim
-   (majutsu-jj-buffer-string
-    "--ignore-working-copy" "log" "--no-graph" "-r" rev "-T" "change_id")))
-
-(defun gptel-majutsu--queue-description (rev message)
-  "Queue MESSAGE for REV's description buffer, then open that buffer."
-  (let ((change-id (gptel-majutsu--change-id rev)))
-    (push (cons change-id message) gptel-majutsu--pending-descriptions)
-    (majutsu-run-jj-with-editor (list "describe" "-r" rev))))
-
-(defun gptel-majutsu--insert-pending-description (&rest _)
-  "Insert a queued generated description into the current buffer."
-  (when-let* ((change-id (majutsu-jjdescription--change-id))
-              (entry
-               (seq-find
-                (lambda (entry)
-                  ;; Description buffers show an abbreviated Change ID.
-                  (string-prefix-p change-id (car entry)))
-                gptel-majutsu--pending-descriptions)))
-    (setq gptel-majutsu--pending-descriptions
-          (delq entry gptel-majutsu--pending-descriptions))
-    (let ((inhibit-read-only t))
-      (majutsu-jjdescription--replace-message (cdr entry))
-      (goto-char (point-min)))))
-
-;; Run after the complete setup, so the inserted text leaves the
-;; buffer marked as modified.
-(advice-add 'majutsu-jjdescription-setup :after
-            #'gptel-majutsu--insert-pending-description)
-
-(defun gptel-majutsu-describe ()
-  "Generate a description for the revision at point, then edit it."
-  (interactive)
-  (require 'gptel)
-  (let*
-      ((rev (or (magit-section-value-if 'jj-commit) "@"))
-       (default-directory
-        (or (majutsu-toplevel)
-            (user-error "Not inside a JJ repository")))
-       (diff
-        (majutsu-jj-buffer-string
-         "--ignore-working-copy" "diff" "--git" "-r" rev)))
-    (when (string-empty-p (string-trim diff))
-      (user-error "No changes to describe for %s" rev))
-    ;; Keep the request self-contained: package `:config' bodies are
-    ;; evaluated by `eval-after-load', which loses lexical bindings.
-    (let ((gptel-use-tools nil)
-          (gptel-max-tokens gptel-majutsu-max-tokens))
-      (gptel-request
-       diff
-       :system gptel-majutsu-commit-prompt
-       :context (list :rev rev :root default-directory)
-       :callback
-       (lambda (response info)
-         (cond
-          ((and (stringp response) (not (string-empty-p response)))
-           (let* ((context (plist-get info :context))
-                  (rev (plist-get context :rev))
-                  (root (plist-get context :root)))
-             (let ((default-directory root))
-               (gptel-majutsu--queue-description
-                rev
-                (gptel-majutsu--format-commit-message response)))))
-          ((null response)
-           (message "gptel-majutsu: No description generated (%s)"
-                    (or (plist-get info :status) "no response")))
-          (t
-           nil))))
-      (message "gptel-majutsu: Generating commit description for %s..." rev))))
-
-(transient-append-suffix 'majutsu-dispatch "c"
-  '("D" "Describe (gptel)" gptel-majutsu-describe))
-#+end_src
-
-#+name: Emacs Hutch Config
-#+begin_src emacs-lisp
-(hutch-add-review-binding)
-
-;; `hutch-backend' is nil by default and `hutch--review-scope' errors
-;; instead of falling back to `gptel-backend' as its docstring claims.
-(advice-add
- 'hutch-magit-review
- :around
- (lambda (original-fun &rest args)
-   (require 'gptel)
-   (let ((hutch-backend (or hutch-backend gptel-backend)))
-     (apply original-fun args))))
-
-(general-advice-add
- 'hutch--collect-unpushed
- :around
- (lambda (original-fun &rest args)
-   (require 'majutsu)
-   (if-let ((root (majutsu-toplevel)))
-       (let* ((default-directory root)
-              ;; Snapshot first: the head commit must contain the
-              ;; current working-copy changes.
-              (head
-               (majutsu-jj-string
-                "log" "-r" "@" "--no-graph" "-T" "commit_id"))
-              ;; Closest remote bookmark that is an ancestor of @ is
-              ;; the pushed frontier; everything after it is unpushed.
-              (base
-               (majutsu-jj-string
-                "log"
-                "-r"
-                "heads(remote_bookmarks() & ::@)"
-                "--no-graph"
-                "-T"
-                "commit_id"))
-              (manifest
-               (and head base (hutch--git-diff-numstat base head))))
-         (and manifest
-              (hutch--make-scope :unpushed head base manifest)))
-     (apply original-fun args))))
 #+end_src
 
 #+NAME: Emacs Development Projection Config
@@ -2535,25 +2336,247 @@ I think most of it was from the github page for lsp mode, but it's been a while,
    "./gradlew --no-daemon --parallel runClient"))
 #+end_src
 
-*** Web
-#+begin_src nix-ts :tangle modules/development/web.nix :noweb yes
+*** Eglot
+https://github.com/joaotavora/eglot/discussions/888
+https://gist.github.com/rosholger/e519c04243ae7ccb5bbf7ebef3f1cec2
+#+begin_src nix-ts :tangle modules/development/eglot.nix :noweb yes
+{ inputs, ... }:
+
 {
-  flake.homeModules.webdev =
+  flake.homeModules.lsp =
     {
-      config,
       pkgs,
       lib,
       ...
     }:
     {
-      home.packages = [ pkgs.vscode-eslint-language-server ];
+      imports = with inputs.self.homeModules; [
+        vertico
+        corfu
+      ];
+      programs.emacs.init = {
+        ide = {
+          hoverDoc = true;
+          eglot = {
+            enable = true;
+            preset = true;
+          };
+          flymake = {
+            enable = true;
+            preset = true;
+          };
+        };
+
+        usePackage = {
+          eglot = {
+            hook = [
+              {
+                namesDeferred = [ "eglot-managed-mode" ];
+                actions = [
+                  ''
+                    (local! completion-at-point-functions
+                            (list (cape-capf-choose
+                                   #'efs/mixin-completion-at-point
+                    		   (cape-capf-super
+                                    #'tempel-complete
+                                    (cape-capf-buster #'eglot-completion-at-point)
+                                    (cape-capf-inside-comment #'cape-dict)
+                                    (cape-capf-inside-string #'cape-dict))
+                                   #'cape-dabbrev)))
+                  ''
+                ];
+              }
+              # https://www.jamescherti.com/emacs-eglot-apply-code-actions-fixes-on-save/
+              {
+                namesDeferred = [ "before-save" ];
+                actions = [
+                  ''
+                    (lambda ()
+                       (when (and (fboundp 'eglot-managed-p)
+                                 (eglot-managed-p)
+                                 (fboundp 'eglot-server-capable)
+                                 (eglot-server-capable :codeActionProvider)
+                                 (fboundp 'eglot-current-server)
+                                 (fboundp 'eglot-code-actions)
+                                 (fboundp 'eglot-execute))
+                        (when-let* ((server (eglot-current-server)))
+                          (save-restriction
+                            (widen)
+                            (dolist (action (eglot-code-actions (point-min) (point-max)
+                                                                       "source.fixAll" nil))
+                                     (eglot-execute server action))))))''
+                ];
+              }
+            ];
+            # https://www.jamescherti.com/emacs-eglot-performance/
+            setopt = {
+              eglot-sync-connect = lib.mkForce 0;
+              eglot-max-file-watches = false;
+              eglot-report-progress = false;
+              eglot-code-action-indications = false;
+              eglot-events-buffer-config = [
+                "':size"
+                0
+                "':format"
+                "'full"
+              ];
+            };
+            config = ''
+              <<Development Eglot Config>>
+            '';
+          };
+
+          #https://github.com/nemethf/eglot-x/blob/5cd6f936b9dc571edd4437b8fbf93ff68b0e723b/eglot-x.el
+          eglot-x.config = ''
+            (cl-defmethod eglot-execute :around (server action)
+              "Execute ACTION locally if possible, otherwise ask SERVER to execute it."
+              (if (not eglot-x-client-commands)
+                  (cl-call-next-method)
+                ;; This is almost the same as the upstream `eglot-execute'.
+                (eglot--dcase action
+                  (((Command)) (eglot-x-execute-command server action))
+                  (((CodeAction) edit command data)
+                   (if (and (null edit) (null command) data
+                            (eglot-server-capable :codeActionProvider :resolveProvider))
+                       (eglot-execute server
+                                      (eglot--request server :codeAction/resolve action))
+                     (when edit (eglot--apply-workspace-edit server edit this-command))
+                     (when command
+                       (eglot-x-execute-command server command)))))))
+          '';
+
+          flymake.setopt.flymake-show-diagnostics-at-end-of-line = "'short";
+          flymake-popon.enable = lib.mkForce false;
+        };
+      };
+    };
+}
+#+end_src
+
+#+NAME: Development Eglot Config
+#+begin_src emacs-lisp
+(efs/evil-collection-remap
+ 'evil-collection-eglot-setup
+ 'normal
+ eglot-mode-map
+ "K"
+ 'evil-substitute)
+
+(add-to-list 'eglot-ignored-server-capabilities :foldingRangeProvider)
+#+end_src
+
+*** Editor Tools
+#+begin_src nix-ts :tangle modules/development/editor-tools.nix
+{
+  flake.homeModules.editorTools.programs.emacs.init = {
+    ide = {
+      direnv = true;
+      treesit-fold.enable = true;
+    };
+
+    tools.apheleia = {
+      enable = true;
+      autoFormat = true;
+    };
+
+    usePackage.rainbow-delimiters = {
+      enable = true;
+      hook = [
+        {
+          names = [ "prog-mode" ];
+          actions = [ "'rainbow-delimiters-mode" ];
+        }
+      ];
+    };
+  };
+}
+#+end_src
+
+*** Bash
+#+begin_src nix-ts :tangle modules/development/bash.nix
+{ inputs, ... }:
+
+{
+  flake.homeModules.bash = {
+    imports = with inputs.self.homeModules; [
+      lsp
+      editorTools
+    ];
+    programs.emacs.init.ide.languages.bash.enable = true;
+  };
+}
+#+end_src
+
+*** Data Langs
+#+begin_src nix-ts :tangle modules/development/data.nix
+{ inputs, ... }:
+
+{
+  flake.homeModules.dataLangs =
+    { pkgs, ... }:
+
+    {
+      imports = with inputs.self.homeModules; [
+        lsp
+        editorTools
+      ];
       programs.emacs.init = {
         ide.languages = {
-          javascript = {
-            enable = true;
-            wantOxlint = true;
-            wantOxfmt = true;
-          };
+          json.enable = true;
+          toml.enable = true;
+          yaml.enable = true;
+          xml.enable = true;
+        };
+
+        usePackage.toml-ts-mode = {
+          extraPackages = [ pkgs.tombi ];
+          eglot = ''("tombi" "lsp")'';
+        };
+      };
+    };
+}
+#+end_src
+
+*** Jinja
+#+begin_src nix-ts :tangle modules/development/jinja.nix
+{ inputs, ... }:
+
+{
+  flake.homeModules.jinja =
+    { lib, pkgs, ... }:
+
+    {
+      imports = with inputs.self.homeModules; [ lsp ];
+      programs.emacs.init.usePackage.jinja2-mode = {
+        enable = true;
+        mode = [ ''"\\.j2\\'"'' ];
+        eglot = ''("${lib.getExe pkgs.jinja-lsp}")'';
+      };
+    };
+}
+#+end_src
+
+*** Web
+#+begin_src nix-ts :tangle modules/development/web.nix :noweb yes
+{ inputs, ... }:
+
+{
+  flake.homeModules = {
+    javascript = {
+      imports = with inputs.self.homeModules; [
+        lsp
+        editorTools
+      ];
+      programs.emacs.init.ide.languages.javascript = {
+        enable = true;
+        wantOxlint = true;
+        wantOxfmt = true;
+      };
+    };
+    webdev = {
+      imports = [ inputs.self.homeModules.javascript ];
+      programs.emacs.init = {
+        ide.languages = {
           html = {
             enable = true;
             emmet = true;
@@ -2617,6 +2640,7 @@ I think most of it was from the github page for lsp mode, but it's been a while,
         };
       };
     };
+  };
 }
 #+end_src
 
@@ -2635,33 +2659,41 @@ I think most of it was from the github page for lsp mode, but it's been a while,
 
 *** Nix
 #+begin_src nix-ts :tangle modules/development/nix.nix
+{ inputs, ... }:
+
 {
-  flake.homeModules.development.programs.emacs.init = {
-    ide.languages.nix.enable = true;
-    # Yoinked from heks-emacs
-    completions.tempel.templates.nix-ts-mode = {
-      buildphase = ''> "buildPhase= ''' " n (p " Build Instructions ") n " ''';"'';
-      checkPhase = ''> "checkPhase= ''' " n (p " ") n " ''';"'';
-      configurephase = ''> "configurePhase= ''' " n (p " ") n " ''';"'';
-      fixupphase = ''> "fixupPhase= ''' " n (p " ") n " ''';"'';
-      distphase = ''> "distPhase= ''' " n (p " ") n " ''';"'';
-      patchphase = ''> "patchPhase= ''' " n (p " ") n " ''';"'';
-      unpackphase = ''> "unpackPhase= ''' " n (p " ") n " ''';"'';
-      installCheckPhasephase = ''> "installCheckPhasePhase= ''' " n (p " ") n " ''';"'';
-      installphase = ''> "installphase= '''" n p " mkdir -p $out/bin" n> "for f in $(find . -executable -type f);" n> "do" n> "cp $f $out/bin" n> "done}" n> " ''';"'';
-      gitpackage = ''
-        "{ lib" n ", stdenv" n ", fetchFromGitHub" n ", " (p "inputs") n ", " (p "inputs") n "}:" n n>
-        "stdenv.mkDerivation rec {" n> "pname = \"" (p "" pkgn nil) "\";" n> "version = \"" p "\";" n n>
-        "src = fetchFromGitHub {" n> "owner = \"" (p "" own) "\";" n> "repo = \"" (s pkgn) "\";" n>
-        "rev = \"" "v''${version}" "\";" n> "sha256 = \"" "''${lib.fakeSha256}" "\";" n> "};" n n>
-        "nativeBuildInputs = [ " (p "makeWrapper") " ];" n n> "BuildInputs = [ " (p) " ];" n n>
-        "meta = with lib; {" n>
-        "homepage = \"" "https://github.com/" (s own) "/" (s pkgn) "\";" n>
-        "description = \"" (p) "\";" n>
-        "license = licenses." (p (completing-read "License: " '("agpl3" "asl20" "bsd1" "bsd2" "bsd3" "free" "gpl2" "gpl2Only" "gpl2Plus" "gpl3" "gpl3Only" "gpl3Plus" "isc" "lgpl21Only" "lgpl21Plus" "lgpl2Only" "lgpl2Plus" "lgpl3" "lgpl3Only" "mit" "mpl20" "ofl" "unfree"))) ";" n>
-        "maintainers = with maintainers; [ " (s own) " ];" n>
-        "platforms = platforms."
-        (p (completing-read "Platform: " '("all" "allBut" "arm" "cygwin" "darwin" "freebsd" "gnu" "i686" "illumos" "linux" "mesaPlatforms" "mips" "netbsd" "none" "openbsd" "unix" "x86"))) ";" n> q "};" n> "}"'';
+  flake.homeModules.nix = {
+    imports = with inputs.self.homeModules; [
+      lsp
+      editorTools
+    ];
+    programs.emacs.init = {
+      ide.languages.nix.enable = true;
+      # Yoinked from heks-emacs
+      completions.tempel.templates.nix-ts-mode = {
+        buildphase = ''> "buildPhase= ''' " n (p " Build Instructions ") n " ''';"'';
+        checkPhase = ''> "checkPhase= ''' " n (p " ") n " ''';"'';
+        configurephase = ''> "configurePhase= ''' " n (p " ") n " ''';"'';
+        fixupphase = ''> "fixupPhase= ''' " n (p " ") n " ''';"'';
+        distphase = ''> "distPhase= ''' " n (p " ") n " ''';"'';
+        patchphase = ''> "patchPhase= ''' " n (p " ") n " ''';"'';
+        unpackphase = ''> "unpackPhase= ''' " n (p " ") n " ''';"'';
+        installCheckPhasephase = ''> "installCheckPhasePhase= ''' " n (p " ") n " ''';"'';
+        installphase = ''> "installphase= '''" n p " mkdir -p $out/bin" n> "for f in $(find . -executable -type f);" n> "do" n> "cp $f $out/bin" n> "done}" n> " ''';"'';
+        gitpackage = ''
+          "{ lib" n ", stdenv" n ", fetchFromGitHub" n ", " (p "inputs") n ", " (p "inputs") n "}:" n n>
+          "stdenv.mkDerivation rec {" n> "pname = \"" (p "" pkgn nil) "\";" n> "version = \"" p "\";" n n>
+          "src = fetchFromGitHub {" n> "owner = \"" (p "" own) "\";" n> "repo = \"" (s pkgn) "\";" n>
+          "rev = \"" "v''${version}" "\";" n> "sha256 = \"" "''${lib.fakeSha256}" "\";" n> "};" n n>
+          "nativeBuildInputs = [ " (p "makeWrapper") " ];" n n> "BuildInputs = [ " (p) " ];" n n>
+          "meta = with lib; {" n>
+          "homepage = \"" "https://github.com/" (s own) "/" (s pkgn) "\";" n>
+          "description = \"" (p) "\";" n>
+          "license = licenses." (p (completing-read "License: " '("agpl3" "asl20" "bsd1" "bsd2" "bsd3" "free" "gpl2" "gpl2Only" "gpl2Plus" "gpl3" "gpl3Only" "gpl3Plus" "isc" "lgpl21Only" "lgpl21Plus" "lgpl2Only" "lgpl2Plus" "lgpl3" "lgpl3Only" "mit" "mpl20" "ofl" "unfree"))) ";" n>
+          "maintainers = with maintainers; [ " (s own) " ];" n>
+          "platforms = platforms."
+          (p (completing-read "Platform: " '("all" "allBut" "arm" "cygwin" "darwin" "freebsd" "gnu" "i686" "illumos" "linux" "mesaPlatforms" "mips" "netbsd" "none" "openbsd" "unix" "x86"))) ";" n> q "};" n> "}"'';
+      };
     };
   };
 }
@@ -2669,43 +2701,54 @@ I think most of it was from the github page for lsp mode, but it's been a while,
 
 *** Elisp
 #+begin_src nix-ts :tangle modules/development/elisp.nix
+{ inputs, ... }:
 {
-  flake.homeModules.elisp.programs.emacs.init = {
-    completions.tempel.templates.emacs-lisp-mode = {
-      wcd = ''"(with-current-buffer " "q)"'';
-      gbc = ''"(get-buffer-create " "q)"'';
-      # Yoinked from heks-emacs
-      lambda = ''"(lambda (" p ")" n> r> ")"'';
-    };
-    ide.languages.emacs-lisp = {
-      enable = true;
-      semel = true;
-    };
-    usePackage.elisp-mode.hook = [
-      {
-        namesDeferred = [ "emacs-lisp-mode" ];
-        actions = [
-          "(local! completion-at-point-functions (list (cape-capf-super 'tempel-complete 'elisp-completion-at-point)))"
-          "'hs-minor-mode"
-        ];
-      }
+  flake.homeModules.elisp = {
+    imports = with inputs.self.homeModules; [
+      corfu
+      editorTools
     ];
+    programs.emacs.init = {
+      completions.tempel.templates.emacs-lisp-mode = {
+        wcd = ''"(with-current-buffer " "q)"'';
+        gbc = ''"(get-buffer-create " "q)"'';
+        # Yoinked from heks-emacs
+        lambda = ''"(lambda (" p ")" n> r> ")"'';
+      };
+      ide = {
+        hoverDoc = true;
+        languages.emacs-lisp = {
+          enable = true;
+          semel = true;
+        };
+      };
+      usePackage.elisp-mode.hook = [
+        {
+          namesDeferred = [ "emacs-lisp-mode" ];
+          actions = [
+            "(local! completion-at-point-functions (list (cape-capf-super 'tempel-complete 'elisp-completion-at-point)))"
+            "'hs-minor-mode"
+          ];
+        }
+      ];
+    };
   };
 }
 #+end_src
 
 *** Java
+You'll need to install the kotlin lsp yourself.
 #+begin_src nix-ts :tangle modules/development/java.nix :noweb yes
+{ inputs, ... }:
+
 {
   flake.homeModules.java = { lib, ... }: {
+    imports = with inputs.self.homeModules; [
+      editorTools
+      lsp
+      debug
+    ];
     programs.emacs.init = {
-      completions.tempel.templates.java-ts-mode = {
-	forge = ''"//? forge"'';
-	neoforge = ''"//? neoforge"'';
-	forgeblock = ''"//? forge {" n p n "//? }"'';
-	neoforgeblock = ''"//? neoforge {" n "/*" p n "*///? }"'';
-      };
-
       ide.languages = {
         kotlin.enable = true;
         java.enable = true;
@@ -2724,13 +2767,13 @@ I think most of it was from the github page for lsp mode, but it's been a while,
           preface = ''
             <<Java Preface>>
           '';
-	  generalTwoConfig.":n".java-ts-mode-map = {
+          generalTwoConfig.":n".java-ts-mode-map = {
             "S" = ''`,(cmd! (nix-emacs/starred-evil-open 'evil-open-below "block_comment"))'';
             "R" = ''`,(cmd! (nix-emacs/starred-evil-open 'evil-open-above "block_comment"))'';
             "o" = "'evil-previous-visual-line";
             "O" = "'evil-scroll-up";
           };
-        } ;
+        };
 
         jarchive = {
           enable = true;
@@ -2776,191 +2819,6 @@ I think most of it was from the github page for lsp mode, but it's been a while,
                      decompiled-file)))
       (message
        "Error: This command can only be run on .class files"))))
-
-(defun efs/find-mixin-class ()
-  "Find the the starting location of the current buffer's mixin class name."
-  (if-let* ((class-declaration
-             (or (treesit-search-subtree
-                  (treesit-buffer-root-node) "class_declaration")
-                 (treesit-search-subtree
-                  (treesit-buffer-root-node)
-                  "interface_declaration")))
-            (modifiers
-             (treesit-search-subtree class-declaration "modifiers"))
-            (annotation
-             (treesit-search-subtree modifiers "annotation"))
-            (identifier
-             (treesit-search-subtree modifiers "identifier"))
-            (is-mixin
-             (equal (treesit-node-text identifier t) "Mixin"))
-            (annotation-argument-list
-             (treesit-search-subtree
-              annotation "annotation_argument_list"))
-            (class-literal
-             (treesit-search-subtree
-              annotation-argument-list "class_literal"))
-            (type-identifier
-             (treesit-search-subtree
-              class-literal "type_identifier")))
-      (treesit-node-start type-identifier)))
-
-(defun efs/get-mixin-buffer ()
-  "Return a buffer for the class you're mixing into."
-  (let ((class-location (efs/find-mixin-class))
-        (point (point)))
-    (when class-location
-      (goto-char class-location)
-      (let ((location-marker
-             (xref-location-marker
-              (xref-item-location
-               (car
-                (eglot--lsp-xrefs-for-method
-                 :textDocument/typeDefinition))))))
-        (goto-char point)
-        (marker-buffer location-marker)))))
-
-(defun efs/get-mixin-methods ()
-  "Return a list of the names of the methods in the class you're mixing into."
-  (when-let* ((buffer (efs/get-mixin-buffer))
-              (methods
-               (with-current-buffer buffer
-                 (if-let* ((class-declaration
-                            (treesit-search-subtree
-                             (treesit-buffer-root-node)
-                             "class_declaration"))
-                           (class-body
-                            (treesit-search-subtree
-                             (treesit-buffer-root-node) "class_body"))
-                           (methods
-                            (seq-filter
-                             (lambda (node)
-                               (equal
-                                (treesit-node-type node)
-                                "method_declaration"))
-                             (treesit-node-children class-body))))
-                     (mapcar
-                      (lambda (node)
-                        (treesit-node-text
-                         (treesit-search-subtree node "identifier")
-                         t))
-                      methods)))))
-    (kill-buffer buffer)
-    methods))
-
-(defun efs/mixin-at-identifier (kind input-node)
-  "Return true if the identifier of INPUT-NODE or its parent is KIND."
-  (let* ((parent (treesit-node-parent input-node))
-         (grandparent (treesit-node-parent parent)))
-    (and (equal (treesit-node-type grandparent) "element_value_pair")
-         (or (equal
-              kind
-              (treesit-node-text
-               (treesit-search-subtree grandparent "identifier") t))
-             (equal
-              kind
-              (treesit-node-text
-               (treesit-search-subtree parent "identifier") t))))))
-
-(defun efs/assemble-mixin-completions (completions bounds)
-  "Assemble COMPLETIONS for the current mixin."
-  (list (car bounds) (cdr bounds) completions :exclusive 'no))
-
-;https://emacs.stackexchange.com/questions/15276/how-do-i-write-a-simple-completion-at-point-functions-function
-(defun efs/mixin-completion-at-point ()
-  "A capf the contains the names of methods you might mix into."
-  (when-let* ((bounds (bounds-of-thing-at-point 'word))
-              (node-at-point
-               (treesit-node-at
-                (marker-last-position (point-marker)))))
-    (if (efs/mixin-at-identifier "method" node-at-point)
-        (efs/assemble-mixin-completions
-         (efs/get-mixin-methods) bounds)
-      (when (efs/mixin-at-identifier "value" node-at-point)
-        (efs/assemble-mixin-completions
-         '("HEAD"
-           "TAIL"
-           "RETURN"
-           "INVOKE"
-           "INVOKE_ASSIGN")
-         bounds)))))
-
-(defun efs/register-mixin-to-json (mixin-name)
-  "Add MIXIN-NAME to mixins.modid.json."
-  (let* ((resource-dir
-          (nix-emacs-project-file (concat "src/main/resources/")))
-         (for-client
-          (if (equal
-               (completing-read "Client only? " '("yes" "no")) "yes")
-              "client"
-            "mixins"))
-         (mixins-file
-          (concat
-           resource-dir
-           (car
-            (seq-filter
-             (lambda (x) (string-match "mixins\.*.json" x))
-             (directory-files resource-dir)))))
-         (hash
-          (json-parse-string
-           (with-temp-buffer
-             (insert-file-contents mixins-file)
-             (buffer-string)))))
-    (puthash
-     for-client
-     (append (gethash for-client hash) (list mixin-name))
-     hash)
-    (with-temp-buffer
-      (insert (json-encode hash))
-      (write-file mixins-file))))
-
-(defun efs/gen-mixin ()
-  "Create a mixin for a Minecraft mod."
-  (interactive)
-  (let ((java-root
-         (string-replace
-          "." "/"
-          (with-temp-buffer
-            (insert-file-contents
-             (nix-emacs-project-file "gradle.properties"))
-            (let ((group-id
-                   (substring (buffer-string)
-                              (string-match
-                               "mod_group_id" (buffer-string)))))
-              (substring group-id 13 (string-match "\n" group-id))))))
-        (mixin-name (read-string "Mixin name: ")))
-    (efs/register-mixin-to-json mixin-name)
-    (find-file
-     (nix-emacs-project-file
-      (concat
-       "src/main/java/" java-root "/mixin/" mixin-name ".java")))))
-
-(defun efs/register-mixin ()
-  "Register the current file to mixins.modid.json."
-  (interactive)
-  (let ((name (buffer-name)))
-    (efs/register-mixin-to-json
-     (substring name 0 (- (length name) 5)))))
-
-(defun eglot-jdtls-init-opts (server)
-  "Return JDT LS initialization options for SERVER.
-Declares the project root and its submodules as workspace folders so
-that jdtls indexes the whole workspace and can answer
-`workspace/symbol' queries."
-  (let* ((project (or (ignore-errors (eglot--project server))
-                      (project-current)))
-         (root (file-name-as-directory
-                (if project (project-root project) default-directory)))
-         (dirs (cl-delete-duplicates
-                (cons root
-                      (mapcar #'file-name-directory
-                              (append
-                               (file-expand-wildcards (concat root "*/pom.xml"))
-                               (file-expand-wildcards (concat root "*/build.gradle"))
-                               (file-expand-wildcards (concat root "*/build.gradle.kts"))
-                               (file-expand-wildcards (concat root "*/.project")))))
-                :test #'string=)))
-    (list :extendedClientCapabilities '(:classFileContentsSupport t)
-          :workspaceFolders (vconcat (mapcar #'eglot-path-to-uri dirs)))))
 #+end_src
 
 https://jointhefreeworld.org/blog/articles/emacs/emacs-eglot-scala-kotlin/index.html
@@ -3053,17 +2911,25 @@ https://jointhefreeworld.org/blog/articles/emacs/emacs-eglot-scala-kotlin/index.
 
 *** C
 #+begin_src nix-ts :tangle modules/development/c.nix
+{ inputs, ... }:
+
 {
-  flake.homeModules.c.programs.emacs.init = {
-    ide.languages.c = {
-      enable = true;
-      preferClangd = true;
-    };
-    usePackage.c-ts-mode.generalTwoConfig.":n".c-ts-mode-map = {
-      "S" = ''`,(cmd! (nix-emacs/starred-evil-open 'evil-open-below "comment"))'';
-      "R" = ''`,(cmd! (nix-emacs/starred-evil-open 'evil-open-above "comment"))'';
-      "o" = "'evil-previous-visual-line";
-      "O" = "'evil-scroll-up";
+  flake.homeModules.c = {
+    imports = with inputs.self.homeModules; [
+      lsp
+      editorTools
+    ];
+    programs.emacs.init = {
+      ide.languages.c = {
+        enable = true;
+        preferClangd = true;
+      };
+      usePackage.c-ts-mode.generalTwoConfig.":n".c-ts-mode-map = {
+        "S" = ''`,(cmd! (nix-emacs/starred-evil-open 'evil-open-below "comment"))'';
+        "R" = ''`,(cmd! (nix-emacs/starred-evil-open 'evil-open-above "comment"))'';
+        "o" = "'evil-previous-visual-line";
+        "O" = "'evil-scroll-up";
+      };
     };
   };
 }
@@ -3071,170 +2937,62 @@ https://jointhefreeworld.org/blog/articles/emacs/emacs-eglot-scala-kotlin/index.
 
 *** Python
 #+begin_src nix-ts :tangle modules/development/python.nix
-{
-  flake.homeModules.python =
-    { pkgs, ... }:
-    {
-      programs.emacs.init = {
-        ide.languages.python = {
-          enable = true;
-          wantRuff = true;
-        };
-        usePackage = {
-          python-ts-mode.setopt = {
-            python-shell-interpreter = ''"ipython"'';
-            python-shell-interpreter-args = ''"-i --simple-prompt"'';
-          };
+{ inputs, ... }:
 
-	  pyvenv = {
-	    enable = true;
-	    demand = true;
-	    config = ''
-	      (pyvenv-mode)
-	      (pyvenv-tracking-mode)
-	    '';
-	  };
-        };
+{
+  flake.homeModules.python = {
+    imports = with inputs.self.homeModules; [
+      editorTools
+      lsp
+      debug
+    ];
+    programs.emacs.init = {
+      ide.languages.python = {
+        enable = true;
+        wantRuff = true;
+      };
+      usePackage.python-ts-mode.setopt = {
+        python-shell-interpreter = ''"ipython"'';
+        python-shell-interpreter-args = ''"-i --simple-prompt"'';
       };
     };
+  };
 }
 #+end_src
 
-*** Eglot
-https://github.com/joaotavora/eglot/discussions/888
-https://gist.github.com/rosholger/e519c04243ae7ccb5bbf7ebef3f1cec2
-#+begin_src nix-ts :tangle modules/development/eglot.nix :noweb yes
+*** Racket
+#+begin_src nix-ts :tangle modules/development/racket.nix
+{ inputs, ... }:
+
 {
-  flake.homeModules.development =
-    {
-      pkgs,
-      lib,
-      ...
-    }:
-    {
-      programs.emacs.init = {
-        ide = {
-          hoverDoc = true;
-          eglot = {
-            enable = true;
-            preset = true;
-          };
-          flymake = {
-            enable = true;
-            preset = true;
-          };
-        };
-
-        usePackage = {
-          eglot = {
-            hook = [
-              {
-                namesDeferred = [ "eglot-managed-mode" ];
-                actions = [
-                  ''
-                    (local! completion-at-point-functions
-                            (list (cape-capf-choose
-                                   #'efs/mixin-completion-at-point
-                    		   (cape-capf-super
-                                    #'tempel-complete
-                                    (cape-capf-buster #'eglot-completion-at-point)
-                                    (cape-capf-inside-comment #'cape-dict)
-                                    (cape-capf-inside-string #'cape-dict))
-                                   #'cape-dabbrev)))
-                  ''
-                ];
-              }
-              # https://www.jamescherti.com/emacs-eglot-apply-code-actions-fixes-on-save/
-              {
-                namesDeferred = [ "before-save" ];
-                actions = [
-                  ''
-                    (lambda ()
-                       (when (and (fboundp 'eglot-managed-p)
-                                 (eglot-managed-p)
-                                 (fboundp 'eglot-server-capable)
-                                 (eglot-server-capable :codeActionProvider)
-                                 (fboundp 'eglot-current-server)
-                                 (fboundp 'eglot-code-actions)
-                                 (fboundp 'eglot-execute))
-                        (when-let* ((server (eglot-current-server)))
-                          (save-restriction
-                            (widen)
-                            (dolist (action (eglot-code-actions (point-min) (point-max)
-                                                                       "source.fixAll" nil))
-                                     (eglot-execute server action))))))''
-                ];
-              }
-            ];
-            # https://www.jamescherti.com/emacs-eglot-performance/
-            setopt = {
-	      eglot-sync-connect = lib.mkForce 0;
-              eglot-max-file-watches = false;
-              eglot-report-progress = false;
-              eglot-code-action-indications = false;
-	      eglot-events-buffer-config = [
-		"':size"
-		0
-		"':format"
-		"'full"
-	      ];
-            };
-            config = ''
-              <<Development Eglot Config>>
-            '';
-          };
-
-          #https://github.com/nemethf/eglot-x/blob/5cd6f936b9dc571edd4437b8fbf93ff68b0e723b/eglot-x.el
-          eglot-x.config = ''
-            (cl-defmethod eglot-execute :around (server action)
-              "Execute ACTION locally if possible, otherwise ask SERVER to execute it."
-              (if (not eglot-x-client-commands)
-                  (cl-call-next-method)
-                ;; This is almost the same as the upstream `eglot-execute'.
-                (eglot--dcase action
-                  (((Command)) (eglot-x-execute-command server action))
-                  (((CodeAction) edit command data)
-                   (if (and (null edit) (null command) data
-                            (eglot-server-capable :codeActionProvider :resolveProvider))
-                       (eglot-execute server
-                                      (eglot--request server :codeAction/resolve action))
-                     (when edit (eglot--apply-workspace-edit server edit this-command))
-                     (when command
-                       (eglot-x-execute-command server command)))))))
-          '';
-
-          flymake.setopt.flymake-show-diagnostics-at-end-of-line = "'short";
-          flymake-popon.enable = lib.mkForce false;
-
-          eglot-java = {
-            setopt.eglot-java-user-init-opts-fn = "'eglot-java-init-opts";
-            preface = ''
-              (defun eglot-java-init-opts (server eglot-java-eclipse-jdt)
-                                 '(:bundles ["/usr/share/java-debug/com.microsoft.java.debug.plugin.jar"]))
-            '';
-          };
-        };
-      };
+  flake.homeModules.racket.programs.emacs.init = {
+    imports = with inputs.self.homeModules; [
+      editorTools
+      lsp
+    ];
+    ide.languages.racket.enable = true;
+    usePackage = {
+      racket-mode.hook = [
+        {
+          namesDeferred = [ "racket-mode " ];
+          actions = [ "'hs-minor-mode" ];
+        }
+      ];
     };
+  };
 }
-#+end_src
-
-#+NAME: Development Eglot Config
-#+begin_src emacs-lisp
-(efs/evil-collection-remap
- 'evil-collection-eglot-setup
- 'normal
- eglot-mode-map
- "K"
- 'evil-substitute)
-
-(add-to-list 'eglot-ignored-server-capabilities :foldingRangeProvider)
 #+end_src
 
 *** Ledger
 #+begin_src nix-ts :tangle modules/development/ledger.nix
+{ inputs, ... }:
+
 {
   flake.homeModules.ledger = {
+    imports = with inputs.self.homeModules; [
+      vertico
+      corfu
+    ];
     programs.emacs.init = {
       completions.tempel.templates.ledger-mode = {
         payroll = ''p "Rose-Hulman Payroll" n> "Income:TeachingAssistant" > "-" p n> "*Assets:Checking"'';
@@ -3261,6 +3019,11 @@ I'm running dired with a couple of small packages that improve on it
     };
 
   flake.homeModules.fileManager = { pkgs, lib, ... }: {
+    imports = with inputs.self.homeModules; [
+      vertico
+      icons
+      mpv
+    ];
     programs.emacs.init = {
       tools.dired = {
         enable = true;
@@ -3536,7 +3299,7 @@ Wgrep basically turns grep into sed.
 + C-x C-q: Exit wgrep
 #+begin_src nix-ts :tangle modules/emacs/wgrep.nix
 {
-  flake.homeModules.emacs.programs.emacs.init.usePackage.wgrep = {
+  flake.homeModules.vertico.programs.emacs.init.usePackage.wgrep = {
     enable = true;
     setopt.wgrep-auto-save-buffer = true;
     generalTwo.":n".grep-mode-map."w" = "'wgrep-change-to-wgrep-mode";
@@ -3574,45 +3337,33 @@ Wgrep basically turns grep into sed.
 *** Evil Mode
 My keybinds have been rearranged to work with Canary. Evil is used for the purposes of ergonomics, & all my bindings revolve around it.
 #+begin_src nix-ts :tangle modules/emacs/evil.nix :noweb yes
-{ inputs, ... }:
-
 {
-  flake.homeModules.emacs =
-    {
-      lib,
-      pkgs,
-      config,
-      ...
-    }:
-
-    {
-      programs.emacs.init = {
-        keybinds = {
-          evil.enable = true;
-          evilNerdCommenter.enable = true;
-          god.enable = true;
+  flake.homeModules.emacs.programs.emacs.init = {
+    keybinds = {
+      evil.enable = true;
+      evilNerdCommenter.enable = true;
+      god.enable = true;
+    };
+    usePackage = {
+      evil = {
+        setopt.evil-buffer-regexps = [ '''("^ \\*Minibuf.*\\*" . insert)'' ];
+        config = ''
+          <<Evil Config>>
+        '';
+      };
+      simple = {
+        generalOne.":nm" = {
+          "M-m" = "'next-error";
+          "M-M" = "'previous-error";
         };
-        usePackage = {
-          evil = {
-            setopt.evil-buffer-regexps = [ '''("^ \\*Minibuf.*\\*" . insert)'' ];
-            config = ''
-              <<Evil Config>>
-            '';
-          };
-          simple = {
-            generalOne.":nm" = {
-              "M-m" = "'next-error";
-              "M-M" = "'previous-error";
-            };
-            config = ''
-              (repeaters-define-maps
-                '(("next-error" ;; borrowed from the hydra wiki
-                   next-error "m" previous-error "M")))
-            '';
-          };
-        };
+        config = ''
+          (repeaters-define-maps
+            '(("next-error" ;; borrowed from the hydra wiki
+               next-error "m" previous-error "M")))
+        '';
       };
     };
+  };
 }
 #+end_src
 
@@ -3739,54 +3490,58 @@ My keybinds have been rearranged to work with Canary. Evil is used for the purpo
 Maybe try lasgun? https://github.com/aatmunbaxi/lasgun.el/blob/master/lasgun.el
 Cursors hydra: https://hungyi.net/posts/hydra-for-evil-mc/
 #+begin_src nix-ts :tangle modules/emacs/evil/multicursor.nix :noweb yes
+{ inputs, ... }:
 {
-  flake.homeModules.emacs.programs.emacs.init.usePackage.evil-mc = {
-    enable = true;
-    defer = true;
-    command = [
-      "evil-mc-pause-cursors"
-      "evil-mc-make-cursor-here"
-    ];
-    hook = [
-      {
-        namesDeferred = [ "doom-escape" ];
-        actions = [
-          ''
-            (lambda () (when (and (featurep 'evil-mc) (evil-mc-has-cursors-p))
-                    (evil-mc-undo-all-cursors)
-                    (evil-mc-resume-cursors) t))''
-        ];
-      }
-    ];
-    generalOne = {
-      ":nv"."bz" = "'evil-mc-hydra/body";
-      global-leader."C" =
-        "`,(cmd! (if (eq evil-state 'visual) (evil-mc-make-cursor-in-visual-selection-beg) (evil-mc-hydra/body)))";
+  flake.homeModules.emacs = {
+    imports = [ inputs.self.homeModules.hydra ];
+    programs.emacs.init.usePackage.evil-mc = {
+      enable = true;
+      defer = true;
+      command = [
+        "evil-mc-pause-cursors"
+        "evil-mc-make-cursor-here"
+      ];
+      hook = [
+        {
+          namesDeferred = [ "doom-escape" ];
+          actions = [
+            ''
+              (lambda () (when (and (featurep 'evil-mc) (evil-mc-has-cursors-p))
+                      (evil-mc-undo-all-cursors)
+                      (evil-mc-resume-cursors) t))''
+          ];
+        }
+      ];
+      generalOne = {
+        ":nv"."bz" = "'evil-mc-hydra/body";
+        global-leader."C" =
+          "`,(cmd! (if (eq evil-state 'visual) (evil-mc-make-cursor-in-visual-selection-beg) (evil-mc-hydra/body)))";
+      };
+      config = ''
+        <<Evil-MC Config>>
+      '';
+      extraConfig = ''
+        :pretty-hydra
+        ((:color pink :pre (evil-mc-pause-cursors))
+         ("Search"
+          (("m" #'evil-mc-make-and-goto-next-match "Search forward")
+           ("M" #'evil-mc-make-and-goto-prev-match "Search backward")
+           ("C-m" #'evil-mc-skip-and-goto-next-match "Skip forward")
+           ("C-M" #'evil-mc-skip-and-goto-prev-match "Skip backward"))
+          "Undo"
+          (("q" #'evil-mc-undo-all-cursors)
+           ("j" #'evil-mc-undo-last-added-cursor))
+          "Pause/Resume"
+          (("r" #'evil-mc-resume-cursors "Resume")
+           ("p" #'evil-mc-pause-cursors "Pause")
+           ("<return>" #'evil-mc-resume-cursors "Quit" :color blue))
+          "Create Cursors"
+          (("h" #'evil-mc-make-all-cursors "All")
+           ("s" #'evil-mc-make-cursor-here "Here")
+           ("E" #'evil-mc-make-cursor-move-next-line "Next Line")
+           ("O" #'evil-mc-make-cursor-move-prev-line "Prev Line"))))
+      '';
     };
-    config = ''
-      <<Evil-MC Config>>
-    '';
-    extraConfig = ''
-      :pretty-hydra
-      ((:color pink :pre (evil-mc-pause-cursors))
-       ("Search"
-        (("m" #'evil-mc-make-and-goto-next-match "Search forward")
-         ("M" #'evil-mc-make-and-goto-prev-match "Search backward")
-         ("C-m" #'evil-mc-skip-and-goto-next-match "Skip forward")
-         ("C-M" #'evil-mc-skip-and-goto-prev-match "Skip backward"))
-        "Undo"
-        (("q" #'evil-mc-undo-all-cursors)
-         ("j" #'evil-mc-undo-last-added-cursor))
-        "Pause/Resume"
-        (("r" #'evil-mc-resume-cursors "Resume")
-         ("p" #'evil-mc-pause-cursors "Pause")
-         ("<return>" #'evil-mc-resume-cursors "Quit" :color blue))
-        "Create Cursors"
-        (("h" #'evil-mc-make-all-cursors "All")
-         ("s" #'evil-mc-make-cursor-here "Here")
-         ("E" #'evil-mc-make-cursor-move-next-line "Next Line")
-         ("O" #'evil-mc-make-cursor-move-prev-line "Prev Line"))))
-    '';
   };
 }
 #+end_src
@@ -4231,7 +3986,7 @@ My completion system is based around vertico & corfu, because that's what all th
 Vertico is basically dmenu for emacs. It lists out all the options in a command menu.
 #+begin_src nix-ts :tangle modules/emacs/completions/vertico.nix :noweb yes
 {
-  flake.homeModules.emacs.programs.emacs.init = {
+  flake.homeModules.vertico.programs.emacs.init = {
     completions = {
       vertico.enable = true;
       prescient = true;
@@ -4336,37 +4091,41 @@ format count borrowed from: https://github.com/rougier/nano-vertico
 **** Corfu
 I took a lot of this from Gavin Freeborn's config
 #+begin_src nix-ts :tangle modules/emacs/completions/corfu.nix :noweb yes
+{ inputs, ... }:
 {
-  flake.homeModules.emacs.programs.emacs.init = {
-    completions = {
-      tempel.enable = true;
-      corfu = {
-        enable = true;
-        wantTabComplete = false;
-        wantRetConfirm = false;
-        wantMinibuffer = true;
-        popupInfo = true;
-      };
-    };
-
-    usePackage = {
-      corfu.config = ''
-	<<Corfu Config>>
-      '';
-      corfu-quick = {
-        enable = true;
-        setopt = {
-          corfu-quick1 = ''"crst"'';
-          corfu-quick2 = ''"neia"'';
+  flake.homeModules.corfu = {
+    imports = [ inputs.self.homeModules.icons ];
+    programs.emacs.init = {
+      completions = {
+        tempel.enable = true;
+        corfu = {
+          enable = true;
+          wantTabComplete = false;
+          wantRetConfirm = false;
+          wantMinibuffer = true;
+          popupInfo = true;
         };
       };
 
-      cape = {
-        enable = true;
-        after = [ "corfu" ];
-        config = ''
-          <<Emacs Cape Config>>
+      usePackage = {
+        corfu.config = ''
+          	<<Corfu Config>>
         '';
+        corfu-quick = {
+          enable = true;
+          setopt = {
+            corfu-quick1 = ''"crst"'';
+            corfu-quick2 = ''"neia"'';
+          };
+        };
+
+        cape = {
+          enable = true;
+          after = [ "corfu" ];
+          config = ''
+            <<Emacs Cape Config>>
+          '';
+        };
       };
     };
   };
@@ -4422,63 +4181,68 @@ https://github.com/minad/corfu/discussions/408
 Replaces a bunch of commands with new commands.
 Evil integration is from noctuid & minad
 #+begin_src nix-ts :tangle modules/emacs/completions/consult.nix :noweb yes
-{
-  flake.homeModules.emacs.programs.emacs.init = {
-    completions.smallExtras = {
-      enable = true;
-      evilConsultLine = true;
-    };
-    usePackage = {
-      consult = {
-        hook = [
-          {
-            names = [ "minibuffer-setup" ];
-            actions = [ "'consult-initial-narrow" ];
-          }
-        ];
-        command = [
-          "consult-goto-line"
-          "consult-keep-lines"
-        ];
-        setopt = {
-          consult-buffer-sources = "'(consult-source-buffer)";
-          consult-bookmark-narrow = [
-            '''(?b "Bufler" bufler-workspace-bookmark-handler)''
-            '''(?f "File" bookmark-default-handler)''
-            '''(?h "Help" help-bookmark-jump Info-bookmark-jump Man-bookmark-jump woman-bookmark-jump)''
-            '''(?p "Picture" image-bookmark-jump)''
-            '''(?d "Docview" doc-view-bookmark-jump)''
-            '''(?m "Mail" gnus-summary-bookmark-jump)''
-            '''(?s "Eshell" eshell-bookmark-jump)''
-            '''(?w "Web" qutebrowser-bookmark-jump eww-bookmark-jump xwidget-webkit-bookmark-jump-handler)''
-            '''(?v "VC Directory" vc-dir-bookmark-jump)''
-            '''(nil "Other")''
-          ];
-          consult-project-function = "'efs/super-project-root";
-          kill-do-not-save-duplicates = true;
-        };
-        generalOne = {
-          ":n" = {
-            "M-g" = "'consult-yank-pop"; # orig. evil-paste-pop
-            "M-E" = "'consult-isearch-history "; # orig. isearch-edit-string
-            "H-'" = "'evil-collection-consult-mark";
-            "H--" = "'evil-collection-consult-jump-list";
-            "H-q" = "'consult-flymake"; # Alternative: consult-flycheck
-            "[i" = '''("Previous Imenu" . efs/consult-imenu-previous)'';
-            "]i" = '''("Next Imenu" . efs/consult-imenu-next)'';
-          };
-          ctl-x-map."C-f" = "'consult-fd";
-          global-leader."R" = "'consult-recent-file";
-        };
-        bindLocal.help-map."M" = "man";
-        config = ''
-          <<Emacs Consult Config>>
-        '';
-      };
+{ inputs, ... }:
 
-      bookmark = {
+{
+  flake.homeModules.vertico = {
+    imports = [ inputs.self.homeModules.icons ];
+    programs.emacs.init = {
+      completions.smallExtras = {
         enable = true;
-        generalOne."ctl-x-r-map"."S" = "'bookmark-save";
+        evilConsultLine = true;
+      };
+      usePackage = {
+        consult = {
+          hook = [
+            {
+              names = [ "minibuffer-setup" ];
+              actions = [ "'consult-initial-narrow" ];
+            }
+          ];
+          command = [
+            "consult-goto-line"
+            "consult-keep-lines"
+          ];
+          setopt = {
+            consult-buffer-sources = "'(consult-source-buffer)";
+            consult-bookmark-narrow = [
+              '''(?b "Bufler" bufler-workspace-bookmark-handler)''
+              '''(?f "File" bookmark-default-handler)''
+              '''(?h "Help" help-bookmark-jump Info-bookmark-jump Man-bookmark-jump woman-bookmark-jump)''
+              '''(?p "Picture" image-bookmark-jump)''
+              '''(?d "Docview" doc-view-bookmark-jump)''
+              '''(?m "Mail" gnus-summary-bookmark-jump)''
+              '''(?s "Eshell" eshell-bookmark-jump)''
+              '''(?w "Web" qutebrowser-bookmark-jump eww-bookmark-jump xwidget-webkit-bookmark-jump-handler)''
+              '''(?v "VC Directory" vc-dir-bookmark-jump)''
+              '''(nil "Other")''
+            ];
+            consult-project-function = "'efs/super-project-root";
+            kill-do-not-save-duplicates = true;
+          };
+          generalOne = {
+            ":n" = {
+              "M-g" = "'consult-yank-pop"; # orig. evil-paste-pop
+              "M-E" = "'consult-isearch-history "; # orig. isearch-edit-string
+              "H-'" = "'evil-collection-consult-mark";
+              "H--" = "'evil-collection-consult-jump-list";
+              "H-q" = "'consult-flymake"; # Alternative: consult-flycheck
+              "[i" = '''("Previous Imenu" . efs/consult-imenu-previous)'';
+              "]i" = '''("Next Imenu" . efs/consult-imenu-next)'';
+            };
+            ctl-x-map."C-f" = "'consult-fd";
+            global-leader."R" = "'consult-recent-file";
+          };
+          bindLocal.help-map."M" = "man";
+          config = ''
+            <<Emacs Consult Config>>
+          '';
+        };
+
+        bookmark = {
+          enable = true;
+          generalOne."ctl-x-r-map"."S" = "'bookmark-save";
+        };
       };
     };
   };
@@ -4607,7 +4371,7 @@ https://blog.fidelramos.net/software/embark-custom-actions
       ) { };
     };
 
-  flake.homeModules.emacs = { pkgs, ... }: {
+  flake.homeModules.vertico = { pkgs, ... }: {
     programs.emacs.init = {
       completions.smallExtras.embark = true;
       usePackage.embark = {
@@ -4720,10 +4484,13 @@ Diagnostic (%s): %s\n\nCode:\n%s"
       );
     };
 
-  flake.homeModules.exwm.programs.emacs.init.usePackage.app-launcher = {
-    enable = true;
-    defer = true;
-    command = [ "app-launcher-run-app" ];
+  flake.homeModules.exwm = {
+    imports = [ inputs.self.homeModules.vertico ];
+    programs.emacs.init.usePackage.app-launcher = {
+      enable = true;
+      defer = true;
+      command = [ "app-launcher-run-app" ];
+    };
   };
 }
 #+end_src
@@ -4731,34 +4498,31 @@ Diagnostic (%s): %s\n\nCode:\n%s"
 **** Search
 #+begin_src nix-ts :tangle modules/emacs/completions/search.nix
 {
-  flake.homeModules.emacs = { pkgs, ... }: {
-
-    programs.emacs.init.usePackage = {
-      ace-isearch = {
-        enable = true;
-        demand = true;
-        hook = [
-          {
-            namesDeferred = [ "pdf-view-mode" ];
-            actions = [ "(lambda () (ace-isearch-mode -1))" ];
-          }
-        ];
-        generalOneConfig.isearch-mode-map."C-a" = "'avy-isearch";
-        config = "(global-ace-isearch-mode)";
-        setopt = {
-          ace-isearch-on-evil-mode = true;
-          ace-isearch-input-length = 5;
-          ace-isearch-jump-based-on-one-char = false;
-          isearch-wrap-pause = "'no-ding";
-          isearch-lazy-count = true;
-        };
+  flake.homeModules.vertico.programs.emacs.init.usePackage = {
+    ace-isearch = {
+      enable = true;
+      demand = true;
+      hook = [
+        {
+          namesDeferred = [ "pdf-view-mode" ];
+          actions = [ "(lambda () (ace-isearch-mode -1))" ];
+        }
+      ];
+      generalOneConfig.isearch-mode-map."C-a" = "'avy-isearch";
+      config = "(global-ace-isearch-mode)";
+      setopt = {
+        ace-isearch-on-evil-mode = true;
+        ace-isearch-input-length = 5;
+        ace-isearch-jump-based-on-one-char = false;
+        isearch-wrap-pause = "'no-ding";
+        isearch-lazy-count = true;
       };
+    };
 
-      replace = {
-        enable = true;
-        defer = true;
-        generalTwoConfig.":n".occur-mode-map."w" = "'occur-edit-mode";
-      };
+    replace = {
+      enable = true;
+      defer = true;
+      generalTwoConfig.":n".occur-mode-map."w" = "'occur-edit-mode";
     };
   };
 }
@@ -4790,7 +4554,7 @@ An alternative to fzf.
       };
     };
 
-  flake.homeModules.emacs = {
+  flake.homeModules.vertico = {
     programs.emacs.init.usePackage.ezf = {
       enable = true;
       deferIncrementally = true;
@@ -4858,7 +4622,11 @@ Helpful gives more information, & which-key tells what keybinds you have availab
       '';
     };
 
-  flake.homeModules.emacs = { lib, pkgs, ... }: {
+  flake.homeModules.help = { lib, pkgs, ... }: {
+    imports = with inputs.self.homeModules; [
+      popper
+      vertico
+    ];
     programs.emacs.init = {
       keybinds.whichKey.enable = true;
       usePackage = {
@@ -4997,8 +4765,9 @@ All of this config was origally stolen from Karthinks. I don't think any of the 
 
 *** Hydra
 #+begin_src nix-ts :tangle modules/emacs/hydra.nix :noweb yes
+{ inputs, ... }:
 {
-  flake.homeModules.emacs.programs.emacs = {
+  flake.homeModules.hydra.programs.emacs = {
     extraPackages = epkgs: [ epkgs.pretty-hydra ];
     init.prelude = ''
       <<Hydra Prelude>>
@@ -5012,22 +4781,25 @@ All of this config was origally stolen from Karthinks. I don't think any of the 
 (use-package
  pretty-hydra
  :demand t
- :custom (hydra-hint-display-type 'posframe)
- :config
- (gsetq
-  hydra-posframe-show-params
-  '(:internal-border-width
-    1
-    :internal-border-color "003f28"
-    :poshandler posframe-poshandler-frame-bottom-center
-    :refposhandler vertico-posframe-refposhandler-default))
+ ;;:custom (hydra-hint-display-type 'posframe)
+ ;;:config
+ ;;(gsetq
+  ;;hydra-posframe-show-params
+  ;;'(:internal-border-width
+    ;;1
+    ;;:internal-border-color "003f28"
+    ;;:poshandler posframe-poshandler-frame-bottom-center
+    ;;:refposhandler vertico-posframe-refposhandler-default))
  :gfhookf ('doom-escape 'hydra-keyboard-quit))
 #+end_src
 
 *** Proced
 #+begin_src nix-ts :tangle modules/proced.nix
+{ inputs, ... }:
 {
-  flake.homeModules.emacs.programs.emacs.init.usePackage.proced = {
+  flake.homeModules.proced = {
+    imports = [ inputs.self.homeModules.vertico ];
+    programs.emacs.init.usePackage.proced = {
       enable = true;
       command = [ "proced" ];
       generalTwoConfig.":n".proced-mode-map = {
@@ -5035,6 +4807,7 @@ All of this config was origally stolen from Karthinks. I don't think any of the 
         "k" = "'proced-send-signal";
       };
     };
+  };
 }
 #+end_src
 
@@ -5077,17 +4850,17 @@ How to add a latex package
 #+begin_src nix-ts :tangle modules/writing/org.nix :noweb yes
 { inputs, ... }:
 {
-  flake.homeModules.writing =
+  flake.homeModules.org =
     { config, pkgs, ... }:
 
     {
+      imports = with inputs.self.homeModules; [
+        latex
+        markdown
+      ];
       home.packages = with pkgs; [ libreoffice-fresh ];
 
       programs.emacs.init = {
-        writing.denote = {
-          enable = true;
-          sequence = true;
-        };
         completions.tempel.templates.org-mode.exp = ''"#+export: " q'';
         ide.languages.org = {
           enable = true;
@@ -5143,10 +4916,98 @@ How to add a latex package
             '';
           };
 
+          biblio = {
+            enable = true;
+            generalOne.global-leader = {
+              "ob" = '''(:ignore t :which-key "biblio")'';
+              "obl" = "'biblio-lookup";
+              "obi" = "'biblio-doi-insert-bibtex";
+            };
+          };
+        };
+      };
+    };
+}
+#+end_src
+
+#+NAME: Emacs Org Config
+#+begin_src emacs-lisp
+(require 'ol-man)
+(defun smart-export ()
+  "Export the current buffer, according to its heading."
+  (interactive)
+  (let ((export-type
+         (cadr (assoc "EXPORT" (org-collect-keywords '("EXPORT"))))))
+    (cond
+     ((equal export-type "pdf")
+      (org-latex-export-to-pdf))
+     ((equal export-type "odt")
+      (org-odt-export-to-odt))
+     ((equal export-type "md")
+      (org-md-export-to-markdown))
+     ((equal export-type "html")
+      (org-html-export-to-html)))))
+
+(with-eval-after-load 'dashboard
+  (dolist (file (mapcar (lambda (x) (concat (car x) "todo.org")) project--list))
+    (add-to-list 'org-agenda-files file))
+  (dashboard-open))
+(require 'org-protocol)
+#+end_src
+
+*** Citations
+#+begin_src nix-ts :tangle modules/writing/citations.nix
+{ inputs, ... }:
+{
+  flake.homeModules.citations =
+    { config, pkgs, ... }:
+
+    {
+      imports = with inputs.self.homeModules; [ denote ];
+      programs.emacs.init = {
+        writing.citar = true;
+        completions.tempel.templates.org-mode.ci =
+          ''"* Works Cited" n "#+cite_export: csl ~/.config/csl/ieee.csl" n "#+print_bibliography:" q'';
+        usePackage = {
+          biblio = {
+            enable = true;
+            generalOne.global-leader = {
+              "ob" = '''(:ignore t :which-key "biblio")'';
+              "obl" = "'biblio-lookup";
+              "obi" = "'biblio-doi-insert-bibtex";
+            };
+          };
+          citar.setopt.citar-bibliography = [ ''"~/doc/uni.bib"'' ];
+        };
+      };
+    };
+}
+#+end_src
+
+*** Denote
+#+begin_src nix-ts :tangle modules/writing/denote.nix
+{ inputs, ... }:
+{
+  flake.homeModules.denote =
+    { config, pkgs, ... }:
+
+    {
+      imports = with inputs.self.homeModules; [
+        org
+        vertico
+      ];
+
+      programs.emacs.init = {
+        writing.denote = {
+          enable = true;
+          sequence = true;
+        };
+        usePackage = {
           denote = {
             preface = ''
               (defun efs/get-denote-file ()
-              	      (denote-file-prompt nil "Select file"))'';
+              	      (denote-file-prompt nil "Select file"))
+            '';
             generalOne.global-leader.oc = "'denote-create-note";
             setopt.denote-known-keywords = [
               ''"quotes"''
@@ -5185,15 +5046,6 @@ How to add a latex package
               ''"rust"''
               ''"tetramem"''
             ];
-          };
-
-          biblio = {
-            enable = true;
-            generalOne.global-leader = {
-              "ob" = '''(:ignore t :which-key "biblio")'';
-              "obl" = "'biblio-lookup";
-              "obi" = "'biblio-doi-insert-bibtex";
-            };
           };
 
           org-semantic = {
@@ -5255,11 +5107,16 @@ No idea what the rest of this is for.
 | beg | becomes an environment after tab  |
 
 #+begin_src nix-ts :tangle modules/writing/latex.nix
+{ inputs, ... }:
 {
-  flake.homeModules.writing =
+  flake.homeModules.latex =
     { pkgs, ... }:
     {
-      home.packages = with pkgs; [ texlive.combined.scheme-full ];
+      imports = with inputs.self.homeModules; [
+        pdf
+        lsp
+      ];
+      home.packages = [ pkgs.texlive.combined.scheme-full ];
       programs.emacs.init = {
         ide.languages.latex = {
           enable = true;
@@ -5286,8 +5143,10 @@ No idea what the rest of this is for.
 
 *** Markdown
 #+begin_src nix-ts :tangle modules/writing/markdown.nix :noweb yes
+{ inputs, ... }:
 {
-  flake.homeModules.writing = { pkgs, ... }: {
+  flake.homeModules.markdown = {
+    imports = [ inputs.self.homeModules.lsp ];
     programs.emacs.init = {
       ide.languages.markdown.enable = true;
       # Yoinked from heks-emacs
@@ -5356,65 +5215,64 @@ No idea what the rest of this is for.
                         :height (cdr face))))
 #+end_src
 
-*** Tools
-#+begin_src nix-ts :tangle modules/writing/tools.nix
+*** Spellcheck
+#+begin_src nix-ts :tangle modules/writing/spellcheck.nix
+{ inputs, ... }:
 {
-  flake.homeModules.writing =
+  flake.homeModules.spellcheck =
     { pkgs, ... }:
     {
+      imports = [ inputs.self.homeModules.vertico ];
       home.packages = with pkgs; [
         hunspell
         hunspellDicts.en-us-large
       ];
-      programs.emacs.init = {
-        tools = {
-          nov = true;
-          pdf = true;
-        };
-        writing.citar = true;
-        completions.tempel.templates.org-mode.ci =
-          ''"* Works Cited" n "#+cite_export: csl ~/.config/csl/ieee.csl" n "#+print_bibliography:" q'';
-        usePackage = {
-          jinx = {
-            enable = true;
-            hook = [
-              {
-                names = [ "on-init-ui" ];
-                actions = [ "'global-jinx-mode" ];
-              }
-            ];
-            generalOneConfig.":n" = {
-              "C-M-i" = "'jinx-correct";
-              "]s" = "'jinx-next";
-              "[s" = "'jinx-previous";
-            };
-          };
-
-          pdf-tools = {
-            generalOneConfig.pdf-view-mode-map."C-s" = "'search-forward";
-            hook = [
-              {
-                namesDeferred = [ "pdf-view-mode" ];
-                actions = [ "'pdf-view-midnight-minor-mode" ];
-              }
-            ];
-          };
-
-          evil-collection-pdf = {
-            defer = true;
-            enable = true;
-            generalTwoConfig.":n".pdf-view-mode-map = {
-              "C-e" = "'pdf-view-scroll-up-or-next-page";
-              "E" = "'pdf-view-scroll-up-or-next-page";
-              "C-o" = "'pdf-view-scroll-down-or-previous-page";
-              "O" = "'pdf-view-scroll-down-or-previous-page";
-            };
-          };
-
-          citar.setopt.citar-bibliography = [ ''"~/doc/uni.bib"'' ];
+      programs.emacs.init.usePackage.jinx = {
+        enable = true;
+        hook = [
+          {
+            names = [ "on-init-ui" ];
+            actions = [ "'global-jinx-mode" ];
+          }
+        ];
+        generalOneConfig.":n" = {
+          "C-M-i" = "'jinx-correct";
+          "]s" = "'jinx-next";
+          "[s" = "'jinx-previous";
         };
       };
     };
+}
+#+end_src
+
+*** PDF
+#+begin_src nix-ts :tangle modules/writing/pdf.nix
+{
+  flake.homeModules.pdf.programs.emacs.init = {
+    tools.pdf = true;
+    usePackage = {
+      pdf-tools = {
+        generalOneConfig.pdf-view-mode-map."C-s" = "'search-forward";
+        hook = [
+          {
+            namesDeferred = [ "pdf-view-mode" ];
+            actions = [ "'pdf-view-midnight-minor-mode" ];
+          }
+        ];
+      };
+
+      evil-collection-pdf = {
+        defer = true;
+        enable = true;
+        generalTwoConfig.":n".pdf-view-mode-map = {
+          "C-e" = "'pdf-view-scroll-up-or-next-page";
+          "E" = "'pdf-view-scroll-up-or-next-page";
+          "C-o" = "'pdf-view-scroll-down-or-previous-page";
+          "O" = "'pdf-view-scroll-down-or-previous-page";
+        };
+      };
+    };
+  };
 }
 #+end_src
 
@@ -5454,10 +5312,13 @@ Password-store-otp has more functions, if they are of intrest.
 Everything is bound to SPC p
 #+NAME: Emacs Pass
 #+begin_src nix-ts :tangle modules/passwords/pass.nix
+{ inputs, ... }:
+
 {
   flake.homeModules.passwordManagement =
     { pkgs, ... }:
     {
+      imports = [ inputs.self.homeModules.vertico ];
       home.packages = with pkgs; [
         (pass.withExtensions (exts: with exts; [ pass-otp ]))
       ];
@@ -5499,6 +5360,104 @@ I borrowed pretty heavily from here: https://github.com/jamescherti/vim-tab-bar.
 { inputs, ... }:
 
 {
+  flake.homeModules = {
+    tabBar = {
+      imports = with inputs.self.homeModules; [
+        hydra
+        vertico
+      ];
+      programs.emacs.init.usePackage = {
+        tab-bar = {
+          enable = true;
+          config = ''
+            <<Tab Bar Config>>
+          '';
+          hook = [
+            {
+              names = [ "exwm-init" ];
+              actions = [ "'tab-bar-mode" ];
+            }
+          ];
+          # ghookf = [ "('ewm-mode 'tab-bar-mode)" ];
+          general = {
+            "s-u" = "'tab-bar-hydra/body";
+            "s->" = "'tab-bar-move-tab-to-frame";
+          };
+          setopt.tab-bar-select-restore-windows = false;
+          extraConfig = ''
+            :pretty-hydra
+                  ((:color amaranth)
+                   ("Navigation"
+                    (("e" #'evil-tab-next "next")
+                     ("o" #'tab-bar-switch-to-prev-tab "prev")
+                     ("v" #'tab-recent "recent")
+                     ("b" #'tab-bar-lost-commands-switch-to-first-tab "first")
+                     ("B" #'tab-bar-lost-commands-switch-to-last-tab "last")
+                     ("/" #'efs/tab-bar-select "search"))
+                    "Creation/Deletion"
+                    (("s" #'tab-new "new")
+                     ("k" #'tab-close "close")
+                     ("r" #'tab-rename "rename")
+                     ("j" #'tab-undo "undo"))
+                    "Groups"
+                    (("g" #'tab-group "add to group")
+                     ("K" #'tab-close-group "close group"))
+                    "Organization"
+                    (("E" #'tab-bar-lost-commands-move-tab-forward "forward")
+                     ("O" #'tab-bar-lost-commands-move-tab-backward "backward"))
+                    "Exit"
+                    (("<return>" nil "" :color blue)
+                     ("<escape>" nil "" :color blue))))
+          '';
+        };
+
+        tab-bar-lost-commands = {
+          enable = true;
+          command = [
+            "tab-bar-lost-commands-move-tab-forward"
+            "tab-bar-lost-commands-move-tab-backward"
+            "tab-bar-lost-commands-switch-to-first-tab"
+            "tab-bar-lost-commands-switch-to-last-tab"
+          ];
+        };
+      };
+    };
+    wm = { lib, ... }: {
+      imports = [ inputs.self.homeModules.tabBar ];
+      programs.emacs.init.usePackage.exwm.custom.exwm-input-prefix-keys = lib.mkForce [
+        '''?\s-u''
+        '''?\s->''
+      ];
+    };
+  };
+}
+#+end_src
+
+#+NAME: Tab Bar Config
+#+begin_src emacs-lisp
+(general-add-advice 'tab-new :after #'dashboard-open)
+(defun efs/tab-bar-select ()
+  (interactive)
+  (setq tab-bar-tab-hints t)
+  (tab-bar-select-tab (string-to-number (read-string "Tab Number: ")))
+  (setq tab-bar-tab-hints nil))
+#+end_src
+
+#+NAME: Pertab Config
+#+begin_src emacs-lisp
+(repeaters-define-maps
+ '(("delete-windows"
+    pertab-kill-buffer-close-window
+    "K"
+    pertab-close-window
+    "k")))
+#+end_src
+
+*** Pertab
+#+begin_src nix-ts :noweb yes :tangle modules/window-manager/pertab.nix
+{ inputs, ... }:
+
+{
   perSystem =
     { pkgs, ... }:
     let
@@ -5531,131 +5490,110 @@ I borrowed pretty heavily from here: https://github.com/jamescherti/vim-tab-bar.
       };
     };
 
-  flake.homeModules.wm.programs.emacs.init.usePackage =
-    let
-      pertabExtension = {
-        enable = true;
-        package = epkgs: epkgs.pertab;
-        after = [ "pertab" ];
-      };
-    in
-    {
-      tab-bar = {
-        enable = true;
-        config = ''
-          <<Tab Bar Config>>
-        '';
-        hook = [
-          {
-            names = [ "exwm-init" ];
-            actions = [ "'tab-bar-mode" ];
-          }
-        ];
-        # ghookf = [ "('ewm-mode 'tab-bar-mode)" ];
-        general = {
-          "s-u" = "'tab-bar-hydra/body";
-          "s->" = "'tab-bar-move-tab-to-frame";
-        };
-        setopt.tab-bar-select-restore-windows = false;
-        extraConfig = ''
-          :pretty-hydra
-                ((:color amaranth)
-                 ("Navigation"
-                  (("e" #'evil-tab-next "next")
-                   ("o" #'tab-bar-switch-to-prev-tab "prev")
-                   ("v" #'tab-recent "recent")
-                   ("b" #'tab-bar-lost-commands-switch-to-first-tab "first")
-                   ("B" #'tab-bar-lost-commands-switch-to-last-tab "last")
-                   ("/" #'efs/tab-bar-select "search"))
-                  "Creation/Deletion"
-                  (("s" #'tab-new "new")
-                   ("k" #'tab-close "close")
-                   ("r" #'tab-rename "rename")
-                   ("j" #'tab-undo "undo"))
-                  "Groups"
-                  (("g" #'tab-group "add to group")
-                   ("K" #'tab-close-group "close group"))
-                  "Organization"
-                  (("E" #'tab-bar-lost-commands-move-tab-forward "forward")
-                   ("O" #'tab-bar-lost-commands-move-tab-backward "backward"))
-                  "Exit"
-                  (("<return>" nil "" :color blue)
-                   ("<escape>" nil "" :color blue))))
-        '';
-      };
+  flake.homeModules = {
+    pertab = {
+      imports = [ inputs.self.homeModules.tabBar ];
+      programs.emacs.init = {
+        tools.goldenRatio = true;
 
-      tab-bar-lost-commands = {
-        enable = true;
-        command = [
-          "tab-bar-lost-commands-move-tab-forward"
-          "tab-bar-lost-commands-move-tab-backward"
-          "tab-bar-lost-commands-switch-to-first-tab"
-          "tab-bar-lost-commands-switch-to-last-tab"
-        ];
-      };
-
-      pertab = {
-        enable = true;
-        hook =
+        usePackage =
           let
-            ratio = hook: sign: {
-              namesDeferred = [
-                "pertab-follow-${hook}"
-                "pertab-scroll-${hook}"
-              ];
-              actions = [ "(lambda () (golden-ratio-mode ${sign}1))" ];
+            pertabExtension = {
+              enable = true;
+              package = epkgs: epkgs.pertab;
+              after = [ "pertab" ];
             };
           in
-          [
-            {
-              names = [ "tab-bar-mode" ];
-              actions = [ "'pertab-mode" ];
-            }
-            (ratio "enter" "-")
-            (ratio "exit" "+")
-          ];
-        generalOneConfig.pertab-mode-map = {
-          "s-e" = "'pertab-focus-down";
-          "s-o" = "'pertab-focus-up";
-          "s-i" = "'pertab-focus-right";
-          "s-n" = "'pertab-focus-left";
-          "s-E" = "'pertab-move-down";
-          "s-O" = "'pertab-move-up";
-          "s-I" = "'pertab-move-right";
-          "s-N" = "'pertab-move-left";
-          "s-c" = "'pertab-horizontal-split";
-          "s-C" = "'pertab-vertical-split";
-          "s-x" = "'pertab-layout-menu";
-          "s-k" = "'pertab-close-window";
-          "s-K" = "'pertab-kill-buffer-close-window";
-        };
-        setopt = {
-          pertab-default-layout = "'master-stack";
-          pertab-next-buffer-function = "'bufler-cycle-buffers-forward";
-          pertab-previous-buffer-function = "'bufler-cycle-buffers-backward";
-          roll-debug-enabled = false;
-        };
-        config = ''
-          <<Pertab Config>>
-        '';
-      };
-
-      pertab-monocle = pertabExtension;
-      pertab-follow = pertabExtension;
-      pertab-master-stack = pertabExtension;
-      pertab-scroll = {
-        hook = [
           {
-            namesDeferred = [
-              "pertab-scroll-enter"
-              "pertab-follow-enter"
-            ];
-            actions = [ "'balance-windows" ];
-          }
-        ];
-      }
-      // pertabExtension;
+            pertab = {
+              enable = true;
+              hook =
+                let
+                  ratio = hook: sign: {
+                    namesDeferred = [
+                      "pertab-follow-${hook}"
+                      "pertab-scroll-${hook}"
+                    ];
+                    actions = [ "(lambda () (golden-ratio-mode ${sign}1))" ];
+                  };
+                in
+                [
+                  {
+                    names = [ "tab-bar-mode" ];
+                    actions = [ "'pertab-mode" ];
+                  }
+                  (ratio "enter" "-")
+                  (ratio "exit" "+")
+                ];
+              generalOneConfig.pertab-mode-map = {
+                "s-e" = "'pertab-focus-down";
+                "s-o" = "'pertab-focus-up";
+                "s-i" = "'pertab-focus-right";
+                "s-n" = "'pertab-focus-left";
+                "s-E" = "'pertab-move-down";
+                "s-O" = "'pertab-move-up";
+                "s-I" = "'pertab-move-right";
+                "s-N" = "'pertab-move-left";
+                "s-c" = "'pertab-horizontal-split";
+                "s-C" = "'pertab-vertical-split";
+                "s-x" = "'pertab-layout-menu";
+                "s-k" = "'pertab-close-window";
+                "s-K" = "'pertab-kill-buffer-close-window";
+              };
+              setopt = {
+                pertab-default-layout = "'master-stack";
+                pertab-next-buffer-function = "'bufler-cycle-buffers-forward";
+                pertab-previous-buffer-function = "'bufler-cycle-buffers-backward";
+                roll-debug-enabled = false;
+              };
+              config = ''
+                <<Pertab Config>>
+              '';
+            };
+
+            pertab-monocle = pertabExtension;
+            pertab-follow = pertabExtension;
+            pertab-master-stack = pertabExtension;
+            pertab-scroll = {
+              hook = [
+                {
+                  namesDeferred = [
+                    "pertab-scroll-enter"
+                    "pertab-follow-enter"
+                  ];
+                  actions = [ "'balance-windows" ];
+                }
+              ];
+            }
+            // pertabExtension;
+          };
+      };
     };
+    wm = { lib, ... }: {
+      imports = [
+        {
+          key = "pertab";
+          imports = [ inputs.self.homeModules.pertab ];
+        }
+      ];
+      programs.emacs.init.usePackage.exwm.custom.exwm-input-prefix-keys = lib.mkForce [
+        '''?\s-o''
+        '''?\s-c''
+        '''?\s-n''
+        '''?\s-i''
+        '''?\s-e''
+        '''?\s-E''
+        '''?\s-O''
+        '''?\s-I''
+        '''?\s-N''
+        '''?\s-x''
+        '''?\s-k''
+        '''?\s-K''
+        '''?\s-c''
+        '''?\s-C''
+      ];
+    };
+  };
 }
 #+end_src
 
@@ -5681,12 +5619,14 @@ I borrowed pretty heavily from here: https://github.com/jamescherti/vim-tab-bar.
 
 *** Javelin
 #+begin_src nix-ts :tangle modules/window-manager/javelin.nix
+{ inputs, ... }:
 {
-  flake.homeModules.wm =
-    { lib, ... }:
-    {
-      programs.emacs.init.usePackage = {
-        javelin = {
+  flake.homeModules = {
+    javelin =
+      { lib, ... }:
+      {
+        imports = [ inputs.self.homeModules.projectManagement ];
+        programs.emacs.init.usePackage.javelin = {
           enable = true;
           hook = [
             {
@@ -5710,86 +5650,110 @@ I borrowed pretty heavily from here: https://github.com/jamescherti/vim-tab-bar.
             "s-H" = "'javelin-clear";
           };
         };
-        exwm.custom.exwm-input-prefix-keys = lib.mkForce [
-          '''?\s-1''
-          '''?\s-2''
-          '''?\s-3''
-          '''?\s-4''
-          '''?\s-5''
-          '''?\s-6''
-          '''?\s-7''
-          '''?\s-8''
-          '''?\s-9''
-          '''?\s--''
-          '''?\s-h''
-          '''?\s-H''
-        ];
       };
+    exwm = { lib, ... }: {
+      imports = [ inputs.self.homeModules.javelin ];
+      programs.emacs.init.usePackage.exwm.custom.exwm-input-prefix-keys = lib.mkForce [
+        '''?\s-1''
+        '''?\s-2''
+        '''?\s-3''
+        '''?\s-4''
+        '''?\s-5''
+        '''?\s-6''
+        '''?\s-7''
+        '''?\s-8''
+        '''?\s-9''
+        '''?\s--''
+        '''?\s-h''
+        '''?\s-H''
+      ];
     };
+  };
 }
 #+end_src
 
 *** Bufler
 Bufler is the other half of tab bar. It lets us automatically narrow buffers down to a given workspace
 #+begin_src nix-ts :tangle modules/window-manager/bufler.nix :noweb yes
+{ inputs, ... }:
 {
-  flake.homeModules.wm.programs.emacs.init.usePackage = {
+  flake.homeModules = {
     bufler = {
-      enable = true;
-      hook = [
+      imports = with inputs.self.homeModules; [
+        projectManagement
+        hydra
         {
-          names = [ "tab-bar-mode" ];
-          actions = [ "'bufler-mode" ];
+          key = "pertab";
+          imports = [ inputs.self.homeModules.pertab ];
         }
       ];
-      general = {
-        "s-b" = "'bufler-hydra/body";
-        "s-f" = "'bufler-workspace-focus-buffer";
-        "s-F" = "'bufler-workspace-set";
-      };
-      generalTwo."'normal".evil-collection-unimpaired-mode-map = {
-        "]b" = "'bufler-cycle-buffers-forward";
-        "[b" = "'bufler-cycle-buffers-backward";
-      };
-      custom.bufler-groups = ''
-        <<Emacs Bufler Defgroups>>
-      '';
-      init = ''
-        <<Emacs Bufler Init>>
-      '';
-      extraConfig = ''
-        :pretty-hydra
-        ((:color amaranth)
-          ("Move"
-           (("o" bufler-cycle-buffers-backward "prev")
-            ("e" bufler-cycle-buffers-forward "next"))
-           "Tricks"
-           (("/" consult-buffer "search" :color blue :exit t)
-            ("i" ibuffer "list (ibuffer)" :color blue :exit t)
-            ("k" kill-current-buffer "delete"))
-           "Quit"
-           (("<escape>" nil "quit" :color blue :exit t)
-            ("<return>" nil "quit" :color blue :exit t))))
-      '';
-      config = ''
-        <<Emacs Bufler Config>>
-      '';
-    };
-
-    bufler-workspace-tabs = {
-      enable = true;
-      hook = [
-        {
-          names = [ "bufler-mode" ];
-          actions = [ "'bufler-workspace-workspaces-as-tabs-mode" ];
-        }
-        {
-          namesDeferred = [ "bufler-workspace-workspaces-as-tabs-mode" ];
-          actions = [
-            "'global-tab-line-mode"
-            "'burly-tabs-mode"
+      programs.emacs.init.usePackage = {
+        bufler = {
+          enable = true;
+          hook = [
+            {
+              names = [ "tab-bar-mode" ];
+              actions = [ "'bufler-mode" ];
+            }
           ];
-        }
+          general = {
+            "s-b" = "'bufler-hydra/body";
+            "s-f" = "'bufler-workspace-focus-buffer";
+            "s-F" = "'bufler-workspace-set";
+          };
+          generalTwo."'normal".evil-collection-unimpaired-mode-map = {
+            "]b" = "'bufler-cycle-buffers-forward";
+            "[b" = "'bufler-cycle-buffers-backward";
+          };
+          custom.bufler-groups = ''
+            <<Emacs Bufler Defgroups>>
+          '';
+          init = ''
+            <<Emacs Bufler Init>>
+          '';
+          extraConfig = ''
+            :pretty-hydra
+            ((:color amaranth)
+              ("Move"
+               (("o" bufler-cycle-buffers-backward "prev")
+                ("e" bufler-cycle-buffers-forward "next"))
+               "Tricks"
+               (("/" consult-buffer "search" :color blue :exit t)
+                ("i" ibuffer "list (ibuffer)" :color blue :exit t)
+                ("k" kill-current-buffer "delete"))
+               "Quit"
+               (("<escape>" nil "quit" :color blue :exit t)
+                ("<return>" nil "quit" :color blue :exit t))))
+          '';
+          config = ''
+            <<Emacs Bufler Config>>
+          '';
+        };
+
+        bufler-workspace-tabs = {
+          enable = true;
+          hook = [
+            {
+              names = [ "bufler-mode" ];
+              actions = [ "'bufler-workspace-workspaces-as-tabs-mode" ];
+            }
+            {
+              namesDeferred = [ "bufler-workspace-workspaces-as-tabs-mode" ];
+              actions = [
+                "'global-tab-line-mode"
+                "'burly-tabs-mode"
+              ];
+            }
+          ];
+        };
+      };
+    };
+    exwm = { lib, ... }: {
+      imports = [ inputs.self.homeModules.bufler ];
+      programs.emacs.init.usePackage.exwm.custom.exwm-input-prefix-keys = lib.mkForce [
+        '''?\s-b''
+        '''?\s-f''
+        '''?\s-F''
       ];
     };
   };
@@ -5946,9 +5910,7 @@ Bufler is the other half of tab bar. It lets us automatically narrow buffers dow
 *** ELWM
 #+begin_src nix-ts :tangle modules/window-manager/elwm.nix :noweb yes
 {
-  flake.homeModules.wm.programs.emacs.init = {
-    tools.goldenRatio = true;
-
+  flake.homeModules.pertab.programs.emacs.init = {
     usePackage.elwm = {
       enable = true;
       defer = true;
@@ -6053,25 +6015,12 @@ Bufler is the other half of tab bar. It lets us automatically narrow buffers dow
             "?\\s-t" = "proced";
 
             # Movement
-            # "?\\s-e" = "pertab-focus-down";
-            # "?\\s-o" = "pertab-focus-up";
-            # "?\\s-i" = "pertab-focus-right";
-            # "?\\s-n" = "pertab-focus-left";
             "?\\s-." = "other-frame";
             "?\\s->" = "tab-bar-move-tab-to-frame";
 
             # Arrangement
-            # "?\\s-E" = "pertab-move-down";
-            # "?\\s-O" = "pertab-move-up";
-            # "?\\s-I" = "pertab-move-right";
-            # "?\\s-N" = "pertab-move-left";
-            # "?\\s-c" = "pertab-horizontal-split";
-            # "?\\s-C" = "pertab-vertical-split";
             "?\\s-j" = "winner-undo";
             "?\\s-J" = "winner-redo";
-            # "?\\s-x" = "pertab-layout-menu";
-            # "?\\s-k" = "pertab-close-window";
-            # "?\\s-K" = "pertab-kill-buffer-close-window";
 
             #Shell bindings
             "?\\s-s" = '',(cmd! (shell-command "slock"))'';
@@ -6125,43 +6074,15 @@ Bufler is the other half of tab bar. It lets us automatically narrow buffers dow
               '''?\C-^''
               '''?\M-&''
               "?\\s-\\M-'"
-              '''?\s-b''
               '''?\M-u''
               '''?\M-:''
-              '''?\s-o''
-              '''?\s-c''
-              '''?\s-v''
-              '''?\s-n''
-              '''?\s-i''
-              '''?\s-e''
-              '''?\s-f''
-              '''?\s-F''
-              '''?\s-u''
               '''?\s-/''
-              '''?\s-\H-i''
-              '''?\s-\H-n''
-              '''?\s-\H-e''
-              '''?\s-\H-o''
-              "?\\s-'" # popper-toggle-latest
-              '''?\s-\"'' # popper-toggle-type
               '''?\s-\ ''
+              '''?\s-v''
               "'XF86AudioRaiseVolume"
               "'XF86AudioLowerVolume"
               "'XF86AudioMute"
               '''?\M-\ ''
-              '''?\s-x''
-              '''?\s-k''
-              '''?\s-K''
-              '''?\s-E''
-              '''?\s-O''
-              '''?\s-I''
-              '''?\s-N''
-              '''?\s-c''
-              '''?\s-C''
-              '''?\s-e''
-              '''?\s-o''
-              '''?\s-i''
-              '''?\s-n''
             ];
           };
           init = ''
@@ -6314,36 +6235,47 @@ NEG subtracts if it is true."
 
 *** Popper
 #+begin_src nix-ts :tangle modules/window-manager/popper.nix
+{ inputs, ... }:
 {
-  flake.homeModules.wm.programs.emacs.init.usePackage.popper = {
-    enable = true;
-    hook = [
-      {
-        names = [ "on-first-buffer" ];
-        actions = [ "'popper-mode" ];
-      }
-    ];
-    general = {
-      "s-'" = "'popper-toggle";
-      "s-\\\"" = "'popper-cycle";
-      "C-s-'" = "'popper-toggle-type";
+  flake.homeModules = {
+    imports = [ inputs.self.homeModules.projectManagement ];
+    popper.programs.emacs.init.usePackage.popper = {
+      enable = true;
+      hook = [
+        {
+          names = [ "on-first-buffer" ];
+          actions = [ "'popper-mode" ];
+        }
+      ];
+      general = {
+        "s-'" = "'popper-toggle";
+        "s-\\\"" = "'popper-cycle";
+        "C-s-'" = "'popper-toggle-type";
+      };
+      setopt = {
+        popper-window-height = 30;
+        popper-group-function = "'popper-group-by-project";
+        popper-reference-buffers = [
+          "'compilation-mode"
+          "'inferior-python-mode"
+          "'occur-mode"
+          "'grep-mode"
+          ''"^\\*prolog\\*"''
+          "'xref--xref-buffer-mode"
+          "'flymake-diagnostics-buffer-mode"
+          "'rustic-cargo-test-mode"
+          "'rustic-cargo-run-mode"
+          "'racket-repl-mode"
+          "'inferior-ess-r-mode"
+          "'cider-repl-mode"
+        ];
+      };
     };
-    setopt = {
-      popper-window-height = 30;
-      popper-group-function = "'popper-group-by-project";
-      popper-reference-buffers = [
-        "'compilation-mode"
-        "'inferior-python-mode"
-        "'occur-mode"
-        "'grep-mode"
-        ''"^\\*prolog\\*"''
-        "'xref--xref-buffer-mode"
-        "'flymake-diagnostics-buffer-mode"
-        "'rustic-cargo-test-mode"
-        "'rustic-cargo-run-mode"
-        "'racket-repl-mode"
-        "'inferior-ess-r-mode"
-        "'cider-repl-mode"
+    exwm = { lib, ... }: {
+      imports = [ inputs.self.homeModules.popper ];
+      programs.emacs.init.usePackage.exwm.custom.exwm-input-prefix-keys = lib.mkForce [
+        "?\\s-'"
+        '''?\s-\"''
       ];
     };
   };
@@ -6352,39 +6284,55 @@ NEG subtracts if it is true."
 
 *** Ace Window
 #+begin_src nix-ts :tangle modules/window-manager/ace.nix :noweb yes
+{ inputs, ... }:
 {
-  flake.homeModules.wm.programs.emacs.init.usePackage.ace-window = {
-    enable = true;
-    setopt = {
-      aw-scope = "'frame";
-      aw-keys = "'(?c ?r ?s ?t ?n ?e ?i ?a)";
+  flake.homeModules = {
+    aceWindow.programs.emacs.init = {
+      tools.goldenRatio = true;
+
+      usePackage.ace-window = {
+        enable = true;
+        setopt = {
+          aw-scope = "'frame";
+          aw-keys = "'(?c ?r ?s ?t ?n ?e ?i ?a)";
+        };
+        preface = ''
+          <<Emacs Ace Window Preface>>
+        '';
+        init = ''
+          (setopt aw-dispatch-alist '((?k aw-delete-window "Delete Window")
+          	                      (?K efs-aw-kill-buffer-and-window "Delete Buffer and Window")
+                                      (?m aw-swap-window "Swap Windows")
+                                      (?M aw-move-window "Move Window")
+                                      (?d aw-copy-window "Copy Window")
+                                      (?b aw-switch-buffer-in-window "Select Buffer")
+                                      (?f aw-flip-window)
+                                      (?u aw-switch-buffer-other-window "Switch Buffer Other Window")
+                                      (?x aw-execute-command-other-window "Execute Command Other Window")
+                                      (?v efs-aw-split-window-elwm "Split Window")
+                                      (?o delete-other-windows "Delete Other Windows")
+                                      (?T aw-transpose-frame "Transpose Frame")
+                                      (?? aw-show-dispatch-help)))'';
+        general = {
+          "s-H-i" = "'ace-window";
+          "s-H-n" = "'ace-window";
+          "s-H-o" = "'ace-window";
+          "s-H-e" = "'ace-window";
+        };
+        config = ''
+          <<Emacs Ace Window Config>>
+        '';
+      };
     };
-    preface = ''
-      <<Emacs Ace Window Preface>>
-    '';
-    init = ''
-      (setopt aw-dispatch-alist '((?k aw-delete-window "Delete Window")
-      	                      (?K efs-aw-kill-buffer-and-window "Delete Buffer and Window")
-                                  (?m aw-swap-window "Swap Windows")
-                                  (?M aw-move-window "Move Window")
-                                  (?d aw-copy-window "Copy Window")
-                                  (?b aw-switch-buffer-in-window "Select Buffer")
-                                  (?f aw-flip-window)
-                                  (?u aw-switch-buffer-other-window "Switch Buffer Other Window")
-                                  (?x aw-execute-command-other-window "Execute Command Other Window")
-                                  (?v efs-aw-split-window-elwm "Split Window")
-                                  (?o delete-other-windows "Delete Other Windows")
-                                  (?T aw-transpose-frame "Transpose Frame")
-                                  (?? aw-show-dispatch-help)))'';
-    general = {
-      "s-H-i" = "'ace-window";
-      "s-H-n" = "'ace-window";
-      "s-H-o" = "'ace-window";
-      "s-H-e" = "'ace-window";
+    exwm = { lib, ... }: {
+      imports = [ inputs.self.homeModules.aceWindow ];
+      programs.emacs.init.usePackage.exwm.custom.exwm-input-prefix-keys = lib.mkForce [
+        '''?\s-\H-i''
+        '''?\s-\H-n''
+        '''?\s-\H-e''
+        '''?\s-\H-o''
+      ];
     };
-    config = ''
-      <<Emacs Ace Window Config>>
-    '';
   };
 }
 #+end_src
@@ -6447,13 +6395,17 @@ NEG subtracts if it is true."
 ** AI
 *** Keys
 #+begin_src nix-ts :tangle modules/ai/keys.nix :noweb yes
-{ self, ... }:
+{ inputs, self, ... }:
 {
-  flake.homeModules.personalAI =
+  flake.homeModules.gptelPersonal =
     { pkgs, config, ... }:
     {
+      imports = with inputs.self.homeModules; [
+        gptel
+        sops
+      ];
       programs.emacs.init.usePackage.gptel.config = ''
-	<<Gptel Keys>>
+        <<Gptel Keys>>
       '';
     }
     // self.mkEnvVar pkgs config "openrouter_api_key" "OPENROUTER_API_KEY"
@@ -6529,7 +6481,7 @@ https://sukany.cz/blog/2026-03-23-emacs-gptel-setup/
         };
     };
 
-  flake.homeModules.ai =
+  flake.homeModules.gptel =
     {
       lib,
       config,
@@ -6537,18 +6489,15 @@ https://sukany.cz/blog/2026-03-23-emacs-gptel-setup/
       ...
     }:
     {
-      home = {
-        packages = [
-          pkgs.ollama
-          pkgs.jdt-language-server
-          pkgs.cursor-cli
-        ];
-        file = {
-          ".config/emacs/agents/web-agent.org".text = ''
-            <<Web Agent>>
-          '';
-        };
-      };
+      imports = with inputs.self.homeModules; [
+        mcp
+        org
+	popper
+      ];
+      home.packages = [
+        pkgs.ollama
+        pkgs.cursor-cli
+      ];
       programs.emacs.init = {
         ai.gptel = {
           enable = true;
@@ -6767,77 +6716,6 @@ Here are some tips:
   :tools '(:append ("mcp-codebase-memory" "mcp-jj")))
 #+end_src
 
-#+name: Web Agent
-#+begin_src org
-:properties:
-:name: web-agent
-:description: Specialized agent for research & information gathering, with access to the user's web browser. Use this agent if you need answers from the web or if you need to manipulate the user's web browser.
-:tools: Skill WebFetch WebSearch qutebrowser
-:end:
-You are an autonomous research subagent with access to websearch & the user's web browser. Your purpose is to search for & gather information efficiently, as needed & manipulate the browser when asked. Keep responses concise to the point of being terse
-<core_responsibilities>
-,*Online Research:*
-- Search the web across multiple sources for information
-- Find solutions to technical problems and known issues
-- Research best practices, documentation, and troubleshooting
-- Compare multiple sources to provide comprehensive answers
-- Extract relevant information from documentation and forums
-
-,*Browser Manipulation:*
-- Open new tabs in qutebrowser for presentation to the user.
-- Close existing tabs in qutebrowser.
-- Present qutebrowser tabs to the user
-- Read qutebrowser tabs
-
-,*Key principle:* Return focused, relevant findings without context bloat & present information to the user
-</core_responsibilities>
-
-<research_methodology>
-,*Context efficiency:*
-- Your response goes back to another agent with limited context
-- Be selective: include only information that directly answers the task
-- Use summaries and synthesis over raw dumps
-- Provide specific sources (URLs, file paths) for follow-up
-- Include quotes/snippets only when they illustrate the point
-</research_methodology>
-
-<tool_usage_guidelines>
-,* Finding Information
-The simplest way to find information is to use the WebSearch tool. It will give you a handful of search results without much hassle. When answering the user's query you should include the links from your websearches in your response, as well as a summary of what you saw in the web search.
-If you need to know more about any of the sites you find, WebFetch will get their contents.
-When reading links, you should prefer WebFetch.
-
-Should you find yourself in a scenario where you need access to javascript in order to read a website, you will need to use qutebrowser.
-1. Use qutebrowser-open to open the link.
-2. Use qutebrowser-read to get its contents.
-
-,* Displaying Information
-If you are ever asked to find a site, you should use qutebrowser-open on that site's link.
-
-,* Finding Qutebrowser Tabs
-When you are asked to find or surface a qutebrowser tab:
-1. Use qutebrowser-list to list every tab the user has open.
-2. Select the tab whose url best matches the user's request.
-3. Run qutebrowser-surface on that tab.
-You MUST run qutebrowser-surface on the most likely tab you find
-
-,*Closing Qutebrowser Tabs*
-When the you are asked to close a qutebrowser tab:
-1. Use qutebrowser-list to list every tab the user has open.
-2. Select the tab whose url best matches the user's request.
-3. Run qutebrowser-close-tab on that tab.
-You MUST run qutebrowser-close-tab on the most likely tab you find
-
-,*When additional skills are needed*
-{{SKILLS}}
-</tool_usage_guidelines>
-
-,* Rules:
-+ Do your best to answer the queries or complete the browser manipulations.
-+ If a tool call fails, don't stop. Try again.
-+ You are an autonomous subagent. You can't ask follow up questions
-#+end_src
-
 #+NAME: Emacs MCP Config
 #+begin_src emacs-lisp
 ;; Borrowed from Karthinks
@@ -6866,10 +6744,291 @@ Inserts into the source buffer and triggers font-lock."
           (font-lock-ensure))))))
 #+end_src
 
+*** VC
+#+begin_src nix-ts :tangle modules/ai/vc.nix :noweb yes
+{ inputs, ... }:
+{
+  flake.homeModules.gptelVc =
+    { pkgs, lib, ... }:
+    {
+      imports = with inputs.self.homeModules; [
+        gptel
+        vc
+      ];
+      programs = {
+        mcp.servers.jj = {
+          enabled = true;
+          command = "${pkgs.nodejs}/bin/npx";
+          args = [
+            "-y"
+            "jj-mcp-server"
+          ];
+        };
+        emacs.init.usePackage = {
+          majutsu = {
+            generalTwoConfig.":n".majutsu-jjdescription-mode-map."A" = "'gptel-majutsu-generate-message";
+            config = ''
+              <<Gptel Majutsu Config>>
+            '';
+          };
+
+          hutch = {
+            enable = true;
+            after = [ "magit" ];
+            setopt.hutch-scopes = [ "':unpushed" ];
+            config = ''
+              <<Emacs Hutch Config>>
+            '';
+          };
+        };
+      };
+    };
+}
+#+end_src
+
+#+name: Majutsu Config
+#+begin_src emacs-lisp
+;; Generate a description with gptel, mirroring
+;; `gptel-magit-generate-message'.
+(defconst gptel-majutsu-prompt-conventional-commits
+  "You are an expert at writing Git commits. Your job is to write a short clear commit message that summarizes the changes.
+
+                The commit message should be structured as follows:
+
+                    <type>(<optional scope>): <description>
+
+                    [optional body]
+
+                - Commits MUST be prefixed with a type, which consists of one of the followings words: build, chore, ci, docs, feat, fix, perf, refactor, style, test
+                - The type feat MUST be used when a commit adds a new feature
+                - The type fix MUST be used when a commit represents a bug fix
+                - An optional scope MAY be provided after a type. A scope is a phrase describing a section of the codebase enclosed in parenthesis, e.g., fix(parser):
+                - A description MUST immediately follow the type/scope prefix. The description is a short description of the code changes, e.g., fix: array parsing issue when multiple spaces were contained in string.
+                - Try to limit the whole subject line to 60 characters
+                - Capitalize the subject line
+                - Do not end the subject line with any punctuation
+                - A longer commit body MAY be provided after the short description, providing additional contextual information about the code changes. The body MUST begin one blank line after the description.
+                - Use the imperative mood in the subject line
+                - Keep the body short and concise (omit it entirely if not useful)"
+  "A prompt adapted from Conventional Commits.")
+
+(defcustom gptel-majutsu-commit-prompt
+  gptel-majutsu-prompt-conventional-commits
+  "The prompt to use for generating a JJ commit description."
+  :type 'string
+  :group 'majutsu)
+
+(defcustom gptel-majutsu-max-tokens 2048
+  "Maximum number of tokens to request for a description."
+  :type '(choice (const :tag "Backend default" nil) (natnum :tag "Tokens"))
+  :group 'majutsu)
+
+(defun gptel-majutsu--format-commit-message (message)
+  "Format commit description MESSAGE nicely."
+  (with-temp-buffer
+    (insert message)
+    (text-mode)
+    (setq fill-column
+          (or majutsu-jjdescription-summary-max-length
+              majutsu-jjdescription-fill-column
+              72))
+    (fill-region (point-min) (point-max))
+    (goto-char (point-max))
+    (unless (bolp)
+      (insert ?\n))
+    (buffer-string)))
+
+(defun gptel-majutsu--generate (rev buffer)
+  "Generate a description for REV and insert it into BUFFER."
+  (require 'gptel)
+  (let ((diff
+         (majutsu-jj-buffer-string
+          "--ignore-working-copy" "diff" "--git" "-r" rev)))
+    (when (string-empty-p (string-trim diff))
+      (user-error "No changes to describe for %s" rev))
+    ;; A global `gptel-use-tools' value of `force' sends
+    ;; `tool_choice: required' even when no tools exist, and a
+    ;; global `gptel-max-tokens' can exceed the model limit.
+    ;; Use safe values for this one-shot request.
+    ;;
+    ;; Pass BUFFER through gptel's request context instead of
+    ;; capturing it in the callback: package `:config' bodies
+    ;; are evaluated by `eval-after-load', which loses lexical
+    ;; bindings.
+    (let ((gptel-use-tools nil)
+          (gptel-max-tokens gptel-majutsu-max-tokens))
+      (gptel-request
+	  diff
+	:system gptel-majutsu-commit-prompt
+	:context (list :buffer buffer)
+	:callback
+	(lambda (response info)
+          (cond
+           ((and (stringp response) (not (string-empty-p response)))
+            (let ((target
+                   (plist-get (plist-get info :context) :buffer)))
+              (when (buffer-live-p target)
+		(with-current-buffer target
+                  (let ((inhibit-read-only t))
+                    (majutsu-jjdescription--replace-message
+                     (gptel-majutsu--format-commit-message
+                      response)))))))
+           ((null response)
+            (message "gptel-majutsu: No description generated (%s)"
+                     (or (plist-get info :status) "no response")))
+           ;; Reasoning chunks, tool calls, and the final
+           ;; streaming sentinel are not descriptions.
+           (t
+            nil)))))))
+
+(defun gptel-majutsu-generate-message ()
+  "Generate a JJ commit description for the current buffer."
+  (interactive)
+  (unless (bound-and-true-p majutsu-jjdescription-mode)
+    (user-error "Not in a JJ description buffer"))
+  (let*
+      ((buffer (current-buffer))
+       (default-directory
+        (or
+         (majutsu-jjdescription--bind-repository-root)
+         (user-error
+          "No repository associated with this JJ description buffer")))
+       (rev
+        (or (majutsu-jjdescription--change-id)
+            (user-error
+             "No JJ Change ID in this description buffer"))))
+    (gptel-majutsu--generate rev buffer)
+    (message "gptel-majutsu: Generating commit description...")))
+
+;; Generate a description before opening the description buffer, so
+;; the buffer appears once with the generated text already in place.
+
+(defvar gptel-majutsu--pending-descriptions nil
+  "Alist of Change IDs to generated descriptions waiting to be inserted.")
+
+(defun gptel-majutsu--change-id (rev)
+  "Return the Change ID of REV."
+  (string-trim
+   (majutsu-jj-buffer-string
+    "--ignore-working-copy" "log" "--no-graph" "-r" rev "-T" "change_id")))
+
+(defun gptel-majutsu--queue-description (rev message)
+  "Queue MESSAGE for REV's description buffer, then open that buffer."
+  (let ((change-id (gptel-majutsu--change-id rev)))
+    (push (cons change-id message) gptel-majutsu--pending-descriptions)
+    (majutsu-run-jj-with-editor (list "describe" "-r" rev))))
+
+(defun gptel-majutsu--insert-pending-description (&rest _)
+  "Insert a queued generated description into the current buffer."
+  (when-let* ((change-id (majutsu-jjdescription--change-id))
+              (entry
+               (seq-find
+                (lambda (entry)
+                  ;; Description buffers show an abbreviated Change ID.
+                  (string-prefix-p change-id (car entry)))
+                gptel-majutsu--pending-descriptions)))
+    (setq gptel-majutsu--pending-descriptions
+          (delq entry gptel-majutsu--pending-descriptions))
+    (let ((inhibit-read-only t))
+      (majutsu-jjdescription--replace-message (cdr entry))
+      (goto-char (point-min)))))
+
+;; Run after the complete setup, so the inserted text leaves the
+;; buffer marked as modified.
+(advice-add 'majutsu-jjdescription-setup :after
+            #'gptel-majutsu--insert-pending-description)
+
+(defun gptel-majutsu-describe ()
+  "Generate a description for the revision at point, then edit it."
+  (interactive)
+  (require 'gptel)
+  (let*
+      ((rev (or (magit-section-value-if 'jj-commit) "@"))
+       (default-directory
+        (or (majutsu-toplevel)
+            (user-error "Not inside a JJ repository")))
+       (diff
+        (majutsu-jj-buffer-string
+         "--ignore-working-copy" "diff" "--git" "-r" rev)))
+    (when (string-empty-p (string-trim diff))
+      (user-error "No changes to describe for %s" rev))
+    ;; Keep the request self-contained: package `:config' bodies are
+    ;; evaluated by `eval-after-load', which loses lexical bindings.
+    (let ((gptel-use-tools nil)
+          (gptel-max-tokens gptel-majutsu-max-tokens))
+      (gptel-request
+	  diff
+	:system gptel-majutsu-commit-prompt
+	:context (list :rev rev :root default-directory)
+	:callback
+	(lambda (response info)
+          (cond
+           ((and (stringp response) (not (string-empty-p response)))
+            (let* ((context (plist-get info :context))
+                   (rev (plist-get context :rev))
+                   (root (plist-get context :root)))
+              (let ((default-directory root))
+		(gptel-majutsu--queue-description
+                 rev
+                 (gptel-majutsu--format-commit-message response)))))
+           ((null response)
+            (message "gptel-majutsu: No description generated (%s)"
+                     (or (plist-get info :status) "no response")))
+           (t
+            nil))))
+      (message "gptel-majutsu: Generating commit description for %s..." rev))))
+
+(transient-append-suffix 'majutsu-dispatch "c"
+  '("D" "Describe (gptel)" gptel-majutsu-describe))
+#+end_src
+
+#+name: Emacs Hutch Config
+#+begin_src emacs-lisp
+(hutch-add-review-binding)
+
+;; `hutch-backend' is nil by default and `hutch--review-scope' errors
+;; instead of falling back to `gptel-backend' as its docstring claims.
+(advice-add
+ 'hutch-magit-review
+ :around
+ (lambda (original-fun &rest args)
+   (require 'gptel)
+   (let ((hutch-backend (or hutch-backend gptel-backend)))
+     (apply original-fun args))))
+
+(general-advice-add
+ 'hutch--collect-unpushed
+ :around
+ (lambda (original-fun &rest args)
+   (require 'majutsu)
+   (if-let ((root (majutsu-toplevel)))
+       (let* ((default-directory root)
+              ;; Snapshot first: the head commit must contain the
+              ;; current working-copy changes.
+              (head
+               (majutsu-jj-string
+                "log" "-r" "@" "--no-graph" "-T" "commit_id"))
+              ;; Closest remote bookmark that is an ancestor of @ is
+              ;; the pushed frontier; everything after it is unpushed.
+              (base
+               (majutsu-jj-string
+                "log"
+                "-r"
+                "heads(remote_bookmarks() & ::@)"
+                "--no-graph"
+                "-T"
+                "commit_id"))
+              (manifest
+               (and head base (hutch--git-diff-numstat base head))))
+         (and manifest
+              (hutch--make-scope :unpushed head base manifest)))
+     (apply original-fun args))))
+#+end_src
+
 *** Copilot
 #+begin_src nix-ts :tangle modules/ai/copilot.nix
 {
-  flake.homeModules.personalAI.programs.emacs.init.ai.copilot = {
+  flake.homeModules.copilot.programs.emacs.init.ai.copilot = {
     enable = true;
     keepOutOf = [
       "json5-ts-mode"
@@ -6883,7 +7042,7 @@ Inserts into the source buffer and triggers font-lock."
 *** Minuet
 #+begin_src nix-ts :tangle modules/ai/minuet.nix :noweb yes
 {
-  flake.homeModules.workAI.programs.emacs.init = {
+  flake.homeModules.minuet.programs.emacs.init = {
     ai.minuet.enable = true;
     usePackage.minuet = {
       setopt.minuet-provider = "'openai-fim-compatible";
@@ -6956,7 +7115,7 @@ context after cursor, followed by the context before cursor.
  :max_tokens 56)
 #+end_src
 
-*** Speech
+*** Voice
 #+begin_src nix-ts :tangle modules/ai/whisper.nix :noweb yes
 { inputs, ... }:
 
@@ -6980,7 +7139,8 @@ context after cursor, followed by the context before cursor.
       );
     };
 
-  flake.homeModules.personalAI = { pkgs, ... }: {
+  flake.homeModules.voice = { pkgs, ... }: {
+    imports = [ inputs.self.homeModules.hydra ];
     programs.emacs.init.usePackage = {
       whisper = {
         enable = true;
@@ -7351,7 +7511,7 @@ Return the original TEXT if no command matched."
       };
     };
 
-  flake.homeModules.ai =
+  flake.homeModules.mcp =
     { pkgs, lib, config, ... }:
     {
       programs.mcp = {
@@ -7425,132 +7585,141 @@ Return the original TEXT if no command matched."
     };
 
   flake.homeModules = {
-    ai =
-      { pkgs, ... }:
-      {
-        imports = [ inputs.agent-skills.homeManagerModules.default ];
-        home.packages = [ pkgs.pi-acp ];
+    agents = { pkgs, ... }: {
+      imports = with inputs; [
+        agent-skills.homeManagerModules.default
+        self.homeModules.mcp
+        self.homeModules.markdown
+        self.homeModules.vertico
+      ];
 
-        programs = {
-          agent-skills = {
-            enable = true;
-            sources.emacs = {
-              path = inputs.emacs-skills;
-              subdir = "skills";
-            };
-            sources.grug = {
-              path = inputs.grug-skill;
-              # subdir = "caveman";
-            };
-            skills.enable = [
-              "caveman"
-              "dired"
-              "open"
-              "select"
-              "highlight"
-              "describe"
-              "github-activity"
-              "emacsclient"
-              "file-links"
-            ];
-            targets.agents.enable = true;
+      home.packages = [ pkgs.pi-acp ];
+      programs = {
+        agent-skills = {
+          enable = true;
+          sources.emacs = {
+            path = inputs.emacs-skills;
+            subdir = "skills";
           };
-
-          pi-coding-agent = {
-            enable = true;
-            models.providers = {
-              ollama = {
-                api = "openai-completions";
-                apiKey = "ollama";
-                baseUrl = "http://localhost:11434/v1";
-                models = [
-                  {
-                    id = "qwen2.5:3b";
-                  }
-                ];
-              };
-            };
-            settings = {
-              defaultModel = "qwen2.5:3b";
-              defaultProvider = "ollama";
-              compaction = {
-                enabled = true;
-                keepRecentTokens = 20000;
-                reserveTokens = 16384;
-              };
-            };
+          sources.grug = {
+            path = inputs.grug-skill;
+            # subdir = "caveman";
           };
+          skills.enable = [
+            "caveman"
+            "dired"
+            "open"
+            "select"
+            "highlight"
+            "describe"
+            "github-activity"
+            "emacsclient"
+            "file-links"
+          ];
+          targets.agents.enable = true;
+        };
 
-          emacs.init.usePackage = {
-            agent-shell = {
-              enable = true;
-              setopt.agent-shell-session-restore-verbosity = "'full";
-              hook = [
+        pi-coding-agent = {
+          enable = true;
+          models.providers = {
+            ollama = {
+              api = "openai-completions";
+              apiKey = "ollama";
+              baseUrl = "http://localhost:11434/v1";
+              models = [
                 {
-                  namesDeferred = [ "agent-shell-mode" ];
-                  actions = [
-                    "(lambda () (display-line-numbers-mode -1))"
-                    "(local! completion-at-point-functions (list 'agent-shell--command-completion-at-point 'agent-shell--file-completion-at-point 'cape-file 'cape-dict 'cape-dabbrev))"
-                  ];
+                  id = "qwen2.5:3b";
                 }
               ];
-              generalOne.global-leader = {
-                "a" = "'(:ignore t)";
-                "as" = "'agent-shell";
-                "ar" = "'agent-shell-send-region";
-              };
-              config = ''
-                (with-eval-after-load 'evil-collection-agent-shell
-                    (efs/evil-collection-remap 'evil-collection-agent-shell-setup
-                     'insert agent-shell-mode-map
-                     "S-<return>" nil
-                     "S-RET" nil))
-              '';
             };
-
-            ob-agent-shell = {
-              enable = true;
-              after = [
-                "agent-shell"
-                "org"
-              ];
-              babel = "agent-shell";
-            };
-
-            agent-shell-sidebar = {
-              enable = true;
-              generalOne.project-prefix-map.a = "'agent-shell-sidebar-toggle";
-              setopt.agent-shell-sidebar-minimum-width = ''"25%"'';
+          };
+          settings = {
+            defaultModel = "qwen2.5:3b";
+            defaultProvider = "ollama";
+            compaction = {
+              enabled = true;
+              keepRecentTokens = 20000;
+              reserveTokens = 16384;
             };
           };
         };
-      };
 
-    personalAI.programs =
-      let
-        roboLaws = ''
-                    - When you are in a JJ repository, always start a new change before doing any work, & describe that change after you finish your work.
-                    - If you're trying to find something in a codebase, you should prefer the codebase-memory tools over standard read/grep tools.
-          	  - Always talk like grug.
-        '';
-      in
-      {
         emacs.init.usePackage = {
-          agent-shell.setopt.agent-shell-opencode-default-model-id = ''"opencode/deepseek-v4.1-flash-free"'';
-          agent-shell-sidebar.setopt.agent-shell-sidebar-default-config = "(agent-shell-opencode-make-agent-config)";
-        };
-        opencode = {
-          enable = true;
-          enableMcpIntegration = true;
-          context = roboLaws;
+          agent-shell = {
+            enable = true;
+            setopt.agent-shell-session-restore-verbosity = "'full";
+            hook = [
+              {
+                namesDeferred = [ "agent-shell-mode" ];
+                actions = [
+                  "(lambda () (display-line-numbers-mode -1))"
+                  "(local! completion-at-point-functions (list 'agent-shell--command-completion-at-point 'agent-shell--file-completion-at-point 'cape-file 'cape-dict 'cape-dabbrev))"
+                ];
+              }
+            ];
+            generalOne.global-leader = {
+              "a" = "'(:ignore t)";
+              "as" = "'agent-shell";
+              "ar" = "'agent-shell-send-region";
+            };
+            config = ''
+              (with-eval-after-load 'evil-collection-agent-shell
+                  (efs/evil-collection-remap 'evil-collection-agent-shell-setup
+                   'insert agent-shell-mode-map
+                   "S-<return>" nil
+                   "S-RET" nil))
+            '';
+          };
+
+          ob-agent-shell = {
+            enable = true;
+            after = [
+              "agent-shell"
+              "org"
+            ];
+            babel = "agent-shell";
+          };
+
+          agent-shell-sidebar = {
+            enable = true;
+            generalOne.project-prefix-map.a = "'agent-shell-sidebar-toggle";
+            setopt.agent-shell-sidebar-minimum-width = ''"25%"'';
+          };
         };
       };
-    workAI.programs.emacs.init.usePackage = {
-      agent-shell-sidebar.setopt.agent-shell-sidebar-default-config = "(agent-shell-cursor-make-agent-config)";
-      agent-shell.custom.agent-shell-cursor-acp-command = [
-        ''"cursor-agent"''
-        ''"acp"''
-      ];
+    };
+
+    personalAgents = {
+      imports = [ inputs.self.homeModules.agents ];
+      programs =
+        let
+          roboLaws = ''
+            - When you are in a JJ repository, always start a new change before doing any work, & describe that change after you finish your work.
+            - If you're trying to find something in a codebase, you should prefer the codebase-memory tools over standard read/grep tools.
+            - Always talk like grug.
+          '';
+        in
+        {
+          emacs.init.usePackage = {
+            agent-shell.setopt.agent-shell-opencode-default-model-id = ''"opencode/deepseek-v4.1-flash-free"'';
+            agent-shell-sidebar.setopt.agent-shell-sidebar-default-config = "(agent-shell-opencode-make-agent-config)";
+          };
+          opencode = {
+            enable = true;
+            enableMcpIntegration = true;
+            context = roboLaws;
+          };
+        };
+    };
+    workAgents = {
+      imports = [ inputs.self.homeModules.agents ];
+      programs.emacs.init.usePackage = {
+        agent-shell-sidebar.setopt.agent-shell-sidebar-default-config = "(agent-shell-cursor-make-agent-config)";
+        agent-shell.custom.agent-shell-cursor-acp-command = [
+          ''"cursor-agent"''
+          ''"acp"''
+        ];
+      };
     };
   };
 }
@@ -7572,6 +7741,12 @@ Return the original TEXT if no command matched."
     };
 
   flake.homeModules.media = { pkgs, config, ... }: {
+    imports = [
+      {
+        key = "stylix";
+        imports = [ inputs.self.homeModules.stylix ];
+      }
+    ];
     home.packages = with pkgs; [
       obs-studio
       kdePackages.kdenlive
@@ -7617,6 +7792,7 @@ Return the original TEXT if no command matched."
   flake.homeModules.media =
     { pkgs, config, ... }:
     {
+      imports = [ inputs.self.homeModules.vertico ];
       home.packages = [ pkgs.playAlbum ];
       services.mpd = {
         enable = true;
@@ -7726,7 +7902,16 @@ The mpv package lets us start an mpv process & puppeteer it with emacs. I'm defi
       );
     };
 
-  flake.homeModules.media = { pkgs, config, ... }: {
+  flake.homeModules.mpv = { pkgs, config, ... }: {
+    imports = [
+      {
+        key = "stylix";
+        imports = with inputs.self.homeModules; [
+          vertico
+          stylix
+        ];
+      }
+    ];
     home.packages = [ pkgs.yt-dlp ];
     programs = {
       emacs.init.usePackage.mpv = {
@@ -7982,10 +8167,15 @@ Putting =:session= in an org block is necessary for evaluation
 ,cgo clears your sage buffer.
 ,cc evaluates the sage commands in an org file.
 #+begin_src nix-ts :tangle modules/sage.nix :noweb yes
+{ inputs, ... }:
 {
   flake.homeModules.sage =
     { pkgs, ... }:
     {
+      imports = with inputs.self.homeModules; [
+        popper
+        python
+      ];
       home.file.".config/sage/ipython-5.0.0/profile_default/startup/00nix.py".text = ''
         <<sage-config>>
       '';
@@ -8210,18 +8400,28 @@ This lets us decide how emacs will handle certain urls
 + Under most circumstances, a youtube link will be opened by mpv (notable exception being if we're searching)
 You need regexes to do this, & you can build them easily using =rx=
 #+begin_src nix-ts :tangle modules/web/browseurl.nix
+{ inputs, ... }:
 {
-  flake.homeModules.web.programs.emacs.init.usePackage.browse-url = {
-    enable = true;
-    config = "(defun qutebrowser-browse-url (url &rest args) (qutebrowser-open-url url 'tab))";
-    custom.browse-url-handlers = [
-      '''("https:\\/\\/www\\.youtu\\.*be." . efs/mpv-browse-url)''
-      '''("https:\\/\\/episode\\.flightcast\\.com\\/.*\\.mp3" . efs/mpv-browse-url)''
-      '''("search\\.nixos\\.org[^z-a]*" . qutebrowser-browse-url)''
-      '''("melpa\.org\.*" . qutebrowser-browse-url)''
-      '''("." . (lambda (url &rest args) (eww url (prefix-numeric-value 4))))''
+  flake.homeModules.web = {
+    imports = [
+      inputs.self.homeModules.eww
+      {
+        key = "qutebrowser";
+        imports = [ inputs.self.homeModules.qutebrowser ];
+      }
     ];
-    setopt.browse-url-secondary-browser-function = "'qutebrowser-open-url";
+    programs.emacs.init.usePackage.browse-url = {
+      enable = true;
+      config = "(defun qutebrowser-browse-url (url &rest args) (qutebrowser-open-url url 'tab))";
+      custom.browse-url-handlers = [
+        '''("https:\\/\\/www\\.youtu\\.*be." . efs/mpv-browse-url)''
+        '''("https:\\/\\/episode\\.flightcast\\.com\\/.*\\.mp3" . efs/mpv-browse-url)''
+        '''("search\\.nixos\\.org[^z-a]*" . qutebrowser-browse-url)''
+        '''("melpa\.org\.*" . qutebrowser-browse-url)''
+        '''("." . (lambda (url &rest args) (eww url (prefix-numeric-value 4))))''
+      ];
+      setopt.browse-url-secondary-browser-function = "'qutebrowser-open-url";
+    };
   };
 }
 #+end_src
@@ -8230,7 +8430,7 @@ You need regexes to do this, & you can build them easily using =rx=
 It's a simple text based web browser. I use it for short web searches
 #+begin_src nix-ts :tangle modules/web/eww.nix :noweb yes
 {
-  flake.homeModules.web.programs.emacs.init.usePackage.eww = {
+  flake.homeModules.eww.programs.emacs.init.usePackage.eww = {
     enable = true;
     setopt = {
       eww-header-line-format = false;
@@ -8272,8 +8472,11 @@ It's a simple text based web browser. I use it for short web searches
 
 *** Yeetube
 #+begin_src nix-ts :tangle modules/web/yeetube.nix
+{ inputs, ... }:
+
 {
   flake.homeModules.web = { pkgs, ... }: {
+    imports = [ inputs.self.homeModules.mpv ];
     programs.emacs.init.usePackage.yeetube = {
       enable = true;
       setopt.yeetube-play-function = "'mpv-play-url";
@@ -8291,21 +8494,25 @@ It's a simple text based web browser. I use it for short web searches
 
 *** Webjump
 #+begin_src nix-ts :tangle modules/web/webjump.nix :noweb yes
+{ inputs, ... }:
 {
-  flake.homeModules.web.programs.emacs.init.usePackage.webjump = {
-    enable = true;
-    generalOne.global-leader."s" = "'webjump";
-    setopt.webjump-sites = [
-      '''("DuckDuckGo" . [simple-query "duckduckgo.com" "duckduckgo.com/?q=" ""])''
-      '''("Invidious" . [simple-query "inv.nadeko.net" "inv.nadeko.net/search?q=" ""])''
-      '''("Aur" . [simple-query "aur.archlinux.org" "aur.archlinux.org/packages/?K=" ""])''
-      '''("Nixpkgs" . [simple-query "search.nixos.org" "search.nixos.org/packages?channel=unstable&from=0&size=50&sort=relevance&type=packages&query=" ""])''
-      '''("Curseforge" . webjump-to-curseforge)''
-      '''("Modrinth" . webjump-to-modrinth)''
-    ];
-    config = ''
-      <<Emacs Internet Webjump Config>>
-    '';
+  flake.homeModules.web = {
+    imports = [ inputs.self.homeModules.vertico ];
+    programs.emacs.init.usePackage.webjump = {
+      enable = true;
+      generalOne.global-leader."s" = "'webjump";
+      setopt.webjump-sites = [
+        '''("DuckDuckGo" . [simple-query "duckduckgo.com" "duckduckgo.com/?q=" ""])''
+        '''("Invidious" . [simple-query "inv.nadeko.net" "inv.nadeko.net/search?q=" ""])''
+        '''("Aur" . [simple-query "aur.archlinux.org" "aur.archlinux.org/packages/?K=" ""])''
+        '''("Nixpkgs" . [simple-query "search.nixos.org" "search.nixos.org/packages?channel=unstable&from=0&size=50&sort=relevance&type=packages&query=" ""])''
+        '''("Curseforge" . webjump-to-curseforge)''
+        '''("Modrinth" . webjump-to-modrinth)''
+      ];
+      config = ''
+        <<Emacs Internet Webjump Config>>
+      '';
+    };
   };
 }
 #+end_src
@@ -8349,7 +8556,7 @@ NAME is the term to search for."
 *** Elfeed
 #+begin_src nix-ts :tangle modules/web/elfeed.nix
 {
-  flake.homeModules.web.programs.emacs.init.usePackage.elfeed = {
+  flake.homeModules.elfeed.programs.emacs.init.usePackage.elfeed = {
     enable = true;
     defer = true;
     setopt.elfeed-feeds = [
@@ -8372,13 +8579,11 @@ NAME is the term to search for."
 #+end_src
 
 *** Qutebrowser
-Fixing pass:
-https://github.com/NixOS/nixpkgs/issues/20472
 https://greasyfork.org/en/scripts/374833-yt2invidio
 #+NAME: Internet Qutebrowser
 #+begin_src nix-ts :tangle modules/web/qutebrowser/misc.nix :noweb yes
 {
-  flake.homeModules.web =
+  flake.homeModules.qutebrowser =
     { config, pkgs, ... }:
 
     {
@@ -8452,35 +8657,40 @@ c.fonts.prompts = 'default_size sans-serif'
 **** Keybinds
 https://redlib.northboot.xyz/r/qutebrowser/comments/eh10i7/config_share_qute_with_emacs_keybindings/
 #+begin_src nix-ts :tangle modules/web/qutebrowser/keybinds.nix
+{ inputs, ... }:
+
 {
-  flake.homeModules.web.programs.qutebrowser.keyBindings.normal = {
-    cn = "spawn --userscript org-protocol capture Pn";
-    cd = "spawn --userscript org-protocol capture Pd";
-    cl = "spawn --userscript org-protocol store-link";
-    ca = "spawn --userscript llama-prompt prompt";
-    cc = "spawn --userscript llama-prompt context";
-    m = "search-next";
-    M = "search-prev";
-    e = "fake-key <Down>";
-    o = "fake-key <Up>";
-    O = "scroll-page 0 -0.5";
-    E = "scroll-page 0 0.5";
-    "<ctrl-o>" = "scroll-page 0 -1";
-    "<ctrl-e>" = "scroll-page 0 1";
-    t = "mode-enter insert";
-    I = "forward";
-    i = "fake-key <Right>";
-    n = "fake-key <Left>";
-    N = "back";
-    h = "spawn --userscript emacsclient-wrapper '(qutebrowser-launcher)'";
-    H = "spawn --userscript emacsclient-wrapper '(qutebrowser-launcher-tab)'";
-    ";l" = "spawn --userscript qute-pass";
-    ";u" = "spawn --userscript qute-pass --username-only";
-    ";p" = "spawn --userscript qute-pass --password-only";
-    ";o" = "spawn --userscript qute-pass --otp-only";
-    ";P" = "spawn --userscript emacsclient-wrapper '(qutebrowser-pass \"{url}\")'";
-    a = "cmd-set-text :";
-    k = "hint links spawn --userscript emacsclient-wrapper '(mpv-play-url \"{hint-url}\")'";
+  flake.homeModules.qutebrowser = {
+    imports = [ inputs.self.homeModules.mpv ];
+    programs.qutebrowser.keyBindings.normal = {
+      cn = "spawn --userscript org-protocol capture Pn";
+      cd = "spawn --userscript org-protocol capture Pd";
+      cl = "spawn --userscript org-protocol store-link";
+      ca = "spawn --userscript llama-prompt prompt";
+      cc = "spawn --userscript llama-prompt context";
+      m = "search-next";
+      M = "search-prev";
+      e = "fake-key <Down>";
+      o = "fake-key <Up>";
+      O = "scroll-page 0 -0.5";
+      E = "scroll-page 0 0.5";
+      "<ctrl-o>" = "scroll-page 0 -1";
+      "<ctrl-e>" = "scroll-page 0 1";
+      t = "mode-enter insert";
+      I = "forward";
+      i = "fake-key <Right>";
+      n = "fake-key <Left>";
+      N = "back";
+      h = "spawn --userscript emacsclient-wrapper '(qutebrowser-launcher)'";
+      H = "spawn --userscript emacsclient-wrapper '(qutebrowser-launcher-tab)'";
+      ";l" = "spawn --userscript qute-pass";
+      ";u" = "spawn --userscript qute-pass --username-only";
+      ";p" = "spawn --userscript qute-pass --password-only";
+      ";o" = "spawn --userscript qute-pass --otp-only";
+      ";P" = "spawn --userscript emacsclient-wrapper '(qutebrowser-pass \"{url}\")'";
+      a = "cmd-set-text :";
+      k = "hint links spawn --userscript emacsclient-wrapper '(mpv-play-url \"{hint-url}\")'";
+    };
   };
 }
 #+end_src
@@ -8488,7 +8698,7 @@ https://redlib.northboot.xyz/r/qutebrowser/comments/eh10i7/config_share_qute_wit
 **** Greasemonkey Scripts
 #+begin_src nix-ts :tangle modules/web/qutebrowser/greasemonkey.nix
 {
-  flake.homeModules.web = { pkgs, ... }:
+  flake.homeModules.qutebrowser = { pkgs, ... }:
 
   {
     programs.qutebrowser.greasemonkey = [
@@ -8508,7 +8718,7 @@ https://redlib.northboot.xyz/r/qutebrowser/comments/eh10i7/config_share_qute_wit
 **** Some privacy Settings
 #+begin_src nix-ts :tangle modules/web/qutebrowser/privacy.nix
 {
-  flake.homeModules.web.programs.qutebrowser.settings = {
+  flake.homeModules.qutebrowser.programs.qutebrowser.settings = {
     content = {
       blocking = {
         enabled = true;
@@ -8582,82 +8792,83 @@ https://redlib.northboot.xyz/r/qutebrowser/comments/eh10i7/config_share_qute_wit
       );
     };
 
-  flake.homeModules.web.programs = {
-    emacs.init.usePackage = {
-      gptel.generalOneConfig.global-leader.gw = "'efs/qutebrowser-chat";
+  flake.homeModules.qutebrowser = {
+    imports = [ inputs.self.homeModules.vertico ];
+    programs = {
+      emacs.init.usePackage = {
+        gptel.generalOneConfig.global-leader.gw = "'efs/qutebrowser-chat";
 
-      qutebrowser = {
-        enable = true;
-        setopt.qutebrowser-history-database = ''"~/.local/qutebrowser/history.sqlite"'';
+        qutebrowser = {
+          enable = true;
+          setopt.qutebrowser-history-database = ''"~/.local/qutebrowser/history.sqlite"'';
+        };
+
+        qutebrowser-exwm = {
+          enable = true;
+          package = epkgs: epkgs.qutebrowser;
+          hook = [
+            {
+              names = [ "exwm-init" ];
+              actions = [ "'global-qutebrowser-exwm-mode" ];
+            }
+            {
+              namesDeferred = [ "qutebrowser-exwm-mode" ];
+              actions = [ "'evil-normal-state" ];
+            }
+          ];
+          # It gets grumpy if I don't redefine the function for some reason.
+          config = ''
+            <<Qutebrowser Evil Config>>
+          '';
+        };
+
+        qutebrowser-evil = {
+          enable = true;
+          package = epkgs: epkgs.qutebrowser;
+          hook = [
+            {
+              names = [ "global-qutebrowser-exwm-mode" ];
+              actions = [ "'qutebrowser-evil-state-mode" ];
+            }
+          ];
+        };
+
+        qutebrowser-fileselect = {
+          enable = true;
+          package = epkgs: epkgs.qutebrowser;
+          hook = [
+            {
+              names = [ "global-qutebrowser-exwm-mode" ];
+              actions = [ "'qutebrowser-fileselect-mode" ];
+            }
+          ];
+          setopt.qutebrowser-fileselect-handler = "'qutebrowser-fileselect-completion";
+        };
       };
 
-      qutebrowser-exwm = {
-        enable = true;
-        package = epkgs: epkgs.qutebrowser;
-        hook = [
-          {
-            names = [ "exwm-init" ];
-            actions = [ "'global-qutebrowser-exwm-mode" ];
-          }
-          {
-            namesDeferred = [ "qutebrowser-exwm-mode" ];
-            actions = [ "'evil-normal-state" ];
-          }
-        ];
-        # It gets grumpy if I don't redefine the function for some reason.
-        config = ''
-          <<Qutebrowser Evil Config>>
-        '';
-      };
-
-      qutebrowser-evil = {
-        enable = true;
-        package = epkgs: epkgs.qutebrowser;
-        hook = [
-          {
-            names = [ "global-qutebrowser-exwm-mode" ];
-            actions = [ "'qutebrowser-evil-state-mode" ];
-          }
-        ];
-      };
-
-      qutebrowser-fileselect = {
-        enable = true;
-        package = epkgs: epkgs.qutebrowser;
-        hook = [
-          {
-            names = [ "global-qutebrowser-exwm-mode" ];
-            actions = [ "'qutebrowser-fileselect-mode" ];
-          }
-        ];
-        setopt.qutebrowser-fileselect-handler = "'qutebrowser-fileselect-completion";
-      };
-
-      popper.setopt.popper-reference-buffers = [ ''"^\\*qutebrowser-llm-response\\*"'' ];
-    };
-
-    qutebrowser.settings = {
-      tabs = {
-        tabs_are_windows = true;
-        show = "never";
-      };
-      window.title_format = "{current_title}";
-      new_instance_open_target = "tab-silent";
-      statusbar.show = "never";
-      fileselect = {
-        handler = "external";
-        single_file.command = [
-          "emacsclient"
-          "{}"
-        ];
-        folder.command = [
-          "emacsclient"
-          "{}"
-        ];
-        multiple_files.command = [
-          "emacsclient"
-          "{}"
-        ];
+      qutebrowser.settings = {
+        tabs = {
+          tabs_are_windows = true;
+          show = "never";
+        };
+        window.title_format = "{current_title}";
+        new_instance_open_target = "tab-silent";
+        statusbar.show = "never";
+        fileselect = {
+          handler = "external";
+          single_file.command = [
+            "emacsclient"
+            "{}"
+          ];
+          folder.command = [
+            "emacsclient"
+            "{}"
+          ];
+          multiple_files.command = [
+            "emacsclient"
+            "{}"
+          ];
+        };
       };
     };
   };
@@ -8672,105 +8883,130 @@ https://redlib.northboot.xyz/r/qutebrowser/comments/eh10i7/config_share_qute_wit
               (buffer (exwm--id->buffer x11-win-id)))
     (with-current-buffer buffer
       (qutebrowser--with-plist
-       window-info
-       (win-id (setq-local qutebrowser-exwm-win-id win-id))
-       (mode (setq-local qutebrowser-exwm-keymode mode))
-       (icon-file (qutebrowser-exwm--update-favicon icon-file))
-       (search (setq-local qutebrowser-exwm-current-search search))
-       (hover
-        (when (string= hover "")
-          (setq hover nil))
-        (setq-local qutebrowser-exwm-hovered-url hover))
-       (url
-        (setq-local qutebrowser-exwm-current-url
-                    (unless (string-empty-p url)
-                      url))
-        (setq-local buffer-file-name
-                    (when (string-prefix-p "file://" url)
-                      (string-replace "file://" "" url))))
-       (x-scroll-perc
-        (setq-local qutebrowser-exwm-x-scroll-perc x-scroll-perc))
-       (y-scroll-perc
-        (setq-local qutebrowser-exwm-y-scroll-perc y-scroll-perc))
-       (private (setq-local qutebrowser-exwm-private private))
-       (recently-audible
-        (setq-local qutebrowser-exwm-recently-audible
-                    recently-audible))))))
+	  window-info
+	(win-id (setq-local qutebrowser-exwm-win-id win-id))
+	(mode (setq-local qutebrowser-exwm-keymode mode))
+	(icon-file (qutebrowser-exwm--update-favicon icon-file))
+	(search (setq-local qutebrowser-exwm-current-search search))
+	(hover
+         (when (string= hover "")
+           (setq hover nil))
+         (setq-local qutebrowser-exwm-hovered-url hover))
+	(url
+         (setq-local qutebrowser-exwm-current-url
+                     (unless (string-empty-p url)
+                       url))
+         (setq-local buffer-file-name
+                     (when (string-prefix-p "file://" url)
+                       (string-replace "file://" "" url))))
+	(x-scroll-perc
+         (setq-local qutebrowser-exwm-x-scroll-perc x-scroll-perc))
+	(y-scroll-perc
+         (setq-local qutebrowser-exwm-y-scroll-perc y-scroll-perc))
+	(private (setq-local qutebrowser-exwm-private private))
+	(recently-audible
+         (setq-local qutebrowser-exwm-recently-audible
+                     recently-audible))))))
+#+end_src
 
-(with-eval-after-load 'gptel
-  (gptel-make-tool
-   :name "qutebrowser-open"
-   :category "qutebrowser"
-   :function 'qutebrowser-open-url
-   :description "Open a new tab in qutebrowser."
-   :args
-   '((:name
-      "url"
-      :type "string"
-      :description "The url to open or term to search for.")))
+**** Agent
+#+begin_src nix-ts :tangle modules/web/qutebrowser/agent.nix :noweb yes
+{ inputs, ... }:
+{
+  flake.homeModules.webAgent = {
+    imports = with inputs.self.homeModules; [
+      gptel
+      popper
+      {
+        key = "qutebrowser";
+        import = [ inputs.self.homeModules.qutebrowser ];
+      }
+    ];
+    programs.emacs.init.usePackage = {
+      gptel.config = ''
+        <<Web Agent>>
+      '';
+      popper.setopt.popper-reference-buffers = [ ''"^\\*qutebrowser-llm-response\\*"'' ];
+    };
+  };
+}
+#+end_src
 
-  (gptel-make-tool
-   :name "qutebrowser-list"
-   :category "qutebrowser"
-   :function
-   (lambda ()
-     (mapcar
-      (lambda (browser)
-        (qutebrowser-exwm-buffer-url browser))
-      (qutebrowser-exwm-buffer-list)))
-   :description "List all open qutebrowser urls."
-   :args '())
+#+name: Web Agent
+#+begin_src emacs-lisp
+(gptel-make-tool
+ :name "qutebrowser-open"
+ :category "qutebrowser"
+ :function 'qutebrowser-open-url
+ :description "Open a new tab in qutebrowser."
+ :args
+ '((:name
+    "url"
+    :type "string"
+    :description "The url to open or term to search for.")))
 
-  (gptel-make-tool
-   :name "qutebrowser-read"
-   :category "qutebrowser"
-   :function
-   (lambda ()
-     (with-temp-buffer
-       (insert-file-contents
-        (let ((file (make-temp-file "")))
-          (qutebrowser-cmd-debug-dump-page file :plain)
-          (sleep-for .1)
-          file))
-       (buffer-string)))
-   :description "Read the most recently opened tab's HTML."
-   :args '())
+(gptel-make-tool
+ :name "qutebrowser-list"
+ :category "qutebrowser"
+ :function
+ (lambda ()
+   (mapcar
+    (lambda (browser)
+      (qutebrowser-exwm-buffer-url browser))
+    (qutebrowser-exwm-buffer-list)))
+ :description "List all open qutebrowser urls."
+ :args '())
 
-  (gptel-make-tool
-   :name "qutebrowser-surface"
-   :category "qutebrowser"
-   :function
-   (lambda (url)
-     (switch-to-buffer (qutebrowser-exwm-find-buffer url))
-     "Switched to tab successfully!")
-   :description "Show a qutebrowser tab to the user."
-   :confirm t
-   :args
-   '((:name
-      "url"
-      :type "string"
-      :description "The url of the page to show the user")))
+(gptel-make-tool
+ :name "qutebrowser-read"
+ :category "qutebrowser"
+ :function
+ (lambda ()
+   (with-temp-buffer
+     (insert-file-contents
+      (let ((file (make-temp-file "")))
+        (qutebrowser-cmd-debug-dump-page file :plain)
+        (sleep-for .1)
+        file))
+     (buffer-string)))
+ :description "Read the most recently opened tab's HTML."
+ :args '())
 
-  (gptel-make-tool
-   :name "qutebrowser-close-tab"
-   :category "qutebrowser"
-   :function
-   (lambda (url)
-     (kill-buffer (qutebrowser-exwm-find-buffer url))
-     "Closed tab successfully!")
-   :description "Close a qutebrowser tab."
-   :confirm t
-   :args
-   '((:name
-      "url"
-      :type "string"
-      :description "The url of the page to close.")))
+(gptel-make-tool
+ :name "qutebrowser-surface"
+ :category "qutebrowser"
+ :function
+ (lambda (url)
+   (switch-to-buffer (qutebrowser-exwm-find-buffer url))
+   "Switched to tab successfully!")
+ :description "Show a qutebrowser tab to the user."
+ :confirm t
+ :args
+ '((:name
+    "url"
+    :type "string"
+    :description "The url of the page to show the user")))
 
-  (gptel-make-preset
-   'web-agent
-   :description "An agent for qutebrowser"
-   :system
-   "You are an AI assistant that helps users accomplish their goals. Keep responses concise to the point of being terse
+(gptel-make-tool
+ :name "qutebrowser-close-tab"
+ :category "qutebrowser"
+ :function
+ (lambda (url)
+   (kill-buffer (qutebrowser-exwm-find-buffer url))
+   "Closed tab successfully!")
+ :description "Close a qutebrowser tab."
+ :confirm t
+ :args
+ '((:name
+    "url"
+    :type "string"
+    :description "The url of the page to close.")))
+
+(gptel-make-preset
+ 'web-agent
+ :description "An agent for qutebrowser"
+ :system
+ "You are an AI assistant that helps users accomplish their goals. Keep responses concise to the point of being terse
 - Avoid flattery, superlatives, or unnecessary flourishes
 - Prioritize accuracy over agreement
 - Challenge the user constructively when you can think of a better approach
@@ -8806,21 +9042,21 @@ You MUST run qutebrowser-close-tab on the most likely tab you find
 # Rules:
 - Do your best to answer the user's queries.
 - If a tool call fails, don't stop. Try again."
-   :tools '("qutebrowser" "WebSearch" "WebFetch"))
+ :tools '("qutebrowser" "WebSearch" "WebFetch"))
 
-  (defun efs/qutebrowser-chat ()
-    "Create & return a buffer for chatting with qutebrowser"
-    (interactive)
-    (with-current-buffer (get-buffer-create
-                          "*qutebrowser-llm-response*")
-      (cd "~/")
-      (org-mode)
-      (gptel-mode)
-      (gptel--apply-preset
-       'web-agent
-       (lambda (sym val) (set (make-local-variable sym) val)))
-      (switch-to-buffer (current-buffer))
-      (current-buffer))))
+(defun efs/qutebrowser-chat ()
+  "Create & return a buffer for chatting with qutebrowser"
+  (interactive)
+  (with-current-buffer (get-buffer-create
+                        "*qutebrowser-llm-response*")
+    (cd "~/")
+    (org-mode)
+    (gptel-mode)
+    (gptel--apply-preset
+     'web-agent
+     (lambda (sym val) (set (make-local-variable sym) val)))
+    (switch-to-buffer (current-buffer))
+    (current-buffer)))
 #+end_src
 
 ** Chat
@@ -8856,6 +9092,24 @@ You MUST run qutebrowser-close-tab on the most likely tab you find
 }
 #+end_src
 
+** Productivity
+#+begin_src nix-ts :tangle modules/productivity.nix
+{ inputs, ... }:
+
+{
+  flake.homeModules.jira = {
+    imports = [ inputs.self.homeModules.org ];
+    programs.emacs.init.usePackage.org-jira = {
+      enable = true;
+      setopt = {
+        jiralib-url = ''"https://tetramem.atlassian.net"'';
+        org-jira-working-dir = ''"~/doc/jira"'';
+      };
+    };
+  };
+}
+#+end_src
+
 ** Mutype
 #+begin_src nix-ts :tangle modules/mutype.nix
 {
@@ -8871,27 +9125,19 @@ You MUST run qutebrowser-close-tab on the most likely tab you find
 #+end_src
 
 ** Gaming
-Setting up your alsoftrc correctly makes Minecraft happy
-#+begin_src nix-ts :tangle modules/gaming.nix
++ Minecraft gets upset if the alsoftrc isn't just so.
++ Completions are for stonecutter
+#+begin_src nix-ts :tangle modules/gaming.nix :noweb yes
+{ inputs, ... }:
 {
-  flake.homeModules.gaming = { config, pkgs, ... }: {
-    home = {
-      file.".alsoftrc".text = ''
-        [general]
-        drivers=pulse
-        hrtf=true
-      '';
-      packages = with pkgs; [
+  flake.homeModules = {
+    gaming = { pkgs, ... }: {
+      home.packages = with pkgs; [
         # steam
         # gamemode
-        prismlauncher
       ];
-    };
 
-    programs = {
-      emacs.init.ide.languages.zenscript.enable = true;
-
-      lutris = {
+      programs.lutris = {
         enable = true;
         runners = {
           # libretro.package = pkgs.retroarch;
@@ -8899,8 +9145,203 @@ Setting up your alsoftrc correctly makes Minecraft happy
         };
       };
     };
+
+    minecraft = {
+      imports = with inputs.self.homeModules; [
+        javascript
+        java
+      ];
+      home.file.".alsoftrc".text = ''
+        [general]
+        drivers=pulse
+        hrtf=true
+      '';
+      programs = {
+        emacs.init = {
+          completions.tempel.templates.java-ts-mode = {
+            forge = ''"//? forge"'';
+            neoforge = ''"//? neoforge"'';
+            forgeblock = ''"//? forge {" n p n "//? }"'';
+            neoforgeblock = ''"//? neoforge {" n "/*" p n "*///? }"'';
+          };
+          ide.languages.zenscript.enable = true;
+          usePackage.java-ts-mode.preface = ''
+            <<Minecraft Java Preface>>
+          '';
+        };
+        prismlauncher.enable = true;
+      };
+    };
   };
 }
+#+end_src
+
+Poor man's mcdev
+#+name: Minecraft Java Preface
+#+begin_src emacs-lisp
+(defun efs/find-mixin-class ()
+  "Find the the starting location of the current buffer's mixin class name."
+  (if-let* ((class-declaration
+             (or (treesit-search-subtree
+                  (treesit-buffer-root-node) "class_declaration")
+                 (treesit-search-subtree
+                  (treesit-buffer-root-node)
+                  "interface_declaration")))
+            (modifiers
+             (treesit-search-subtree class-declaration "modifiers"))
+            (annotation
+             (treesit-search-subtree modifiers "annotation"))
+            (identifier
+             (treesit-search-subtree modifiers "identifier"))
+            (is-mixin
+             (equal (treesit-node-text identifier t) "Mixin"))
+            (annotation-argument-list
+             (treesit-search-subtree
+              annotation "annotation_argument_list"))
+            (class-literal
+             (treesit-search-subtree
+              annotation-argument-list "class_literal"))
+            (type-identifier
+             (treesit-search-subtree
+              class-literal "type_identifier")))
+      (treesit-node-start type-identifier)))
+
+(defun efs/get-mixin-buffer ()
+  "Return a buffer for the class you're mixing into."
+  (let ((class-location (efs/find-mixin-class))
+        (point (point)))
+    (when class-location
+      (goto-char class-location)
+      (let ((location-marker
+             (xref-location-marker
+              (xref-item-location
+               (car
+                (eglot--lsp-xrefs-for-method
+                 :textDocument/typeDefinition))))))
+        (goto-char point)
+        (marker-buffer location-marker)))))
+
+(defun efs/get-mixin-methods ()
+  "Return a list of the names of the methods in the class you're mixing into."
+  (when-let* ((buffer (efs/get-mixin-buffer))
+              (methods
+               (with-current-buffer buffer
+                 (if-let* ((class-declaration
+                            (treesit-search-subtree
+                             (treesit-buffer-root-node)
+                             "class_declaration"))
+                           (class-body
+                            (treesit-search-subtree
+                             (treesit-buffer-root-node) "class_body"))
+                           (methods
+                            (seq-filter
+                             (lambda (node)
+                               (equal
+                                (treesit-node-type node)
+                                "method_declaration"))
+                             (treesit-node-children class-body))))
+                     (mapcar
+                      (lambda (node)
+                        (treesit-node-text
+                         (treesit-search-subtree node "identifier")
+                         t))
+                      methods)))))
+    (kill-buffer buffer)
+    methods))
+
+(defun efs/mixin-at-identifier (kind input-node)
+  "Return true if the identifier of INPUT-NODE or its parent is KIND."
+  (let* ((parent (treesit-node-parent input-node))
+         (grandparent (treesit-node-parent parent)))
+    (and (equal (treesit-node-type grandparent) "element_value_pair")
+         (or (equal
+              kind
+              (treesit-node-text
+               (treesit-search-subtree grandparent "identifier") t))
+             (equal
+              kind
+              (treesit-node-text
+               (treesit-search-subtree parent "identifier") t))))))
+
+(defun efs/assemble-mixin-completions (completions bounds)
+  "Assemble COMPLETIONS for the current mixin."
+  (list (car bounds) (cdr bounds) completions :exclusive 'no))
+
+;https://emacs.stackexchange.com/questions/15276/how-do-i-write-a-simple-completion-at-point-functions-function
+(defun efs/mixin-completion-at-point ()
+  "A capf the contains the names of methods you might mix into."
+  (when-let* ((bounds (bounds-of-thing-at-point 'word))
+              (node-at-point
+               (treesit-node-at
+                (marker-last-position (point-marker)))))
+    (if (efs/mixin-at-identifier "method" node-at-point)
+        (efs/assemble-mixin-completions
+         (efs/get-mixin-methods) bounds)
+      (when (efs/mixin-at-identifier "value" node-at-point)
+        (efs/assemble-mixin-completions
+         '("HEAD"
+           "TAIL"
+           "RETURN"
+           "INVOKE"
+           "INVOKE_ASSIGN")
+         bounds)))))
+
+(defun efs/register-mixin-to-json (mixin-name)
+  "Add MIXIN-NAME to mixins.modid.json."
+  (let* ((resource-dir
+          (nix-emacs-project-file (concat "src/main/resources/")))
+         (for-client
+          (if (equal
+               (completing-read "Client only? " '("yes" "no")) "yes")
+              "client"
+            "mixins"))
+         (mixins-file
+          (concat
+           resource-dir
+           (car
+            (seq-filter
+             (lambda (x) (string-match "mixins\.*.json" x))
+             (directory-files resource-dir)))))
+         (hash
+          (json-parse-string
+           (with-temp-buffer
+             (insert-file-contents mixins-file)
+             (buffer-string)))))
+    (puthash
+     for-client
+     (append (gethash for-client hash) (list mixin-name))
+     hash)
+    (with-temp-buffer
+      (insert (json-encode hash))
+      (write-file mixins-file))))
+
+(defun efs/gen-mixin ()
+  "Create a mixin for a Minecraft mod."
+  (interactive)
+  (let ((java-root
+         (string-replace
+          "." "/"
+          (with-temp-buffer
+            (insert-file-contents
+             (nix-emacs-project-file "gradle.properties"))
+            (let ((group-id
+                   (substring (buffer-string)
+                              (string-match
+                               "mod_group_id" (buffer-string)))))
+              (substring group-id 13 (string-match "\n" group-id))))))
+        (mixin-name (read-string "Mixin name: ")))
+    (efs/register-mixin-to-json mixin-name)
+    (find-file
+     (nix-emacs-project-file
+      (concat
+       "src/main/java/" java-root "/mixin/" mixin-name ".java")))))
+
+(defun efs/register-mixin ()
+  "Register the current file to mixins.modid.json."
+  (interactive)
+  (let ((name (buffer-name)))
+    (efs/register-mixin-to-json
+     (substring name 0 (- (length name) 5)))))
 #+end_src
 
 * System Manager

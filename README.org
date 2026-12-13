@@ -49,13 +49,22 @@ Not all the stuff I've stolen is still here, & most of the places I've stolen fr
 + [ ] https://github.com/yibie/exc.el
 + [ ] Find a way to make ghostel play nice with eshell
 + [ ] burnish
-+ [-] Agents
-  - [ ] Try pi
++ [X] Agents
+  - [X] Try pi
   - [X] +Try+ get a layman's understanding of cline
     - Here's what seems to make cline special: The ability to automatically create a per-project memory bank (basically, it indexes the project)
-  - [X] Try groq
 + [ ] https://github.com/sini/hm-wrapper-modules
   - Technically works, actually unpleasant & profoundly buggy
 + [ ] https://github.com/yoshinari-nomura/efzf
-+ [ ] Split modules apart so that we have actual dependency management.
-  - [ ]
++ [ ] Investigate system manager & attempt to set up the following:
+  - [ ] doas
+  - [ ] podman (for work)
+  - [ ] kmonad
++ [ ] Improve pkg (for agents)
+  - [ ] Add a soft rebuild option using nom
+  - [ ] Nix diff
++ [ ] Theme prismlauncher [[man:home-configuration.nix][Manpage for home-configuration.nix]]
++ [-] Split modules apart so that we have actual dependency management.
+  - [X] Hydra module
+  - [ ] Repeaters (consumed by whatever needs repeaters)
+  - [ ] Evil (consumed by vectico, corfu, pdf)

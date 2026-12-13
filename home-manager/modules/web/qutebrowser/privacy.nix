@@ -1,5 +1,5 @@
 {
-  flake.homeModules.web.programs.qutebrowser.settings = {
+  flake.homeModules.qutebrowser.programs.qutebrowser.settings = {
     content = {
       blocking = {
         enabled = true;

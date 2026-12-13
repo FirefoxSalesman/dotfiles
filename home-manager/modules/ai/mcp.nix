@@ -16,7 +16,7 @@
       };
     };
 
-  flake.homeModules.ai =
+  flake.homeModules.mcp =
     { pkgs, lib, config, ... }:
     {
       programs.mcp = {

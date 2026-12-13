@@ -1,5 +1,8 @@
+{ inputs, ... }:
+
 {
   flake.homeModules.web = { pkgs, ... }: {
+    imports = [ inputs.self.homeModules.mpv ];
     programs.emacs.init.usePackage.yeetube = {
       enable = true;
       setopt.yeetube-play-function = "'mpv-play-url";

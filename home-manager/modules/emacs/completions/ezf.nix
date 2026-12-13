@@ -53,7 +53,7 @@
       };
     };
 
-  flake.homeModules.emacs = {
+  flake.homeModules.vertico = {
     programs.emacs.init.usePackage.ezf = {
       enable = true;
       deferIncrementally = true;

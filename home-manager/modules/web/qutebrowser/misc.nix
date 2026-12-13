@@ -1,5 +1,5 @@
 {
-  flake.homeModules.web =
+  flake.homeModules.qutebrowser =
     { config, pkgs, ... }:
 
     {

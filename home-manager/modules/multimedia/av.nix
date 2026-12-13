@@ -11,6 +11,12 @@
     };
 
   flake.homeModules.media = { pkgs, config, ... }: {
+    imports = [
+      {
+        key = "stylix";
+        imports = [ inputs.self.homeModules.stylix ];
+      }
+    ];
     home.packages = with pkgs; [
       obs-studio
       kdePackages.kdenlive

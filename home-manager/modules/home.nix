@@ -58,29 +58,37 @@ in
 
       {
         imports = with inputs; [
-          self.homeModules.aesthetics
-          self.homeModules.sops
-          self.homeModules.ai
-          self.homeModules.canary
+          self.homeModules.reader
+          self.homeModules.bash
+	  self.homeModules.canary
           self.homeModules.chat
+          self.homeModules.dashboard
           self.homeModules.dashTemplate
-          self.homeModules.development
-          self.homeModules.emacs
+          self.homeModules.gptelVc
+          self.homeModules.nix
+          self.homeModules.dataLangs
           self.homeModules.elisp
+          self.homeModules.emacs
+          self.homeModules.emacsTheme
           self.homeModules.extraPackages
           self.homeModules.exwm
           # self.homeModules.ewm
           self.homeModules.wm
           self.homeModules.fileManager
-          self.homeModules.java
+          self.homeModules.web
+          self.homeModules.qutebrowserTheme
+          self.homeModules.webAgent
+          self.homeModules.transparency
+          self.homeModules.posframes
+          self.homeModules.proced
           self.homeModules.media
           self.homeModules.notifications
           self.homeModules.passwordManagement
           # self.homeModules.sage
           self.homeModules.shellConfig
-          self.homeModules.web
-          self.homeModules.writing
-          stylix.homeModules.stylix
+          self.homeModules.modeline
+          self.homeModules.denote
+          self.homeModules.spellcheck
           emacs-init.homeModules.emacs-init
           emacs-init.homeModules.emacs-presets
           nur.modules.homeManager.default

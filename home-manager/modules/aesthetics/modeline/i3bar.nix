@@ -8,7 +8,7 @@
     '';
   };
 
-  flake.homeModules.aesthetics =
+  flake.homeModules.modeline =
     {
       pkgs,
       lib,

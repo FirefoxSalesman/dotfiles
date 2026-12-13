@@ -1,5 +1,5 @@
 {
-  flake.homeModules.web = { pkgs, ... }:
+  flake.homeModules.qutebrowser = { pkgs, ... }:
 
   {
     programs.qutebrowser.greasemonkey = [

@@ -1,5 +1,7 @@
+{ inputs, ... }:
 {
-  flake.homeModules.writing = { pkgs, ... }: {
+  flake.homeModules.markdown = {
+    imports = [ inputs.self.homeModules.lsp ];
     programs.emacs.init = {
       ide.languages.markdown.enable = true;
       # Yoinked from heks-emacs

@@ -1,27 +1,21 @@
-{
-  flake.homeModules.python =
-    { pkgs, ... }:
-    {
-      programs.emacs.init = {
-        ide.languages.python = {
-          enable = true;
-          wantRuff = true;
-        };
-        usePackage = {
-          python-ts-mode.setopt = {
-            python-shell-interpreter = ''"ipython"'';
-            python-shell-interpreter-args = ''"-i --simple-prompt"'';
-          };
+{ inputs, ... }:
 
-	  pyvenv = {
-	    enable = true;
-	    demand = true;
-	    config = ''
-	      (pyvenv-mode)
-	      (pyvenv-tracking-mode)
-	    '';
-	  };
-        };
+{
+  flake.homeModules.python = {
+    imports = with inputs.self.homeModules; [
+      editorTools
+      lsp
+      debug
+    ];
+    programs.emacs.init = {
+      ide.languages.python = {
+        enable = true;
+        wantRuff = true;
+      };
+      usePackage.python-ts-mode.setopt = {
+        python-shell-interpreter = ''"ipython"'';
+        python-shell-interpreter-args = ''"-i --simple-prompt"'';
       };
     };
+  };
 }

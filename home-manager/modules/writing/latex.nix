@@ -1,8 +1,13 @@
+{ inputs, ... }:
 {
-  flake.homeModules.writing =
+  flake.homeModules.latex =
     { pkgs, ... }:
     {
-      home.packages = with pkgs; [ texlive.combined.scheme-full ];
+      imports = with inputs.self.homeModules; [
+        pdf
+        lsp
+      ];
+      home.packages = [ pkgs.texlive.combined.scheme-full ];
       programs.emacs.init = {
         ide.languages.latex = {
           enable = true;

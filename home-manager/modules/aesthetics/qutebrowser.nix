@@ -1,5 +1,16 @@
+{ inputs, ... }:
 {
-  flake.homeModules.web = { lib, config, ... }: {
+  flake.homeModules.qutebrowserTheme = { lib, config, ... }: {
+    imports = with inputs.self.homeModules; [
+      {
+        key = "stylix";
+        imports = [ inputs.self.homeModules.stylix ];
+      }
+      {
+	key = "qutebrowser";
+	imports = [ inputs.self.homeModules.qutebrowser ];
+      }
+    ];
     programs.qutebrowser.settings = {
       window.transparent = true;
       colors = {

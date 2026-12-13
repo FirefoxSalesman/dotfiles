@@ -1,5 +1,5 @@
 {
-  flake.homeModules.workAI.programs.emacs.init = {
+  flake.homeModules.minuet.programs.emacs.init = {
     ai.minuet.enable = true;
     usePackage.minuet = {
       setopt.minuet-provider = "'openai-fim-compatible";

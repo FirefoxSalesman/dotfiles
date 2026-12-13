@@ -20,25 +20,12 @@
             "?\\s-t" = "proced";
 
             # Movement
-            # "?\\s-e" = "pertab-focus-down";
-            # "?\\s-o" = "pertab-focus-up";
-            # "?\\s-i" = "pertab-focus-right";
-            # "?\\s-n" = "pertab-focus-left";
             "?\\s-." = "other-frame";
             "?\\s->" = "tab-bar-move-tab-to-frame";
 
             # Arrangement
-            # "?\\s-E" = "pertab-move-down";
-            # "?\\s-O" = "pertab-move-up";
-            # "?\\s-I" = "pertab-move-right";
-            # "?\\s-N" = "pertab-move-left";
-            # "?\\s-c" = "pertab-horizontal-split";
-            # "?\\s-C" = "pertab-vertical-split";
             "?\\s-j" = "winner-undo";
             "?\\s-J" = "winner-redo";
-            # "?\\s-x" = "pertab-layout-menu";
-            # "?\\s-k" = "pertab-close-window";
-            # "?\\s-K" = "pertab-kill-buffer-close-window";
 
             #Shell bindings
             "?\\s-s" = '',(cmd! (shell-command "slock"))'';
@@ -92,43 +79,15 @@
               '''?\C-^''
               '''?\M-&''
               "?\\s-\\M-'"
-              '''?\s-b''
               '''?\M-u''
               '''?\M-:''
-              '''?\s-o''
-              '''?\s-c''
-              '''?\s-v''
-              '''?\s-n''
-              '''?\s-i''
-              '''?\s-e''
-              '''?\s-f''
-              '''?\s-F''
-              '''?\s-u''
               '''?\s-/''
-              '''?\s-\H-i''
-              '''?\s-\H-n''
-              '''?\s-\H-e''
-              '''?\s-\H-o''
-              "?\\s-'" # popper-toggle-latest
-              '''?\s-\"'' # popper-toggle-type
               '''?\s-\ ''
+              '''?\s-v''
               "'XF86AudioRaiseVolume"
               "'XF86AudioLowerVolume"
               "'XF86AudioMute"
               '''?\M-\ ''
-              '''?\s-x''
-              '''?\s-k''
-              '''?\s-K''
-              '''?\s-E''
-              '''?\s-O''
-              '''?\s-I''
-              '''?\s-N''
-              '''?\s-c''
-              '''?\s-C''
-              '''?\s-e''
-              '''?\s-o''
-              '''?\s-i''
-              '''?\s-n''
             ];
           };
           init = ''

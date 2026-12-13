@@ -43,6 +43,7 @@
   flake.homeModules.media =
     { pkgs, config, ... }:
     {
+      imports = [ inputs.self.homeModules.vertico ];
       home.packages = [ pkgs.playAlbum ];
       services.mpd = {
         enable = true;

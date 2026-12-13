@@ -1,5 +1,5 @@
 {
-  flake.homeModules.personalAI.programs.emacs.init.ai.copilot = {
+  flake.homeModules.copilot.programs.emacs.init.ai.copilot = {
     enable = true;
     keepOutOf = [
       "json5-ts-mode"

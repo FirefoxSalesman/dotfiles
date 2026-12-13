@@ -24,7 +24,11 @@
       '';
     };
 
-  flake.homeModules.emacs = { lib, pkgs, ... }: {
+  flake.homeModules.help = { lib, pkgs, ... }: {
+    imports = with inputs.self.homeModules; [
+      popper
+      vertico
+    ];
     programs.emacs.init = {
       keybinds.whichKey.enable = true;
       usePackage = {

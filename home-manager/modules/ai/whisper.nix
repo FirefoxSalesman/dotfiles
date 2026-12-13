@@ -20,7 +20,8 @@
       );
     };
 
-  flake.homeModules.personalAI = { pkgs, ... }: {
+  flake.homeModules.voice = { pkgs, ... }: {
+    imports = [ inputs.self.homeModules.hydra ];
     programs.emacs.init.usePackage = {
       whisper = {
         enable = true;

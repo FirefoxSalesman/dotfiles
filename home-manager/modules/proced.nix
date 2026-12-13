@@ -1,5 +1,8 @@
+{ inputs, ... }:
 {
-  flake.homeModules.emacs.programs.emacs.init.usePackage.proced = {
+  flake.homeModules.proced = {
+    imports = [ inputs.self.homeModules.vertico ];
+    programs.emacs.init.usePackage.proced = {
       enable = true;
       command = [ "proced" ];
       generalTwoConfig.":n".proced-mode-map = {
@@ -7,4 +10,5 @@
         "k" = "'proced-send-signal";
       };
     };
+  };
 }

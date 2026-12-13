@@ -1,9 +1,11 @@
+{ inputs, ... }:
 {
-  flake.homeModules.wm =
-    { lib, ... }:
-    {
-      programs.emacs.init.usePackage = {
-        javelin = {
+  flake.homeModules = {
+    javelin =
+      { lib, ... }:
+      {
+        imports = [ inputs.self.homeModules.projectManagement ];
+        programs.emacs.init.usePackage.javelin = {
           enable = true;
           hook = [
             {
@@ -27,20 +29,23 @@
             "s-H" = "'javelin-clear";
           };
         };
-        exwm.custom.exwm-input-prefix-keys = lib.mkForce [
-          '''?\s-1''
-          '''?\s-2''
-          '''?\s-3''
-          '''?\s-4''
-          '''?\s-5''
-          '''?\s-6''
-          '''?\s-7''
-          '''?\s-8''
-          '''?\s-9''
-          '''?\s--''
-          '''?\s-h''
-          '''?\s-H''
-        ];
       };
+    exwm = { lib, ... }: {
+      imports = [ inputs.self.homeModules.javelin ];
+      programs.emacs.init.usePackage.exwm.custom.exwm-input-prefix-keys = lib.mkForce [
+        '''?\s-1''
+        '''?\s-2''
+        '''?\s-3''
+        '''?\s-4''
+        '''?\s-5''
+        '''?\s-6''
+        '''?\s-7''
+        '''?\s-8''
+        '''?\s-9''
+        '''?\s--''
+        '''?\s-h''
+        '''?\s-H''
+      ];
     };
+  };
 }

@@ -10,6 +10,11 @@
     };
 
   flake.homeModules.fileManager = { pkgs, lib, ... }: {
+    imports = with inputs.self.homeModules; [
+      vertico
+      icons
+      mpv
+    ];
     programs.emacs.init = {
       tools.dired = {
         enable = true;

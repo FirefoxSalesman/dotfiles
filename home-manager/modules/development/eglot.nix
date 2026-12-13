@@ -1,11 +1,17 @@
+{ inputs, ... }:
+
 {
-  flake.homeModules.development =
+  flake.homeModules.lsp =
     {
       pkgs,
       lib,
       ...
     }:
     {
+      imports = with inputs.self.homeModules; [
+        vertico
+        corfu
+      ];
       programs.emacs.init = {
         ide = {
           hoverDoc = true;
@@ -62,16 +68,16 @@
             ];
             # https://www.jamescherti.com/emacs-eglot-performance/
             setopt = {
-	      eglot-sync-connect = lib.mkForce 0;
+              eglot-sync-connect = lib.mkForce 0;
               eglot-max-file-watches = false;
               eglot-report-progress = false;
               eglot-code-action-indications = false;
-	      eglot-events-buffer-config = [
-		"':size"
-		0
-		"':format"
-		"'full"
-	      ];
+              eglot-events-buffer-config = [
+                "':size"
+                0
+                "':format"
+                "'full"
+              ];
             };
             config = ''
               (efs/evil-collection-remap
@@ -106,14 +112,6 @@
 
           flymake.setopt.flymake-show-diagnostics-at-end-of-line = "'short";
           flymake-popon.enable = lib.mkForce false;
-
-          eglot-java = {
-            setopt.eglot-java-user-init-opts-fn = "'eglot-java-init-opts";
-            preface = ''
-              (defun eglot-java-init-opts (server eglot-java-eclipse-jdt)
-                                 '(:bundles ["/usr/share/java-debug/com.microsoft.java.debug.plugin.jar"]))
-            '';
-          };
         };
       };
     };

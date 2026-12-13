@@ -1,5 +1,5 @@
 {
-  flake.homeModules.aesthetics = { config, pkgs, ... }: {
+  flake.homeModules.transparency = { config, pkgs, ... }: {
     services.picom = {
       enable = true;
       backend = "glx";

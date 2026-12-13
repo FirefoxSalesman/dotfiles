@@ -1,5 +1,5 @@
 {
-  flake.homeModules.emacs.programs.emacs.init = {
+  flake.homeModules.vertico.programs.emacs.init = {
     completions = {
       vertico.enable = true;
       prescient = true;

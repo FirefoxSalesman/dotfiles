@@ -27,7 +27,16 @@
       );
     };
 
-  flake.homeModules.media = { pkgs, config, ... }: {
+  flake.homeModules.mpv = { pkgs, config, ... }: {
+    imports = [
+      {
+        key = "stylix";
+        imports = with inputs.self.homeModules; [
+          vertico
+          stylix
+        ];
+      }
+    ];
     home.packages = [ pkgs.yt-dlp ];
     programs = {
       emacs.init.usePackage.mpv = {

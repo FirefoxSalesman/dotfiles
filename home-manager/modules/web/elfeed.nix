@@ -1,5 +1,5 @@
 {
-  flake.homeModules.web.programs.emacs.init.usePackage.elfeed = {
+  flake.homeModules.elfeed.programs.emacs.init.usePackage.elfeed = {
     enable = true;
     defer = true;
     setopt.elfeed-feeds = [

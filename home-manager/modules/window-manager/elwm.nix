@@ -1,7 +1,5 @@
 {
-  flake.homeModules.wm.programs.emacs.init = {
-    tools.goldenRatio = true;
-
+  flake.homeModules.pertab.programs.emacs.init = {
     usePackage.elwm = {
       enable = true;
       defer = true;

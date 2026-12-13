@@ -39,7 +39,7 @@
       ) { };
     };
 
-  flake.homeModules.emacs = { pkgs, ... }: {
+  flake.homeModules.vertico = { pkgs, ... }: {
     programs.emacs.init = {
       completions.smallExtras.embark = true;
       usePackage.embark = {

@@ -1,20 +1,22 @@
+{ inputs, ... }:
+
 {
-  flake.homeModules.webdev =
-    {
-      config,
-      pkgs,
-      lib,
-      ...
-    }:
-    {
-      home.packages = [ pkgs.vscode-eslint-language-server ];
+  flake.homeModules = {
+    javascript = {
+      imports = with inputs.self.homeModules; [
+        lsp
+        editorTools
+      ];
+      programs.emacs.init.ide.languages.javascript = {
+        enable = true;
+        wantOxlint = true;
+        wantOxfmt = true;
+      };
+    };
+    webdev = {
+      imports = [ inputs.self.homeModules.javascript ];
       programs.emacs.init = {
         ide.languages = {
-          javascript = {
-            enable = true;
-            wantOxlint = true;
-            wantOxfmt = true;
-          };
           html = {
             enable = true;
             emmet = true;
@@ -81,4 +83,5 @@
         };
       };
     };
+  };
 }

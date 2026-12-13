@@ -21,7 +21,7 @@
         }
       );
     };
-  flake.homeModules.aesthetics.programs.emacs.init.usePackage.doom-nano-modeline = {
+  flake.homeModules.modeline.programs.emacs.init.usePackage.doom-nano-modeline = {
     enable = true;
     afterCall = [ "after-init-hook" ];
     setopt.mode-line-format = false;
