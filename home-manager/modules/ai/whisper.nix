@@ -29,8 +29,6 @@
         setopt.whisper-install-directory = ''(concat user-emacs-directory "/whisper")'';
         config = ''
           (require 'phony)
-          ;; Let commands run in read-only buffers (Help, Dired, ...).
-          ;; Dictation is still refused by `sacha-whisper-insert-text'.
           (remove-hook 'whisper-before-transcription-hook #'whisper--check-buffer-read-only-p)
         '';
         extraConfig = ''
