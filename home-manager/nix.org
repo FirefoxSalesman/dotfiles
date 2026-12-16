@@ -2928,11 +2928,26 @@ https://jointhefreeworld.org/blog/articles/emacs/emacs-eglot-scala-kotlin/index.
         enable = true;
         preferClangd = true;
       };
-      usePackage.c-ts-mode.generalTwoConfig.":n".c-ts-mode-map = {
-        "S" = ''`,(cmd! (nix-emacs/starred-evil-open 'evil-open-below "comment"))'';
-        "R" = ''`,(cmd! (nix-emacs/starred-evil-open 'evil-open-above "comment"))'';
-        "o" = "'evil-previous-visual-line";
-        "O" = "'evil-scroll-up";
+      usePackage.c-ts-mode = {
+        hook = [
+          {
+            names = [ "c++-ts-mode" ];
+            actions = [ "'eglot-ensure" ];
+          }
+        ];
+        generalTwoConfig.":n" =
+          let
+            binds = {
+              "S" = ''`,(cmd! (nix-emacs/starred-evil-open 'evil-open-below "comment"))'';
+              "R" = ''`,(cmd! (nix-emacs/starred-evil-open 'evil-open-above "comment"))'';
+              "o" = "'evil-previous-visual-line";
+              "O" = "'evil-scroll-up";
+            };
+          in
+          {
+            c-ts-mode-map = binds;
+            "c++-ts-mode-map" = binds;
+          };
       };
     };
   };
@@ -3005,6 +3020,13 @@ https://jointhefreeworld.org/blog/articles/emacs/emacs-eglot-scala-kotlin/index.
         mode = [ ''"Dockerfile.*\\'"'' ];
         extraPackages = [ pkgs.dockerfile-language-server ];
         eglot = true;
+        hook = [
+          {
+            names = [ "dockerfile-ts-mode" ];
+            actions = [ "eglot-ensure" ];
+          }
+        ];
+        symex = true;
       };
 
       docker = {
@@ -8104,7 +8126,7 @@ OPT_EXT=
 OPT_ARGS_IN=
 OPT_ARGS_OUT=
 OPT_FORCE=
-OPT_LOGLEVEL="-loglevel error"
+OPT_EVEL="-loglevel error"
 INPUT=( )
 
 

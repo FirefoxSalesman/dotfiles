@@ -12,6 +12,13 @@
         mode = [ ''"Dockerfile.*\\'"'' ];
         extraPackages = [ pkgs.dockerfile-language-server ];
         eglot = true;
+        hook = [
+          {
+            names = [ "dockerfile-ts-mode" ];
+            actions = [ "eglot-ensure" ];
+          }
+        ];
+        symex = true;
       };
 
       docker = {

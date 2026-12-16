@@ -72,7 +72,7 @@
             OPT_ARGS_IN=
             OPT_ARGS_OUT=
             OPT_FORCE=
-            OPT_LOGLEVEL="-loglevel error"
+            OPT_EVEL="-loglevel error"
             INPUT=( )
             
             
