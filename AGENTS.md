@@ -81,9 +81,9 @@ If you create a **new top-level** `flake.homeModules.<name>`, add it to `flake.h
 
 1. Edit the relevant source block in `home-manager/nix.org`.
 2. Tangle (command above).
-3. Smoke-test evaluation from `home-manager/`:
+3. Smoke-test evaluation from `home-manager/` (equivalent to nix eval, but has nicer output):
    ```sh
-   nix eval --no-write-lock-file .#homeConfigurations --apply builtins.attrNames
+   pkg eval --no-write-lock-file .#homeConfigurations --apply builtins.attrNames
    ```
 4. Optionally build without switching:
    ```sh

@@ -46,6 +46,10 @@
         	    ${pkgs.coreutils}/bin/echo "tmp: temporarily install a package"
         	}
         	
+        	eval() {
+        	    nix eval $@ --log-format internal-json |& ${lib.getExe pkgs.nix-output-monitor} --json
+        	}
+        	
         	getTemplates() {
         	    ${pkgs.coreutils}/bin/printf "bun\nc-cpp\nclojure\ncsharp\ncue\ndhall\nelixir\nelm\nempty\ngleam\ngo\nhashi\nhaskell\nhaxe\njava\njupyter\nkotlin\nlatex\nnickel\nnim\nnix\nnode\nocaml\nopa\nphp\nplatformio\nprotobuf\npulumi\npurescript\npython\nr\nruby\nrust\nrust-toolchain\nscala\nshell\nswi-prolog\nswift\nvlang\nzig" | ${self'.packages.ezf}/bin/ezf
         	}
@@ -60,6 +64,7 @@
         	}
         	
         	case "$1" in
+        	  eval ) eval ''${@:2} ;;
         	  optimize ) optimize ;;
         	  update ) update ;;
         	  add ) yay -S ''${@:2} ;;
