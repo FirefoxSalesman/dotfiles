@@ -23,6 +23,7 @@
         jira
         python
 	docker
+        dataLangs
       ];
       home.packages = with pkgs; [
         rustc

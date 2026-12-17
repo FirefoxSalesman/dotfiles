@@ -34,6 +34,11 @@
             enabled = true;
             command = lib.getExe pkgs.codebase-memory-mcp;
           };
+          obr = {
+            enabled = true;
+            command = lib.getExe pkgs.obr;
+            args = [ "serve" ];
+          };
           emacs = {
             enabled = true;
             command = lib.getExe pkgs.socat;

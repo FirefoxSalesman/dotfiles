@@ -195,7 +195,15 @@ Org-mode issue tracker built from its flake (needs its pinned Rust nightly).
   perSystem =
     { system, ... }:
     {
-      overlayAttrs = { inherit (inputs.obr.packages.${system}) obr; };
+      overlayAttrs = {
+        obr = inputs.obr.packages.${system}.default.overrideAttrs (old: {
+          # `obr serve` (MCP over stdio) is behind a non-default cargo feature.
+          cargoBuildFeatures = (old.cargoBuildFeatures or [ ]) ++ [ "mcp" ];
+          # Use split stdio transport so notifications can be sent while the
+          # receive half is blocked (needed for modern `subscriptions/listen`).
+          patches = (old.patches or [ ]) ++ [ ./obr-mcp-stdio-split.patch ];
+        });
+      };
     };
 }
 #+end_src
@@ -391,8 +399,8 @@ in
           self.homeModules.dashboard
           self.homeModules.dashTemplate
           self.homeModules.gptelVc
+          self.homeModules.mcp
           self.homeModules.nix
-          self.homeModules.dataLangs
           self.homeModules.elisp
           self.homeModules.emacs
           self.homeModules.emacsTheme
@@ -490,6 +498,7 @@ in
         jira
         python
 	docker
+        dataLangs
       ];
       home.packages = with pkgs; [
         rustc
@@ -5478,7 +5487,12 @@ I borrowed pretty heavily from here: https://github.com/jamescherti/vim-tab-bar.
       };
     };
     wm = { lib, ... }: {
-      imports = [ inputs.self.homeModules.tabBar ];
+      imports = [
+        {
+          key = "tabBar";
+          imports = [ inputs.self.homeModules.tabBar ];
+        }
+      ];
       programs.emacs.init.usePackage.exwm.custom.exwm-input-prefix-keys = lib.mkForce [
         '''?\s-u''
         '''?\s->''
@@ -5546,8 +5560,7 @@ I borrowed pretty heavily from here: https://github.com/jamescherti/vim-tab-bar.
     };
 
   flake.homeModules = {
-    pertab = {
-      imports = [ inputs.self.homeModules.tabBar ];
+    tabBar = {
       programs.emacs.init = {
         tools.goldenRatio = true;
 
@@ -5624,11 +5637,11 @@ I borrowed pretty heavily from here: https://github.com/jamescherti/vim-tab-bar.
           };
       };
     };
-    wm = { lib, ... }: {
+    exwm = { lib, ... }: {
       imports = [
         {
-          key = "pertab";
-          imports = [ inputs.self.homeModules.pertab ];
+          key = "tabBar";
+          imports = [ inputs.self.homeModules.tabBar ];
         }
       ];
       programs.emacs.init.usePackage.exwm.custom.exwm-input-prefix-keys = lib.mkForce [
@@ -5677,7 +5690,7 @@ I borrowed pretty heavily from here: https://github.com/jamescherti/vim-tab-bar.
 { inputs, ... }:
 {
   flake.homeModules = {
-    javelin =
+    wm =
       { lib, ... }:
       {
         imports = [ inputs.self.homeModules.projectManagement ];
@@ -5707,7 +5720,7 @@ I borrowed pretty heavily from here: https://github.com/jamescherti/vim-tab-bar.
         };
       };
     exwm = { lib, ... }: {
-      imports = [ inputs.self.homeModules.javelin ];
+      imports = [ inputs.self.homeModules.wm ];
       programs.emacs.init.usePackage.exwm.custom.exwm-input-prefix-keys = lib.mkForce [
         '''?\s-1''
         '''?\s-2''
@@ -5738,8 +5751,8 @@ Bufler is the other half of tab bar. It lets us automatically narrow buffers dow
         projectManagement
         hydra
         {
-          key = "pertab";
-          imports = [ inputs.self.homeModules.pertab ];
+          key = "tabBar";
+          imports = [ inputs.self.homeModules.tabBar ];
         }
       ];
       programs.emacs.init.usePackage = {
@@ -5965,7 +5978,7 @@ Bufler is the other half of tab bar. It lets us automatically narrow buffers dow
 *** ELWM
 #+begin_src nix-ts :tangle modules/window-manager/elwm.nix :noweb yes
 {
-  flake.homeModules.pertab.programs.emacs.init = {
+  flake.homeModules.tabBar.programs.emacs.init = {
     usePackage.elwm = {
       enable = true;
       defer = true;
@@ -6342,7 +6355,7 @@ NEG subtracts if it is true."
 { inputs, ... }:
 {
   flake.homeModules = {
-    aceWindow.programs.emacs.init = {
+    wm.programs.emacs.init = {
       tools.goldenRatio = true;
 
       usePackage.ace-window = {
@@ -6380,7 +6393,7 @@ NEG subtracts if it is true."
       };
     };
     exwm = { lib, ... }: {
-      imports = [ inputs.self.homeModules.aceWindow ];
+      imports = [ inputs.self.homeModules.wm ];
       programs.emacs.init.usePackage.exwm.custom.exwm-input-prefix-keys = lib.mkForce [
         '''?\s-\H-i''
         '''?\s-\H-n''
@@ -6545,9 +6558,8 @@ https://sukany.cz/blog/2026-03-23-emacs-gptel-setup/
     }:
     {
       imports = with inputs.self.homeModules; [
-        mcp
         org
-	popper
+        popper
       ];
       home.packages = [
         pkgs.ollama
@@ -6592,7 +6604,7 @@ https://sukany.cz/blog/2026-03-23-emacs-gptel-setup/
                 ];
                 gptel-use-tools = "'force";
               }
-              // mkOllama [ "llama3.2:3b" "qwen2.5:3b" ] "";
+              // mkOllama [ "nanbeige/Nanbeige4.3-3B:q4_k_m" "llama3.2:3b" "qwen2.5:3b" ] "";
               generalOne.global-leader."gi" = "'gptel-inline";
               preface = ''
                 <<Emacs Gptel Preface>>
@@ -7584,6 +7596,11 @@ Return the original TEXT if no command matched."
             enabled = true;
             command = lib.getExe pkgs.codebase-memory-mcp;
           };
+          obr = {
+            enabled = true;
+            command = lib.getExe pkgs.obr;
+            args = [ "serve" ];
+          };
           emacs = {
             enabled = true;
             command = lib.getExe pkgs.socat;
@@ -7643,7 +7660,6 @@ Return the original TEXT if no command matched."
     agents = { pkgs, ... }: {
       imports = with inputs; [
         agent-skills.homeManagerModules.default
-        self.homeModules.mcp
         self.homeModules.markdown
         self.homeModules.vertico
       ];
@@ -7685,11 +7701,14 @@ Return the original TEXT if no command matched."
                 {
                   id = "qwen2.5:3b";
                 }
+                {
+                  id = "nanbeige/Nanbeige4.3-3B:q4_k_m";
+                }
               ];
             };
           };
           settings = {
-            defaultModel = "qwen2.5:3b";
+            defaultModel = "nanbeige/Nanbeige4.3-3B:q4_k_m";
             defaultProvider = "ollama";
             compaction = {
               enabled = true;
@@ -9204,6 +9223,7 @@ You MUST run qutebrowser-close-tab on the most likely tab you find
     minecraft = {
       imports = with inputs.self.homeModules; [
         javascript
+        dataLangs
         java
       ];
       home.file.".alsoftrc".text = ''

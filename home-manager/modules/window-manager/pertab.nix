@@ -34,8 +34,7 @@
     };
 
   flake.homeModules = {
-    pertab = {
-      imports = [ inputs.self.homeModules.tabBar ];
+    tabBar = {
       programs.emacs.init = {
         tools.goldenRatio = true;
 
@@ -117,11 +116,11 @@
           };
       };
     };
-    wm = { lib, ... }: {
+    exwm = { lib, ... }: {
       imports = [
         {
-          key = "pertab";
-          imports = [ inputs.self.homeModules.pertab ];
+          key = "tabBar";
+          imports = [ inputs.self.homeModules.tabBar ];
         }
       ];
       programs.emacs.init.usePackage.exwm.custom.exwm-input-prefix-keys = lib.mkForce [

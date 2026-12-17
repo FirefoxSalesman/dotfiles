@@ -36,35 +36,3 @@ Not all the stuff I've stolen is still here, & most of the places I've stolen fr
 + https://safereddit.com/r/orgmode/comments/mfss6k/is_it_possible_to_add_a_citation_style_org_orgmode/?rdt=36302
 + https://gitlab.com/rycee/nur-expressions
 + https://gitlab.com/rycee/configurations
-
-* TODO Future Improvements
-+ [ ] dash template gets cleaned up & goes to live in its own repo
-+ [-] Port mcdev
-  - [ ] Mixin method selector (partially done, but it may be nice if we could have method signatures)
-  - [X] Mixin @At.value selector
-  - [X] Mixins.json addition function
-  - [X] Mixin generator function
-    1. Put a new mixin in the mixins folder
-    2. Add that mixin to the mixin config
-+ [ ] https://github.com/yibie/exc.el
-+ [ ] Find a way to make ghostel play nice with eshell
-+ [ ] burnish
-+ [X] Agents
-  - [X] Try pi
-  - [X] +Try+ get a layman's understanding of cline
-    - Here's what seems to make cline special: The ability to automatically create a per-project memory bank (basically, it indexes the project)
-+ [ ] https://github.com/sini/hm-wrapper-modules
-  - Technically works, actually unpleasant & profoundly buggy
-+ [ ] https://github.com/yoshinari-nomura/efzf
-+ [ ] Investigate system manager & attempt to set up the following:
-  - [ ] doas
-  - [ ] podman (for work)
-  - [ ] kmonad
-+ [ ] Improve pkg (for agents)
-  - [ ] Add a soft rebuild option using nom
-  - [ ] Nix diff
-+ [ ] Theme prismlauncher [[man:home-configuration.nix][Manpage for home-configuration.nix]]
-+ [-] Split modules apart so that we have actual dependency management.
-  - [X] Hydra module
-  - [ ] Repeaters (consumed by whatever needs repeaters)
-  - [ ] Evil (consumed by vectico, corfu, pdf)

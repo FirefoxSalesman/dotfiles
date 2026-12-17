@@ -65,8 +65,8 @@ in
           self.homeModules.dashboard
           self.homeModules.dashTemplate
           self.homeModules.gptelVc
+          self.homeModules.mcp
           self.homeModules.nix
-          self.homeModules.dataLangs
           self.homeModules.elisp
           self.homeModules.emacs
           self.homeModules.emacsTheme

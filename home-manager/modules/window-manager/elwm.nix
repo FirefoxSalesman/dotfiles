@@ -1,5 +1,5 @@
 {
-  flake.homeModules.pertab.programs.emacs.init = {
+  flake.homeModules.tabBar.programs.emacs.init = {
     usePackage.elwm = {
       enable = true;
       defer = true;

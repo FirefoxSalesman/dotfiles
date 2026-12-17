@@ -19,6 +19,7 @@
     minecraft = {
       imports = with inputs.self.homeModules; [
         javascript
+        dataLangs
         java
       ];
       home.file.".alsoftrc".text = ''

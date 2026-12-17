@@ -47,9 +47,8 @@
     }:
     {
       imports = with inputs.self.homeModules; [
-        mcp
         org
-	popper
+        popper
       ];
       home.packages = [
         pkgs.ollama
@@ -94,7 +93,7 @@
                 ];
                 gptel-use-tools = "'force";
               }
-              // mkOllama [ "llama3.2:3b" "qwen2.5:3b" ] "";
+              // mkOllama [ "nanbeige/Nanbeige4.3-3B:q4_k_m" "llama3.2:3b" "qwen2.5:3b" ] "";
               generalOne.global-leader."gi" = "'gptel-inline";
               preface = ''
                 (defun start-ollama ()

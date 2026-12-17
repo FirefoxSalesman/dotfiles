@@ -30,7 +30,6 @@
     agents = { pkgs, ... }: {
       imports = with inputs; [
         agent-skills.homeManagerModules.default
-        self.homeModules.mcp
         self.homeModules.markdown
         self.homeModules.vertico
       ];
@@ -72,11 +71,14 @@
                 {
                   id = "qwen2.5:3b";
                 }
+                {
+                  id = "nanbeige/Nanbeige4.3-3B:q4_k_m";
+                }
               ];
             };
           };
           settings = {
-            defaultModel = "qwen2.5:3b";
+            defaultModel = "nanbeige/Nanbeige4.3-3B:q4_k_m";
             defaultProvider = "ollama";
             compaction = {
               enabled = true;

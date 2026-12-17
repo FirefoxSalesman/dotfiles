@@ -6,8 +6,8 @@
         projectManagement
         hydra
         {
-          key = "pertab";
-          imports = [ inputs.self.homeModules.pertab ];
+          key = "tabBar";
+          imports = [ inputs.self.homeModules.tabBar ];
         }
       ];
       programs.emacs.init.usePackage = {

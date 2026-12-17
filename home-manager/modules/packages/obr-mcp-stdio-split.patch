@@ -1,0 +1,67 @@
+diff -ruN a/Cargo.toml b/Cargo.toml
+--- a/Cargo.toml	2026-12-16 19:41:51.201234677 -0800
++++ b/Cargo.toml	2026-12-16 19:41:51.217514221 -0800
+@@ -123,6 +123,7 @@
+ 
+ # MCP server (optional; gated behind the `mcp` feature)
+ fastmcp-rust = { version = "=0.7.0", optional = true }
++fastmcp-server = { version = "0.7.1", optional = true, default-features = false }
+ 
+ # NOTE: no self-updater. `obr` is an unpublished personal fork with no release
+ # feed to check against, so the `self_update`/`self-replace` dependencies and
+@@ -201,7 +202,7 @@
+ 
+ [features]
+ default = []
+-mcp = ["dep:fastmcp-rust"]
++mcp = ["dep:fastmcp-rust", "dep:fastmcp-server"]
+ 
+ # NOTE: no `[patch.crates-io]` here.
+ #
+diff -ruN a/src/mcp/mod.rs b/src/mcp/mod.rs
+--- a/src/mcp/mod.rs	2026-12-16 19:41:51.202196003 -0800
++++ b/src/mcp/mod.rs	2026-12-16 19:41:51.218043867 -0800
+@@ -18,7 +18,7 @@
+ use std::sync::{Arc, Mutex};
+ use std::time::UNIX_EPOCH;
+ 
+-use fastmcp_rust::{McpError, McpErrorCode, McpResult, StdioTransport};
++use fastmcp_rust::{McpError, McpErrorCode, McpResult, ProtocolPolicy, StdioTransport};
+ use serde_json::{Value, json};
+ 
+ use crate::error::StructuredError;
+@@ -1390,7 +1390,12 @@
+         read_snapshot_cache: mcp_read_snapshot_cache_from_env(),
+     });
+ 
+-    let server = fastmcp_rust::modern::ServerBuilder::new("obr", env!("CARGO_PKG_VERSION"))
++    let server = fastmcp_server::ServerBuilder::try_new_with_fixed_protocol_policy(
++        "obr",
++        env!("CARGO_PKG_VERSION"),
++        ProtocolPolicy::ModernOnly,
++    )
++    .map_err(|e| BeadsError::Config(format!("failed to configure MCP server: {e}")))?
+         .instructions(
+             "obr issue tracker MCP server.\n\n\
+              Use tools to query, create, and manage issues. All mutations are \
+@@ -1437,7 +1442,8 @@
+         .prompt(prompts::StatusReportPrompt::new(state.clone()))
+         .prompt(prompts::PlanNextWorkPrompt::new(state.clone()))
+         .prompt(prompts::PolishBacklogPrompt::new(state))
+-        .build();
++        .try_build()
++        .map_err(|e| BeadsError::Config(format!("failed to build MCP server: {e}")))?;
+ 
+     // The stdio transport observes `cx.is_cancel_requested()` between its
+     // read polls, so translating obr's cooperative shutdown flag
+@@ -1452,8 +1458,9 @@
+         }
+         watcher_cx.set_cancel_requested(true);
+     });
++    let (recv_half, send_half) = StdioTransport::stdio().into_split();
+     server
+-        .run_transport_returning_with_cx(&serve_cx, StdioTransport::stdio())
++        .run_split_transport_returning_with_cx(&serve_cx, recv_half, send_half)
+         .map_err(|e| BeadsError::Config(format!("MCP serve transport failed: {e}")))?;
+     Ok(())
+ }

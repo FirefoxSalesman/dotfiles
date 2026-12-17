@@ -1,7 +1,7 @@
 { inputs, ... }:
 {
   flake.homeModules = {
-    aceWindow.programs.emacs.init = {
+    wm.programs.emacs.init = {
       tools.goldenRatio = true;
 
       usePackage.ace-window = {
@@ -84,7 +84,7 @@
       };
     };
     exwm = { lib, ... }: {
-      imports = [ inputs.self.homeModules.aceWindow ];
+      imports = [ inputs.self.homeModules.wm ];
       programs.emacs.init.usePackage.exwm.custom.exwm-input-prefix-keys = lib.mkForce [
         '''?\s-\H-i''
         '''?\s-\H-n''

@@ -1,0 +1,205 @@
+#+TITLE: Obr Issues
+#+SEQ_TODO: TODO DOING DRAFT WAIT DEFER NOTE | DONE CANCELED
+#+ISSUE_PREFIX: config-agents
+#+startup: content
+
+* DONE [#C] Agents
+:PROPERTIES:
+:OBR_SCHEMA_VERSION: 17
+:ID:       config-agents-0dv
+:LABELS:   []
+:ISSUE_TYPE: task
+:CREATED:  [2026-12-16 Wed 19:17]
+:MODIFIED: [2026-12-16 Wed 19:17]
+:CREATED_BY: holschcc
+:FINISHED: [2026-12-16 Wed 19:17]
+:SOURCE_REPO: .config
+:SOURCE_REPO_PATH: /home/holschcc/.config
+:ORIGINAL_SIZE: 0
+:END:
+
+From README Future Improvements:
+
+- [X] Agents
+  - [X] Try pi
+  - [X] +Try+ get a layman's understanding of cline
+    - Here's what seems to make cline special: The ability to automatically create a per-project memory bank (basically, it indexes the project)
+
+* TODO [#C] Try burnish
+:PROPERTIES:
+:OBR_SCHEMA_VERSION: 17
+:ID:       config-burnish-mmf
+:LABELS:   []
+:ISSUE_TYPE: task
+:CREATED:  [2026-12-16 Wed 19:17]
+:MODIFIED: [2026-12-16 Wed 19:17]
+:CREATED_BY: holschcc
+:SOURCE_REPO: .config
+:SOURCE_REPO_PATH: /home/holschcc/.config
+:ORIGINAL_SIZE: 0
+:END:
+
+* TODO [#C] Clean up the dash template and move it to its own repo
+:PROPERTIES:
+:OBR_SCHEMA_VERSION: 17
+:ID:       config-dash-template-zg3
+:LABELS:   []
+:ISSUE_TYPE: task
+:CREATED:  [2026-12-16 Wed 19:17]
+:MODIFIED: [2026-12-16 Wed 19:17]
+:CREATED_BY: holschcc
+:SOURCE_REPO: .config
+:SOURCE_REPO_PATH: /home/holschcc/.config
+:ORIGINAL_SIZE: 0
+:END:
+
+* TODO [#C] Evaluate efzf
+:PROPERTIES:
+:OBR_SCHEMA_VERSION: 17
+:ID:       config-efzf-eun
+:LABELS:   []
+:ISSUE_TYPE: task
+:CREATED:  [2026-12-16 Wed 19:17]
+:MODIFIED: [2026-12-16 Wed 19:17]
+:CREATED_BY: holschcc
+:SOURCE_REPO: .config
+:SOURCE_REPO_PATH: /home/holschcc/.config
+:ORIGINAL_SIZE: 0
+:END:
+https://github.com/yoshinari-nomura/efzf
+
+* TODO [#C] Try exc.el
+:PROPERTIES:
+:OBR_SCHEMA_VERSION: 17
+:ID:       config-exc-el-iq9
+:LABELS:   []
+:ISSUE_TYPE: task
+:CREATED:  [2026-12-16 Wed 19:17]
+:MODIFIED: [2026-12-16 Wed 19:17]
+:CREATED_BY: holschcc
+:SOURCE_REPO: .config
+:SOURCE_REPO_PATH: /home/holschcc/.config
+:ORIGINAL_SIZE: 0
+:END:
+ https://github.com/yibie/exc.el
+
+* TODO [#C] Find a way to make ghostel play nice with eshell
+:PROPERTIES:
+:OBR_SCHEMA_VERSION: 17
+:ID:       config-ghostel-eshell-8f2
+:LABELS:   []
+:ISSUE_TYPE: task
+:CREATED:  [2026-12-16 Wed 19:17]
+:MODIFIED: [2026-12-16 Wed 19:17]
+:CREATED_BY: holschcc
+:SOURCE_REPO: .config
+:SOURCE_REPO_PATH: /home/holschcc/.config
+:ORIGINAL_SIZE: 0
+:END:
+Should resemble eat-eshell-mode
+
+* TODO [#C] The great refactor
+:PROPERTIES:
+:OBR_SCHEMA_VERSION: 17
+:ID:       config-great-refactor-qza
+:LABELS:   []
+:ISSUE_TYPE: task
+:CREATED:  [2026-12-16 Wed 19:17]
+:MODIFIED: [2026-12-16 Wed 19:17]
+:CREATED_BY: holschcc
+:SOURCE_REPO: .config
+:SOURCE_REPO_PATH: /home/holschcc/.config
+:ORIGINAL_SIZE: 0
+:END:
++ [ ] ollama module (for agents. Make it start with startx.)
++ [ ] Hydras should be built by a function, then pulled into the framework.
++ [ ] Shell aliases is a module.
++ [ ] Bash and fish get modules. They're pulled in by Eshell and ghostel.
++ [ ] Create options for Popper, Bufler, & EXWM.
++ [ ] Pull the remaining features out of the work module.
+
+* TODO [#C] Evaluate hm-wrapper-modules
+:PROPERTIES:
+:OBR_SCHEMA_VERSION: 17
+:ID:       config-hm-wrapper-modules-wwg
+:LABELS:   []
+:ISSUE_TYPE: task
+:CREATED:  [2026-12-16 Wed 19:17]
+:MODIFIED: [2026-12-16 Wed 19:17]
+:CREATED_BY: holschcc
+:SOURCE_REPO: .config
+:SOURCE_REPO_PATH: /home/holschcc/.config
+:ORIGINAL_SIZE: 0
+:END:
+https://github.com/sini/hm-wrapper-modules
+Technically works, actually unpleasant & profoundly buggy
+
+* TODO [#C] Improve pkg (for agents)
+:PROPERTIES:
+:OBR_SCHEMA_VERSION: 17
+:ID:       config-improve-pkg-uqt
+:LABELS:   []
+:ISSUE_TYPE: task
+:CREATED:  [2026-12-16 Wed 19:17]
+:MODIFIED: [2026-12-16 Wed 19:17]
+:CREATED_BY: holschcc
+:SOURCE_REPO: .config
+:SOURCE_REPO_PATH: /home/holschcc/.config
+:ORIGINAL_SIZE: 0
+:END:
++ [ ] Add a soft rebuild option using nom
++ [ ] Nix diff
+
+* DOING [#C] Port mcdev
+:PROPERTIES:
+:OBR_SCHEMA_VERSION: 17
+:ID:       config-port-mcdev-rci
+:LABELS:   []
+:ISSUE_TYPE: task
+:CREATED:  [2026-12-16 Wed 19:17]
+:MODIFIED: [2026-12-16 Wed 19:17]
+:CREATED_BY: holschcc
+:SOURCE_REPO: .config
+:SOURCE_REPO_PATH: /home/holschcc/.config
+:ORIGINAL_SIZE: 0
+:END:
++ [ ] Mixin method selector (partially done, but it may be nice if we could have method signatures)
++ [X] Mixin @At.value selector
++ [X] Mixins.json addition function
++ [X] Mixin generator function
+  1. Put a new mixin in the mixins folder
+  2. Add that mixin to the mixin config
+
+* TODO [#C] Investigate system manager
+:PROPERTIES:
+:OBR_SCHEMA_VERSION: 17
+:ID:       config-system-manager-bfm
+:LABELS:   []
+:ISSUE_TYPE: task
+:CREATED:  [2026-12-16 Wed 19:17]
+:MODIFIED: [2026-12-16 Wed 19:17]
+:CREATED_BY: holschcc
+:SOURCE_REPO: .config
+:SOURCE_REPO_PATH: /home/holschcc/.config
+:ORIGINAL_SIZE: 0
+:END:
+Attempt to set up the following:
++ [ ] doas
++ [ ] podman (for work)
++ [ ] kmonad
+
+* TODO [#C] Theme prismlauncher
+:PROPERTIES:
+:OBR_SCHEMA_VERSION: 17
+:ID:       config-theme-prismlauncher-kb3
+:LABELS:   []
+:ISSUE_TYPE: task
+:CREATED:  [2026-12-16 Wed 19:17]
+:MODIFIED: [2026-12-16 Wed 19:17]
+:CREATED_BY: holschcc
+:SOURCE_REPO: .config
+:SOURCE_REPO_PATH: /home/holschcc/.config
+:ORIGINAL_SIZE: 0
+:END:
+Theme prismlauncher [[man:home-configuration.nix][Manpage for home-configuration.nix]]
+
