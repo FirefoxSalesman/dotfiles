@@ -138,7 +138,7 @@ Should resemble eat-eshell-mode
 https://github.com/sini/hm-wrapper-modules
 Technically works, actually unpleasant & profoundly buggy
 
-* TODO [#C] Improve pkg (for agents)
+* DONE [#C] Improve pkg (for agents)
 :PROPERTIES:
 :OBR_SCHEMA_VERSION: 17
 :ID:       config-improve-pkg-uqt
@@ -151,9 +151,8 @@ Technically works, actually unpleasant & profoundly buggy
 :SOURCE_REPO_PATH: /home/holschcc/.config
 :ORIGINAL_SIZE: 0
 :END:
-
-+ [ ] Add a soft rebuild option using nom
-+ [ ] Nix diff
++ [X] Add a soft rebuild option using nom
++ [X] Nix diff
 
 * TODO [#C] Look into free models from hermes
 :PROPERTIES:
@@ -238,4 +237,3 @@ Theme prismlauncher [[man:home-configuration.nix][Manpage for home-configuration
 :SOURCE_REPO_PATH: /home/holschcc/.config
 :ORIGINAL_SIZE: 0
 :END:
-

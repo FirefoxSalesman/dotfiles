@@ -252,7 +252,7 @@ Dev templates: https://github.com/the-nix-way/dev-templates
     {
       overlayAttrs = { inherit (config.packages) pkg; };
       packages.pkg = pkgs.writeShellScriptBin "pkg" ''
-        	<<Pkg Body>>
+        <<Pkg Body>>
       '';
     };
 }
@@ -286,10 +286,16 @@ help() {
     ${pkgs.coreutils}/bin/echo "flake: perform a nix flake operation"
     ${pkgs.coreutils}/bin/echo "template: set up a devshell template"
     ${pkgs.coreutils}/bin/echo "tmp: temporarily install a package"
+    ${pkgs.coreutils}/bin/echo "eval: pretty nix eval"
+    ${pkgs.coreutils}/bin/echo "diff: get the difference between 2 nix derivations"
 }
 
 eval() {
     nix eval $@ --log-format internal-json |& ${lib.getExe pkgs.nix-output-monitor} --json
+}
+
+diff() {
+    ${lib.getExe pkgs.nix-diff} $@
 }
 
 getTemplates() {
@@ -306,6 +312,7 @@ list() {
 }
 
 case "$1" in
+  diff ) diff ''${@:2} ;;
   eval ) eval ''${@:2} ;;
   optimize ) optimize ;;
   update ) update ;;
