@@ -1,7 +1,6 @@
 #+TITLE: Obr Issues
 #+SEQ_TODO: TODO DOING DRAFT WAIT DEFER NOTE | DONE CANCELED
 #+ISSUE_PREFIX: config-agents
-#+startup: content
 
 * DONE [#C] Agents
 :PROPERTIES:
@@ -66,6 +65,7 @@ From README Future Improvements:
 :SOURCE_REPO_PATH: /home/holschcc/.config
 :ORIGINAL_SIZE: 0
 :END:
+
 https://github.com/yoshinari-nomura/efzf
 
 * TODO [#C] Try exc.el
@@ -81,6 +81,7 @@ https://github.com/yoshinari-nomura/efzf
 :SOURCE_REPO_PATH: /home/holschcc/.config
 :ORIGINAL_SIZE: 0
 :END:
+
  https://github.com/yibie/exc.el
 
 * TODO [#C] Find a way to make ghostel play nice with eshell
@@ -96,6 +97,7 @@ https://github.com/yoshinari-nomura/efzf
 :SOURCE_REPO_PATH: /home/holschcc/.config
 :ORIGINAL_SIZE: 0
 :END:
+
 Should resemble eat-eshell-mode
 
 * TODO [#C] The great refactor
@@ -111,6 +113,7 @@ Should resemble eat-eshell-mode
 :SOURCE_REPO_PATH: /home/holschcc/.config
 :ORIGINAL_SIZE: 0
 :END:
+
 + [ ] ollama module (for agents. Make it start with startx.)
 + [ ] Hydras should be built by a function, then pulled into the framework.
 + [ ] Shell aliases is a module.
@@ -131,6 +134,7 @@ Should resemble eat-eshell-mode
 :SOURCE_REPO_PATH: /home/holschcc/.config
 :ORIGINAL_SIZE: 0
 :END:
+
 https://github.com/sini/hm-wrapper-modules
 Technically works, actually unpleasant & profoundly buggy
 
@@ -147,8 +151,23 @@ Technically works, actually unpleasant & profoundly buggy
 :SOURCE_REPO_PATH: /home/holschcc/.config
 :ORIGINAL_SIZE: 0
 :END:
+
 + [ ] Add a soft rebuild option using nom
 + [ ] Nix diff
+
+* TODO [#C] Look into free models from hermes
+:PROPERTIES:
+:OBR_SCHEMA_VERSION: 17
+:ID:       config-ip0
+:LABELS:   []
+:ISSUE_TYPE: task
+:CREATED:  [2026-12-17 Thu 16:48]
+:MODIFIED: [2026-12-17 Thu 16:48]
+:CREATED_BY: holschcc
+:SOURCE_REPO: .config
+:SOURCE_REPO_PATH: /home/holschcc/.config
+:ORIGINAL_SIZE: 0
+:END:
 
 * DOING [#C] Port mcdev
 :PROPERTIES:
@@ -163,6 +182,7 @@ Technically works, actually unpleasant & profoundly buggy
 :SOURCE_REPO_PATH: /home/holschcc/.config
 :ORIGINAL_SIZE: 0
 :END:
+
 + [ ] Mixin method selector (partially done, but it may be nice if we could have method signatures)
 + [X] Mixin @At.value selector
 + [X] Mixins.json addition function
@@ -183,6 +203,7 @@ Technically works, actually unpleasant & profoundly buggy
 :SOURCE_REPO_PATH: /home/holschcc/.config
 :ORIGINAL_SIZE: 0
 :END:
+
 Attempt to set up the following:
 + [ ] doas
 + [ ] podman (for work)
@@ -201,5 +222,20 @@ Attempt to set up the following:
 :SOURCE_REPO_PATH: /home/holschcc/.config
 :ORIGINAL_SIZE: 0
 :END:
+
 Theme prismlauncher [[man:home-configuration.nix][Manpage for home-configuration.nix]]
+
+* TODO [#C] Try agent workspace
+:PROPERTIES:
+:OBR_SCHEMA_VERSION: 17
+:ID:       config-zng
+:LABELS:   []
+:ISSUE_TYPE: task
+:CREATED:  [2026-12-17 Thu 16:47]
+:MODIFIED: [2026-12-17 Thu 16:47]
+:CREATED_BY: holschcc
+:SOURCE_REPO: .config
+:SOURCE_REPO_PATH: /home/holschcc/.config
+:ORIGINAL_SIZE: 0
+:END:
 

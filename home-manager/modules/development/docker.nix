@@ -15,7 +15,7 @@
         hook = [
           {
             names = [ "dockerfile-ts-mode" ];
-            actions = [ "eglot-ensure" ];
+            actions = [ "'eglot-ensure" ];
           }
         ];
         symex = true;

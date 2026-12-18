@@ -52,7 +52,7 @@
          :end-point "http://localhost:11434/v1/completions")
         (plist-put minuet-openai-fim-compatible-options :name "Ollama")
         (plist-put minuet-openai-fim-compatible-options :api-key "TERM")
-        (plist-put minuet-openai-fim-compatible-options :model "codegemma:2b")
+        (plist-put minuet-openai-fim-compatible-options :model "qwen2.5-coder:1.5b-base")
         (minuet-set-optional-options
          minuet-openai-fim-compatible-options
          :max_tokens 56)
