@@ -16,6 +16,7 @@
     };
     work-host = { pkgs, lib, ... }: {
       imports = with inputs.self.homeModules; [
+	c
         singleMonitorMachine
         minuet
         workAgents

@@ -512,6 +512,7 @@ in
     };
     work-host = { pkgs, lib, ... }: {
       imports = with inputs.self.homeModules; [
+	c
         singleMonitorMachine
         minuet
         workAgents
@@ -7171,18 +7172,12 @@ Inserts into the source buffer and triggers font-lock."
           mkModePrompt = mode: engineKind: responseKind: {
             namesDeferred = [ mode ];
             actions = [
+              "'minuet-auto-suggestion-mode"
               ''(efs/minuet-prompt-builder "You are an AI ${engineKind} completion engine. ${responseKind}\n")''
             ];
           };
         in
         [
-          {
-            names = [
-              "eshell-mode"
-              "text-mode"
-            ];
-            actions = [ "'minuet-auto-suggestion-mode" ];
-          }
           {
             namesDeferred = [ "doom-escape" ];
             actions = [ "'minuet-dismiss-suggestion" ];
@@ -7190,7 +7185,7 @@ Inserts into the source buffer and triggers font-lock."
           (mkModePrompt "eshell-mode" "command line"
             "Provide contextually appropriate completions: shell commands when the user is writing shell commands & emacs lisp when the user is writing emacs lisp."
           )
-	  (mkModePrompt "agent-shell-mode" "ai agent"
+          (mkModePrompt "agent-shell-mode" "ai agent"
             "Provide contextually appropriate completions to the user's prompt."
           )
           (mkModePrompt "text-mode" "document" "Provide completions for the user's prose.")
@@ -7232,10 +7227,18 @@ context after cursor, followed by the context before cursor.
  :end-point "http://localhost:11434/v1/completions")
 (plist-put minuet-openai-fim-compatible-options :name "Ollama")
 (plist-put minuet-openai-fim-compatible-options :api-key "TERM")
-(plist-put minuet-openai-fim-compatible-options :model "qwen2.5-coder:1.5b-base")
+(plist-put
+ minuet-openai-fim-compatible-options
+ :model "qwen2.5-coder:1.5b-base")
 (minuet-set-optional-options
  minuet-openai-fim-compatible-options
  :max_tokens 56)
+(general-advice-add
+ 'cdlatex-tab
+ :after
+ (lambda ()
+   (when minuet-active-mode
+     (minuet-accept-suggestion))))
 #+end_src
 
 *** Voice

@@ -12,18 +12,12 @@
           mkModePrompt = mode: engineKind: responseKind: {
             namesDeferred = [ mode ];
             actions = [
+              "'minuet-auto-suggestion-mode"
               ''(efs/minuet-prompt-builder "You are an AI ${engineKind} completion engine. ${responseKind}\n")''
             ];
           };
         in
         [
-          {
-            names = [
-              "eshell-mode"
-              "text-mode"
-            ];
-            actions = [ "'minuet-auto-suggestion-mode" ];
-          }
           {
             namesDeferred = [ "doom-escape" ];
             actions = [ "'minuet-dismiss-suggestion" ];
@@ -31,7 +25,7 @@
           (mkModePrompt "eshell-mode" "command line"
             "Provide contextually appropriate completions: shell commands when the user is writing shell commands & emacs lisp when the user is writing emacs lisp."
           )
-	  (mkModePrompt "agent-shell-mode" "ai agent"
+          (mkModePrompt "agent-shell-mode" "ai agent"
             "Provide contextually appropriate completions to the user's prompt."
           )
           (mkModePrompt "text-mode" "document" "Provide completions for the user's prose.")
