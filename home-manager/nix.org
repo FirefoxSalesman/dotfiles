@@ -7235,7 +7235,7 @@ context after cursor, followed by the context before cursor.
  :max_tokens 56)
 (general-advice-add
  'cdlatex-tab
- :after
+ :before
  (lambda ()
    (when minuet-active-mode
      (minuet-accept-suggestion))))
