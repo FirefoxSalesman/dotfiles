@@ -1,10 +1,10 @@
-{ inputs, ... }:
+{ self, ... }:
 
 {
   flake.homeModules.ledger = {
-    imports = with inputs.self.homeModules; [
-      vertico
-      corfu
+    imports = self.mkKeyedModules [
+      "vertico"
+      "corfu"
     ];
     programs.emacs.init = {
       completions.tempel.templates.ledger-mode = {

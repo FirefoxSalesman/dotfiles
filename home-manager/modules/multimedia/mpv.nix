@@ -1,4 +1,4 @@
-{ inputs, ... }:
+{ self, inputs, ... }:
 
 {
   perSystem =
@@ -31,9 +31,9 @@
     imports = [
       {
         key = "stylix";
-        imports = with inputs.self.homeModules; [
-          vertico
-          stylix
+        imports = self.mkKeyedModules [
+          "vertico"
+          "stylix"
         ];
       }
     ];

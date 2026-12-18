@@ -1,4 +1,4 @@
-{ inputs, ... }:
+{ inputs, self, ... }:
 
 {
   perSystem =
@@ -17,7 +17,7 @@
     };
 
   flake.homeModules.exwm = {
-    imports = [ inputs.self.homeModules.vertico ];
+    imports = self.mkKeyedModules [ "vertico" ];
     programs.emacs.init.usePackage.app-launcher = {
       enable = true;
       defer = true;

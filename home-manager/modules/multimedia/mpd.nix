@@ -1,4 +1,4 @@
-{ inputs, ... }:
+{ self, inputs, ... }:
 
 {
   perSystem =
@@ -43,7 +43,7 @@
   flake.homeModules.media =
     { pkgs, config, ... }:
     {
-      imports = [ inputs.self.homeModules.vertico ];
+      imports = self.mkKeyedModules [ "vertico" ];
       home.packages = [ pkgs.playAlbum ];
       services.mpd = {
         enable = true;

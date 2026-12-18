@@ -1,11 +1,11 @@
-{ inputs, ... }:
+{ self, ... }:
 
 {
   flake.homeModules = {
     tabBar = {
-      imports = with inputs.self.homeModules; [
-        hydra
-        vertico
+      imports = self.mkKeyedModules [
+        "hydra"
+        "vertico"
       ];
       programs.emacs.init.usePackage = {
         tab-bar = {
@@ -69,12 +69,7 @@
       };
     };
     wm = { lib, ... }: {
-      imports = [
-        {
-          key = "tabBar";
-          imports = [ inputs.self.homeModules.tabBar ];
-        }
-      ];
+      imports = self.mkKeyedModules [ "tabBar" ];
       programs.emacs.init.usePackage.exwm.custom.exwm-input-prefix-keys = lib.mkForce [
         '''?\s-u''
         '''?\s->''

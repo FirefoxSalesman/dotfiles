@@ -1,4 +1,4 @@
-{ inputs, ... }:
+{ inputs, self, ... }:
 {
   perSystem =
     {
@@ -28,11 +28,15 @@
 
   flake.homeModules = {
     agents = { pkgs, ... }: {
-      imports = with inputs; [
-        agent-skills.homeManagerModules.default
-        self.homeModules.markdown
-        self.homeModules.vertico
-      ];
+      imports =
+        with inputs;
+        [
+          agent-skills.homeManagerModules.default
+        ]
+        ++ self.mkKeyedModules [
+          "markdown"
+          "vertico"
+        ];
 
       home.packages = [ pkgs.pi-acp ];
       programs = {
@@ -134,7 +138,7 @@
     };
 
     personalAgents = {
-      imports = [ inputs.self.homeModules.agents ];
+      imports = self.mkKeyedModules [ "agents" ];
       programs =
         let
           roboLaws = ''
@@ -156,7 +160,7 @@
         };
     };
     workAgents = {
-      imports = [ inputs.self.homeModules.agents ];
+      imports = self.mkKeyedModules [ "agents" ];
       programs.emacs.init.usePackage = {
         agent-shell-sidebar.setopt.agent-shell-sidebar-default-config = "(agent-shell-cursor-make-agent-config)";
         agent-shell.custom.agent-shell-cursor-acp-command = [

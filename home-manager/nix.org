@@ -933,7 +933,7 @@ It's mostly here for eshell to get completions from, but it's a usable shell
 *** dash
 Probably won't use this one much interactively, but it's my login shell, & my /bin/sh, so it may as well be nice
 #+begin_src nix-ts :tangle modules/shells/dash.nix :noweb yes
-{ inputs, ... }:
+{ self, ... }:
 {
   flake.homeModules.dash =
     {
@@ -943,12 +943,9 @@ Probably won't use this one much interactively, but it's my login shell, & my /b
       ...
     }:
     {
-      imports = [
-        inputs.self.homeModules.vertico
-        {
-          key = "stylix";
-          import = [ inputs.self.homeModules.stylix ];
-        }
+      imports = self.mkKeyedModules [
+        "vertico"
+        "stylix"
       ];
       options.hosts.xorg.enabled = lib.mkEnableOption "Enables xorg";
       config.programs.dash = {
@@ -3115,13 +3112,13 @@ https://jointhefreeworld.org/blog/articles/emacs/emacs-eglot-scala-kotlin/index.
 
 *** Ledger
 #+begin_src nix-ts :tangle modules/development/ledger.nix
-{ inputs, ... }:
+{ self, ... }:
 
 {
   flake.homeModules.ledger = {
-    imports = with inputs.self.homeModules; [
-      vertico
-      corfu
+    imports = self.mkKeyedModules [
+      "vertico"
+      "corfu"
     ];
     programs.emacs.init = {
       completions.tempel.templates.ledger-mode = {
@@ -3137,7 +3134,7 @@ https://jointhefreeworld.org/blog/articles/emacs/emacs-eglot-scala-kotlin/index.
 ** File Management
 I'm running dired with a couple of small packages that improve on it
 #+begin_src nix-ts :tangle modules/file-management.nix :noweb yes
-{ inputs, ... }:
+{ self, inputs, ... }:
 {
   perSystem =
     { pkgs, config, ... }:
@@ -3149,10 +3146,10 @@ I'm running dired with a couple of small packages that improve on it
     };
 
   flake.homeModules.fileManager = { pkgs, lib, ... }: {
-    imports = with inputs.self.homeModules; [
-      vertico
-      icons
-      mpv
+    imports = self.mkKeyedModules [
+      "vertico"
+      "icons"
+      "mpv"
     ];
     programs.emacs.init = {
       tools.dired = {
@@ -4596,7 +4593,7 @@ Diagnostic (%s): %s\n\nCode:\n%s"
 
 **** App Launcher
 #+begin_src nix-ts :tangle modules/emacs/completions/app-launcher.nix
-{ inputs, ... }:
+{ inputs, self, ... }:
 
 {
   perSystem =
@@ -4615,7 +4612,7 @@ Diagnostic (%s): %s\n\nCode:\n%s"
     };
 
   flake.homeModules.exwm = {
-    imports = [ inputs.self.homeModules.vertico ];
+    imports = self.mkKeyedModules [ "vertico" ];
     programs.emacs.init.usePackage.app-launcher = {
       enable = true;
       defer = true;
@@ -4735,7 +4732,7 @@ fi
 An improved help system that I lifted from emacs from scratch.
 Helpful gives more information, & which-key tells what keybinds you have available
 #+begin_src nix-ts :tangle modules/emacs/help-system.nix :noweb yes
-{ inputs, ... }:
+{ self, ... }:
 
 {
   perSystem =
@@ -4753,9 +4750,9 @@ Helpful gives more information, & which-key tells what keybinds you have availab
     };
 
   flake.homeModules.help = { lib, pkgs, ... }: {
-    imports = with inputs.self.homeModules; [
-      popper
-      vertico
+    imports = self.mkKeyedModules [
+      "popper"
+      "vertico"
     ];
     programs.emacs.init = {
       keybinds.whichKey.enable = true;
@@ -4911,24 +4908,15 @@ All of this config was origally stolen from Karthinks. I don't think any of the 
 (use-package
  pretty-hydra
  :demand t
- ;;:custom (hydra-hint-display-type 'posframe)
- ;;:config
- ;;(gsetq
-  ;;hydra-posframe-show-params
-  ;;'(:internal-border-width
-    ;;1
-    ;;:internal-border-color "003f28"
-    ;;:poshandler posframe-poshandler-frame-bottom-center
-    ;;:refposhandler vertico-posframe-refposhandler-default))
  :gfhookf ('doom-escape 'hydra-keyboard-quit))
 #+end_src
 
 *** Proced
 #+begin_src nix-ts :tangle modules/proced.nix
-{ inputs, ... }:
+{ self, ... }:
 {
   flake.homeModules.proced = {
-    imports = [ inputs.self.homeModules.vertico ];
+    imports = self.mkKeyedModules [ "vertico" ];
     programs.emacs.init.usePackage.proced = {
       enable = true;
       command = [ "proced" ];
@@ -5116,15 +5104,15 @@ How to add a latex package
 
 *** Denote
 #+begin_src nix-ts :tangle modules/writing/denote.nix
-{ inputs, ... }:
+{ self, ... }:
 {
   flake.homeModules.denote =
     { config, pkgs, ... }:
 
     {
-      imports = with inputs.self.homeModules; [
-        org
-        vertico
+      imports = self.mkKeyedModules [
+        "org"
+        "vertico"
       ];
 
       programs.emacs.init = {
@@ -5347,12 +5335,12 @@ No idea what the rest of this is for.
 
 *** Spellcheck
 #+begin_src nix-ts :tangle modules/writing/spellcheck.nix
-{ inputs, ... }:
+{ self, ... }:
 {
   flake.homeModules.spellcheck =
     { pkgs, ... }:
     {
-      imports = [ inputs.self.homeModules.vertico ];
+      imports = self.mkKeyedModules [ "vertico" ];
       home.packages = with pkgs; [
         hunspell
         hunspellDicts.en-us-large
@@ -5442,13 +5430,13 @@ Password-store-otp has more functions, if they are of intrest.
 Everything is bound to SPC p
 #+NAME: Emacs Pass
 #+begin_src nix-ts :tangle modules/passwords/pass.nix
-{ inputs, ... }:
+{ self, ... }:
 
 {
   flake.homeModules.passwordManagement =
     { pkgs, ... }:
     {
-      imports = [ inputs.self.homeModules.vertico ];
+      imports = self.mkKeyedModules [ "vertico" ];
       home.packages = with pkgs; [
         (pass.withExtensions (exts: with exts; [ pass-otp ]))
       ];
@@ -5487,14 +5475,14 @@ Everything is bound to SPC p
 *** Tab Bar
 I borrowed pretty heavily from here: https://github.com/jamescherti/vim-tab-bar.el
 #+begin_src nix-ts :noweb yes :tangle modules/window-manager/tab-bar.nix
-{ inputs, ... }:
+{ self, ... }:
 
 {
   flake.homeModules = {
     tabBar = {
-      imports = with inputs.self.homeModules; [
-        hydra
-        vertico
+      imports = self.mkKeyedModules [
+        "hydra"
+        "vertico"
       ];
       programs.emacs.init.usePackage = {
         tab-bar = {
@@ -5553,12 +5541,7 @@ I borrowed pretty heavily from here: https://github.com/jamescherti/vim-tab-bar.
       };
     };
     wm = { lib, ... }: {
-      imports = [
-        {
-          key = "tabBar";
-          imports = [ inputs.self.homeModules.tabBar ];
-        }
-      ];
+      imports = self.mkKeyedModules [ "tabBar" ];
       programs.emacs.init.usePackage.exwm.custom.exwm-input-prefix-keys = lib.mkForce [
         '''?\s-u''
         '''?\s->''
@@ -6919,7 +6902,7 @@ Inserts into the source buffer and triggers font-lock."
 }
 #+end_src
 
-#+name: Majutsu Config
+#+name: Gptel Majutsu Config
 #+begin_src emacs-lisp
 ;; Generate a description with gptel, mirroring
 ;; `gptel-magit-generate-message'.
@@ -7701,7 +7684,7 @@ Return the original TEXT if no command matched."
 
 *** Agents
 #+begin_src nix-ts :tangle modules/ai/agents.nix
-{ inputs, ... }:
+{ inputs, self, ... }:
 {
   perSystem =
     {
@@ -7731,11 +7714,15 @@ Return the original TEXT if no command matched."
 
   flake.homeModules = {
     agents = { pkgs, ... }: {
-      imports = with inputs; [
-        agent-skills.homeManagerModules.default
-        self.homeModules.markdown
-        self.homeModules.vertico
-      ];
+      imports =
+        with inputs;
+        [
+          agent-skills.homeManagerModules.default
+        ]
+        ++ self.mkKeyedModules [
+          "markdown"
+          "vertico"
+        ];
 
       home.packages = [ pkgs.pi-acp ];
       programs = {
@@ -7837,7 +7824,7 @@ Return the original TEXT if no command matched."
     };
 
     personalAgents = {
-      imports = [ inputs.self.homeModules.agents ];
+      imports = self.mkKeyedModules [ "agents" ];
       programs =
         let
           roboLaws = ''
@@ -7859,7 +7846,7 @@ Return the original TEXT if no command matched."
         };
     };
     workAgents = {
-      imports = [ inputs.self.homeModules.agents ];
+      imports = self.mkKeyedModules [ "agents" ];
       programs.emacs.init.usePackage = {
         agent-shell-sidebar.setopt.agent-shell-sidebar-default-config = "(agent-shell-cursor-make-agent-config)";
         agent-shell.custom.agent-shell-cursor-acp-command = [
@@ -7906,7 +7893,7 @@ Return the original TEXT if no command matched."
 
 *** MPD
 #+begin_src nix-ts :tangle modules/multimedia/mpd.nix :noweb yes
-{ inputs, ... }:
+{ self, inputs, ... }:
 
 {
   perSystem =
@@ -7939,7 +7926,7 @@ Return the original TEXT if no command matched."
   flake.homeModules.media =
     { pkgs, config, ... }:
     {
-      imports = [ inputs.self.homeModules.vertico ];
+      imports = self.mkKeyedModules [ "vertico" ];
       home.packages = [ pkgs.playAlbum ];
       services.mpd = {
         enable = true;
@@ -8020,7 +8007,7 @@ ${lib.getExe pkgs.mpc} play
 The mpv package lets us start an mpv process & puppeteer it with emacs. I'm definitely not using it to its full potential.
 =efs/mpv-browse-url= originates from https://karthinks.com/software/lazy-elfeed/
 #+begin_src nix-ts :tangle modules/multimedia/mpv.nix :noweb yes
-{ inputs, ... }:
+{ self, inputs, ... }:
 
 {
   perSystem =
@@ -8053,9 +8040,9 @@ The mpv package lets us start an mpv process & puppeteer it with emacs. I'm defi
     imports = [
       {
         key = "stylix";
-        imports = with inputs.self.homeModules; [
-          vertico
-          stylix
+        imports = self.mkKeyedModules [
+          "vertico"
+          "stylix"
         ];
       }
     ];
@@ -8641,10 +8628,10 @@ It's a simple text based web browser. I use it for short web searches
 
 *** Webjump
 #+begin_src nix-ts :tangle modules/web/webjump.nix :noweb yes
-{ inputs, ... }:
+{ self, ... }:
 {
   flake.homeModules.web = {
-    imports = [ inputs.self.homeModules.vertico ];
+    imports = self.mkKeyedModules [ "vertico" ];
     programs.emacs.init.usePackage.webjump = {
       enable = true;
       generalOne.global-leader."s" = "'webjump";
@@ -8909,7 +8896,7 @@ https://redlib.northboot.xyz/r/qutebrowser/comments/eh10i7/config_share_qute_wit
 
 **** Emacs Integration
 #+begin_src nix-ts :tangle modules/web/qutebrowser/emacs.nix :noweb yes
-{ inputs, ... }:
+{ self, inputs, ... }:
 
 {
   perSystem =
@@ -8929,7 +8916,7 @@ https://redlib.northboot.xyz/r/qutebrowser/comments/eh10i7/config_share_qute_wit
             exwm
             password-store
             evil
-	    dash
+            dash
             password-store-otp
             doom-modeline
           ];
@@ -8940,7 +8927,7 @@ https://redlib.northboot.xyz/r/qutebrowser/comments/eh10i7/config_share_qute_wit
     };
 
   flake.homeModules.qutebrowser = {
-    imports = [ inputs.self.homeModules.vertico ];
+    imports = self.mkKeyedModules [ "vertico" ];
     programs = {
       emacs.init.usePackage = {
         gptel.generalOneConfig.global-leader.gw = "'efs/qutebrowser-chat";

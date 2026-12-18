@@ -1,4 +1,4 @@
-{ inputs, ... }:
+{ self, ... }:
 
 {
   perSystem =
@@ -25,9 +25,9 @@
     };
 
   flake.homeModules.help = { lib, pkgs, ... }: {
-    imports = with inputs.self.homeModules; [
-      popper
-      vertico
+    imports = self.mkKeyedModules [
+      "popper"
+      "vertico"
     ];
     programs.emacs.init = {
       keybinds.whichKey.enable = true;

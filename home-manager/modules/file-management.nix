@@ -1,4 +1,4 @@
-{ inputs, ... }:
+{ self, inputs, ... }:
 {
   perSystem =
     { pkgs, config, ... }:
@@ -10,10 +10,10 @@
     };
 
   flake.homeModules.fileManager = { pkgs, lib, ... }: {
-    imports = with inputs.self.homeModules; [
-      vertico
-      icons
-      mpv
+    imports = self.mkKeyedModules [
+      "vertico"
+      "icons"
+      "mpv"
     ];
     programs.emacs.init = {
       tools.dired = {

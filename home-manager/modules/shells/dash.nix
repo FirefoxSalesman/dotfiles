@@ -1,4 +1,4 @@
-{ inputs, ... }:
+{ self, ... }:
 {
   flake.homeModules.dash =
     {
@@ -8,12 +8,9 @@
       ...
     }:
     {
-      imports = [
-        inputs.self.homeModules.vertico
-        {
-          key = "stylix";
-          import = [ inputs.self.homeModules.stylix ];
-        }
+      imports = self.mkKeyedModules [
+        "vertico"
+        "stylix"
       ];
       options.hosts.xorg.enabled = lib.mkEnableOption "Enables xorg";
       config.programs.dash = {

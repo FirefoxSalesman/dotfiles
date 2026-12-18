@@ -1,12 +1,12 @@
-{ inputs, ... }:
+{ self, ... }:
 {
   flake.homeModules.denote =
     { config, pkgs, ... }:
 
     {
-      imports = with inputs.self.homeModules; [
-        org
-        vertico
+      imports = self.mkKeyedModules [
+        "org"
+        "vertico"
       ];
 
       programs.emacs.init = {

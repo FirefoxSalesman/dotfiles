@@ -1,4 +1,4 @@
-{ inputs, ... }:
+{ self, inputs, ... }:
 
 {
   perSystem =
@@ -18,7 +18,7 @@
             exwm
             password-store
             evil
-	    dash
+            dash
             password-store-otp
             doom-modeline
           ];
@@ -29,7 +29,7 @@
     };
 
   flake.homeModules.qutebrowser = {
-    imports = [ inputs.self.homeModules.vertico ];
+    imports = self.mkKeyedModules [ "vertico" ];
     programs = {
       emacs.init.usePackage = {
         gptel.generalOneConfig.global-leader.gw = "'efs/qutebrowser-chat";
