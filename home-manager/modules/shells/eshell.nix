@@ -1,6 +1,6 @@
 { inputs, ... }:
 {
-  flake.homeModules.shellConfig =
+  flake.homeModules.eshell =
     {
       pkgs,
       lib,
@@ -11,6 +11,8 @@
       imports = with inputs.self.homeModules; [
         popper
         corfu
+	bash
+	fish
       ];
       programs.emacs.init = {
         completions.tempel.templates.eshell-mode.gbc = ''"(get-buffer-create \"" q "\")"'';

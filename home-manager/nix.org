@@ -405,6 +405,7 @@ in
       {
         imports = with inputs; [
           self.homeModules.reader
+          self.homeModules.eshell
           self.homeModules.bash
 	  self.homeModules.canary
           self.homeModules.chat
@@ -557,7 +558,8 @@ in
       };
     };
     personalMachine.imports = with inputs.self.homeModules; [
-      copilot
+      # copilot
+      tabby
       gaming
       ledger
       webdev
@@ -638,7 +640,7 @@ in
 #+NAME: Shell Aliases
 #+begin_src nix-ts :tangle modules/shells/aliases.nix
 {
-  flake.homeModules.shellConfig =
+  flake.homeModules.shellAliases =
     { pkgs, lib, ... }:
     {
       home.shellAliases = {
@@ -665,20 +667,31 @@ in
 *** fish
 This shell is mostly around for eshell to get completions from, but it can be used interactively, if need be
 #+begin_src nix-ts :tangle modules/shells/fish.nix
+{ inputs, ... }:
+
 {
-  flake.homeModules.shellConfig =
+  flake.homeModules.fish =
     { lib, pkgs, ... }:
     {
-      programs.fish = {
-        interactiveShellInit = "${lib.getExe pkgs.pfetch}";
-        # Borrows from yay's completions
-        completions.pkg = ''
-          	set -l listall "(yay -Pc)"
-          	set -l listinstalled "(pacman -Q | string replace ' ' \t)"
-          	complete -c pkg -a 'optimize update add rm flake tmp rebuild template query search help'
-          	complete -c pkg -n "__fish_seen_subcommand_from add" -xa "$listall"
-          	complete -c pkg -n "__fish_seen_subcommand_from rm" -xa "$listinstalled"
-        '';
+      imports = [ inputs.self.homeModules.shellAliases ];
+
+      programs = {
+        starship = {
+          enable = true;
+          enableFishIntegration = true;
+        };
+
+        fish = {
+          interactiveShellInit = "${lib.getExe pkgs.pfetch}";
+          # Borrows from yay's completions
+          completions.pkg = ''
+            	set -l listall "(yay -Pc)"
+            	set -l listinstalled "(pacman -Q | string replace ' ' \t)"
+            	complete -c pkg -a 'optimize update add rm flake tmp rebuild template query search help'
+            	complete -c pkg -n "__fish_seen_subcommand_from add" -xa "$listall"
+            	complete -c pkg -n "__fish_seen_subcommand_from rm" -xa "$listinstalled"
+          '';
+        };
       };
     };
 }
@@ -687,12 +700,20 @@ This shell is mostly around for eshell to get completions from, but it can be us
 *** bash
 It's mostly here for eshell to get completions from, but it's a usable shell
 #+begin_src nix-ts :tangle modules/shells/bash.nix
+{ inputs, ... }:
+
 {
-  flake.homeModules.shellConfig =
+  flake.homeModules.bash =
     { pkgs, lib, ... }:
     {
+      imports = [ inputs.self.homeModules.shellAliases ];
       programs = {
         direnv.enableBashIntegration = true;
+
+        starship = {
+          enable = true;
+          enableBashIntegration = true;
+        };
 
         bash = {
           initExtra = "${lib.getExe pkgs.pfetch}";
@@ -707,7 +728,7 @@ It's mostly here for eshell to get completions from, but it's a usable shell
 #+begin_src nix-ts :tangle modules/shells/eshell.nix :noweb yes
 { inputs, ... }:
 {
-  flake.homeModules.shellConfig =
+  flake.homeModules.eshell =
     {
       pkgs,
       lib,
@@ -718,6 +739,8 @@ It's mostly here for eshell to get completions from, but it's a usable shell
       imports = with inputs.self.homeModules; [
         popper
         corfu
+	bash
+	fish
       ];
       programs.emacs.init = {
         completions.tempel.templates.eshell-mode.gbc = ''"(get-buffer-create \"" q "\")"'';
@@ -857,8 +880,14 @@ It's mostly here for eshell to get completions from, but it's a usable shell
 #+begin_src nix-ts :tangle modules/shells/ghostel.nix
 { inputs, ... }:
 {
-  flake.homeModules.shellConfig = {
-    imports = [ inputs.self.homeModules.popper ];
+  flake.homeModules.ghostel = {
+    imports = with inputs.self.homeModules; [
+      {
+        key = "dash";
+        imports = [ dash ];
+      }
+      popper
+    ];
     programs.emacs.init.usePackage = {
       ghostel = {
         enable = true;
@@ -893,26 +922,28 @@ It's mostly here for eshell to get completions from, but it's a usable shell
 }
 #+end_src
 
-*** starship
-a prompt for bash & fish
-#+begin_src nix-ts :tangle modules/shells/starship.nix
-{
-  flake.homeModules.shellConfig.programs.starship = {
-    enable = true;
-    enableFishIntegration = true;
-    enableBashIntegration = true;
-  };
-}
-#+end_src
-
 *** dash
 Probably won't use this one much interactively, but it's my login shell, & my /bin/sh, so it may as well be nice
 #+begin_src nix-ts :tangle modules/shells/dash.nix :noweb yes
+{ inputs, ... }:
 {
-  flake.homeModules.shellConfig =
-    { pkgs, lib, ... }:
+  flake.homeModules.dash =
     {
-      programs.dash = {
+      config,
+      pkgs,
+      lib,
+      ...
+    }:
+    {
+      imports = [
+        inputs.self.homeModules.vertico
+        {
+          key = "stylix";
+          import = [ inputs.self.homeModules.stylix ];
+        }
+      ];
+      options.hosts.xorg.enabled = lib.mkEnableOption "Enables xorg";
+      config.programs.dash = {
         enable = true;
         initExtra = ''
           ${lib.getExe pkgs.pfetch}
@@ -920,7 +951,7 @@ Probably won't use this one much interactively, but it's my login shell, & my /b
         '';
         shellAliases.z = "cd ./$(ls -d */ .*/ | ${lib.getExe pkgs.ezf})";
         profileExtra = ''
-          	<<Dash Profile Extra>>
+          <<Dash Profile Extra>>
         '';
       };
     };
@@ -944,13 +975,13 @@ export HISTFILE="''${XDG_STATE_HOME}"/bash/history
 GRADLE_USER_HOME="$XDG_DATA_HOME"/gradle
 
 if ! pgrep -x -u "''${USER}" gpg-agent >/dev/null 2>&1; then
-  gpg-connect-agent /bye >/dev/null 2>&1
+    gpg-connect-agent /bye >/dev/null 2>&1
 fi
 
 # Set SSH to use gpg-agent
 unset SSH_AGENT_PID
 if [ "''${gnupg_SSH_AUTH_SOCK_by:-0}" -ne $$ ]; then
-  export SSH_AUTH_SOCK="/run/user/$UID/gnupg/S.gpg-agent.ssh"
+    export SSH_AUTH_SOCK="/run/user/$UID/gnupg/S.gpg-agent.ssh"
 fi
 
 # Set GPG TTY
@@ -959,7 +990,7 @@ export GPG_TTY=$(tty)
 # Refresh gpg-agent tty in case user switches into an X session
 gpg-connect-agent updatestartuptty /bye >/dev/null
 
-[ "$(tty)" = "/dev/tty1" ] && ! pidof -s Xorg >/dev/null 2>&1 && exec startx
+${if config.hosts.xorg.enabled then ''[ "$(tty)" = "/dev/tty1" ] && ! pidof -s Xorg >/dev/null 2>&1 && exec startx'' else ""}
 #+end_src
 
 **** Configuration template
@@ -2098,11 +2129,20 @@ I couldn't get olivetti to work.
 
 ** startx
 #+begin_src nix-ts :tangle modules/gui.nix :noweb yes
+{ inputs, ... }:
 {
   flake.homeModules.exwm =
     { config, pkgs, ... }:
 
     {
+      imports = [
+        {
+          key = "dash";
+          imports = [ inputs.self.homeModules.dash ];
+        }
+      ];
+
+      hosts.xorg.enabled = true;
       home.file.".config/X11/xinitrc".text = ''
         <<xinitrc-config>>
       '';
@@ -2181,7 +2221,10 @@ I think most of it was from the github page for lsp mode, but it's been a while,
   flake.homeModules.vc =
     { pkgs, lib, ... }:
     {
-      imports = [ inputs.self.homeModules.ediff ];
+      imports = with inputs.self.homeModules; [
+        ghostel
+        ediff
+      ];
       programs.emacs.init = {
         ide = {
           magit = {
@@ -2301,7 +2344,10 @@ I think most of it was from the github page for lsp mode, but it's been a while,
   flake.homeModules.projectManagement =
     { pkgs, lib, ... }:
     {
-      imports = [ inputs.self.homeModules.vertico ];
+      imports = with inputs.self.homeModules; [
+        ghostel
+        vertico
+      ];
       programs = {
         emacs.init = {
           ide.project = true;
@@ -7194,6 +7240,28 @@ context after cursor, followed by the context before cursor.
  :max_tokens 56)
 #+end_src
 
+*** Tabbymacs
+#+begin_src nix-ts :tangle modules/ai/tabby.nix
+{
+  flake.homeModules.tabby.programs.emacs.init.usePackage.tabbymacs = {
+    enable = true;
+    hook = [
+      {
+        names = [
+          "prog-mode"
+          "tab-mode"
+        ];
+        actions = [ "'tabbymacs-mode" ];
+      }
+    ];
+    setopt = {
+      tabbymacs-inline-completion-idle-time = 0.5;
+      tabbymacs-send-changles-idle-time = 0.25;
+    };
+  };
+}
+#+end_src
+
 *** Voice
 #+begin_src nix-ts :tangle modules/ai/whisper.nix :noweb yes
 { inputs, ... }:
@@ -8867,8 +8935,8 @@ https://redlib.northboot.xyz/r/qutebrowser/comments/eh10i7/config_share_qute_wit
             consult
             exwm
             password-store
-            dash
             evil
+	    dash
             password-store-otp
             doom-modeline
           ];

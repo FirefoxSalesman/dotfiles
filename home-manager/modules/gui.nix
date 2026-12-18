@@ -1,8 +1,17 @@
+{ inputs, ... }:
 {
   flake.homeModules.exwm =
     { config, pkgs, ... }:
 
     {
+      imports = [
+        {
+          key = "dash";
+          imports = [ inputs.self.homeModules.dash ];
+        }
+      ];
+
+      hosts.xorg.enabled = true;
       home.file.".config/X11/xinitrc".text = ''
         #!/usr/bin/sh
         ${config.hosts.xrandr-command}

@@ -30,7 +30,10 @@
   flake.homeModules.vc =
     { pkgs, lib, ... }:
     {
-      imports = [ inputs.self.homeModules.ediff ];
+      imports = with inputs.self.homeModules; [
+        ghostel
+        ediff
+      ];
       programs.emacs.init = {
         ide = {
           magit = {

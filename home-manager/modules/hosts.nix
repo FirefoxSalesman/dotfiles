@@ -70,7 +70,8 @@
       };
     };
     personalMachine.imports = with inputs.self.homeModules; [
-      copilot
+      # copilot
+      tabby
       gaming
       ledger
       webdev

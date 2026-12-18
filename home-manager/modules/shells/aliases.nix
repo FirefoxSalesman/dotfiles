@@ -1,5 +1,5 @@
 {
-  flake.homeModules.shellConfig =
+  flake.homeModules.shellAliases =
     { pkgs, lib, ... }:
     {
       home.shellAliases = {

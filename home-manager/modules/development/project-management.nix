@@ -3,7 +3,10 @@
   flake.homeModules.projectManagement =
     { pkgs, lib, ... }:
     {
-      imports = [ inputs.self.homeModules.vertico ];
+      imports = with inputs.self.homeModules; [
+        ghostel
+        vertico
+      ];
       programs = {
         emacs.init = {
           ide.project = true;

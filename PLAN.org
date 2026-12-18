@@ -113,11 +113,11 @@ Should resemble eat-eshell-mode
 :SOURCE_REPO_PATH: /home/holschcc/.config
 :ORIGINAL_SIZE: 0
 :END:
-
++ [X] dash only has the startx line if we use xorg (use an option)
 + [ ] ollama module (for agents. Make it start with startx.)
 + [ ] Hydras should be built by a function, then pulled into the framework.
-+ [ ] Shell aliases is a module.
-+ [ ] Bash and fish get modules. They're pulled in by Eshell and ghostel.
++ [X] Shell aliases is a module.
++ [X] Bash and fish get modules. They're pulled in by Eshell and ghostel.
 + [ ] Create options for Popper, Bufler, & EXWM.
 + [ ] Pull the remaining features out of the work module.
 

@@ -1,7 +1,13 @@
 { inputs, ... }:
 {
-  flake.homeModules.shellConfig = {
-    imports = [ inputs.self.homeModules.popper ];
+  flake.homeModules.ghostel = {
+    imports = with inputs.self.homeModules; [
+      {
+        key = "dash";
+        imports = [ dash ];
+      }
+      popper
+    ];
     programs.emacs.init.usePackage = {
       ghostel = {
         enable = true;

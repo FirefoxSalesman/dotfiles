@@ -59,6 +59,7 @@ in
       {
         imports = with inputs; [
           self.homeModules.reader
+          self.homeModules.eshell
           self.homeModules.bash
 	  self.homeModules.canary
           self.homeModules.chat

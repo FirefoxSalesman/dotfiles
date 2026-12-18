@@ -17,8 +17,8 @@
             consult
             exwm
             password-store
-            dash
             evil
+	    dash
             password-store-otp
             doom-modeline
           ];
