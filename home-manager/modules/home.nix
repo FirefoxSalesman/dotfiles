@@ -32,6 +32,13 @@ in
   ];
   systems = [ "x86_64-linux" ];
   flake = {
+    mkKeyedModules =
+      names:
+      lib.map (name: {
+        key = name;
+        imports = [ inputs.self.homeModules."${name}" ];
+      }) names;
+
     homeConfigurations."holschcc@emacs" = inputs.home-manager.lib.homeManagerConfiguration {
       inherit pkgs;
       modules = [
@@ -61,7 +68,7 @@ in
           self.homeModules.reader
           self.homeModules.eshell
           self.homeModules.bash
-	  self.homeModules.canary
+          self.homeModules.canary
           self.homeModules.chat
           self.homeModules.dashboard
           self.homeModules.dashTemplate

@@ -1,11 +1,11 @@
-{ inputs, ... }:
+{ self, ... }:
 {
   flake.homeModules.projectManagement =
     { pkgs, lib, ... }:
     {
-      imports = with inputs.self.homeModules; [
-        ghostel
-        vertico
+      imports = self.mkKeyedModules [
+        "ghostel"
+        "vertico"
       ];
       programs = {
         emacs.init = {

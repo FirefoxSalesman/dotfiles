@@ -1,10 +1,10 @@
-{ inputs, ... }:
+{ inputs, self, ... }:
 {
   flake.homeModules.posframes = {
-    imports = with inputs.self.homeModules; [
-      vertico
-      hydra
-      help
+    imports = self.mkKeyedModules [
+      "vertico"
+      "hydra"
+      "help"
     ];
     programs.emacs.init = {
       keybinds.whichKey.posframe = {

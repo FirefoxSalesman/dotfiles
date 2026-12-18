@@ -191,152 +191,152 @@
           (phony-define-open-rule target)
           
           (phony-defun target-region "region"
-            :contributes-to target
-            (when (region-active-p)
-              (cons (region-beginning) (region-end))))
+          	     :contributes-to target
+          	     (when (region-active-p)
+          	       (cons (region-beginning) (region-end))))
           
           (phony-defun target-sentence "sentence"
-            :contributes-to target
-            (bounds-of-thing-at-point 'sentence))
+          	     :contributes-to target
+          	     (bounds-of-thing-at-point 'sentence))
           
           (phony-defun target-buffer "buffer"
-            :contributes-to target
-            (bounds-of-thing-at-point 'buffer))
+          	     :contributes-to target
+          	     (bounds-of-thing-at-point 'buffer))
           
           (phony-defun target-line "line"
-            :contributes-to target
-            (bounds-of-thing-at-point 'line))
+          	     :contributes-to target
+          	     (bounds-of-thing-at-point 'line))
           
           ;; Buffer commands
           (phony-defun sacha-phony-save-buffer ("save buffer")
-            "Save current buffer."
-            (save-buffer))
+          	     "Save current buffer."
+          	     (save-buffer))
           
           (phony-defun sacha-phony-kill-buffer ("kill buffer")
-            "Close current buffer."
-            (kill-current-buffer))
+          	     "Close current buffer."
+          	     (kill-current-buffer))
           
           (phony-defun sacha-phony-switch-buffer ("switch buffer")
-            "Switch active buffer."
-            (consult-buffer))
+          	     "Switch active buffer."
+          	     (consult-buffer))
           
           ;; Window commands
           (phony-defun efs-phony-down-window ("window down")
-            "Move down one window."
-            (pertab-focus-down))
+          	     "Move down one window."
+          	     (pertab-focus-down))
           
           (phony-defun efs-phony-up-window ("window up")
-            "Move up one window."
-            (pertab-focus-up))
+          	     "Move up one window."
+          	     (pertab-focus-up))
           
           (phony-defun efs-phony-down-window ("window left")
-            "Move left one window."
-            (pertab-focus-left))
+          	     "Move left one window."
+          	     (pertab-focus-left))
           
           (phony-defun efs-phony-right-window ("window right")
-            "Move right one window."
-            (pertab-focus-right))
+          	     "Move right one window."
+          	     (pertab-focus-right))
           
           (phony-defun efs-phony-delete-window ("delete window")
-            "Close the current window."
-            (pertab-close-window))
+          	     "Close the current window."
+          	     (pertab-close-window))
           
           (phony-defun efs-phony-delete-window-and-buffer ("delete window and buffer")
-            "Close the current window and buffer."
-            (pertab-kill-buffer-close-window))
+          	     "Close the current window and buffer."
+          	     (pertab-kill-buffer-close-window))
           
           (phony-defun efs-phony-window-layout ("window layout")
-            "Bring up the window layout menu."
-            (pertab-layout-menu))
+          	     "Bring up the window layout menu."
+          	     (pertab-layout-menu))
           
           (phony-defun efs/phony-tab-new ("tab new")
-            "Create a new tab."
-            (tab-new))
+          	     "Create a new tab."
+          	     (tab-new))
           
           (phony-defun efs/phony-tab-next ("tab next")
-            "Go to next tab."
-            (tab-next))
+          	     "Go to next tab."
+          	     (tab-next))
           
           (phony-defun efs/phony-tab-previous ("tab previous")
-            "Go to previous tab."
-            (tab-previous))
+          	     "Go to previous tab."
+          	     (tab-previous))
           
           ;; Editing commands
           (phony-defun sacha-phony-undo ("undo")
-            "Undo the last change."
-            (undo))
+          	     "Undo the last change."
+          	     (undo))
           
           (phony-defun sacha-phony-redo ("redo")
-            "Redo the last undone change."
-            (undo-redo))
+          	     "Redo the last undone change."
+          	     (undo-redo))
           
           (phony-defun sacha-phony-yank ("yank")
-            "Copy the region or current line."
-            (if (region-active-p)
-                (kill-ring-save (region-beginning) (region-end))
-              (kill-ring-save (line-beginning-position) (line-end-position))))
+          	     "Copy the region or current line."
+          	     (if (region-active-p)
+          		 (kill-ring-save (region-beginning) (region-end))
+          	       (kill-ring-save (line-beginning-position) (line-end-position))))
           
           (phony-defun sacha-phony-paste ("paste")
-            "Paste from the kill ring."
-            (yank))
+          	     "Paste from the kill ring."
+          	     (yank))
           
           (phony-defun sacha-phony-select-target ("select" (bounds target))
-            "Select the target."
-            (when bounds
-              (goto-char (car bounds))
-              (set-mark (cdr bounds))
-              (activate-mark)))
+          	     "Select the target."
+          	     (when bounds
+          	       (goto-char (car bounds))
+          	       (set-mark (cdr bounds))
+          	       (activate-mark)))
           
           (phony-defun sacha-phony-delete-target ("delete" (bounds target))
-            "Delete the target."
-            (when bounds
-              (delete-region (car bounds) (cdr bounds))))
+          	     "Delete the target."
+          	     (when bounds
+          	       (delete-region (car bounds) (cdr bounds))))
           
           ;; Scrolling commands
           (phony-defun sacha-phony-scroll-up ("scroll up")
-            "Scroll the page up."
-            (scroll-up-command))
+          	     "Scroll the page up."
+          	     (scroll-up-command))
           
           (phony-defun sacha-phony-scroll-down ("scroll down")
-            "Scroll the page down."
-            (scroll-down-command))
+          	     "Scroll the page down."
+          	     (scroll-down-command))
           
           (phony-defun sacha-phony-scroll-top ("top")
-            "Go to the beginning of the buffer."
-            (beginning-of-buffer))
+          	     "Go to the beginning of the buffer."
+          	     (beginning-of-buffer))
           
           (phony-defun sacha-phony-scroll-bottom ("bottom")
-            "Go to the end of the buffer."
-            (end-of-buffer))
+          	     "Go to the end of the buffer."
+          	     (end-of-buffer))
           
           ;; Navigation commands
           (phony-defun sacha-phony-next-heading ("next heading")
-            "Jump to the next visible heading."
-            (org-next-visible-heading 1))
+          	     "Jump to the next visible heading."
+          	     (org-next-visible-heading 1))
           
           (phony-defun sacha-phony-previous-heading ("previous heading")
-            "Jump to the previous visible heading."
-            (org-previous-visible-heading 1))
+          	     "Jump to the previous visible heading."
+          	     (org-previous-visible-heading 1))
           
           (phony-defun sacha-phony-goto-line ("go to line" (n number))
-            "Go to line N."
-            (goto-line n))
+          	     "Go to line N."
+          	     (goto-line n))
           
           ;; Org commands
           (phony-defun sacha-phony-insert-heading ("insert heading")
-            "Insert a new heading."
-            (org-insert-heading))
+          	     "Insert a new heading."
+          	     (org-insert-heading))
           
           (phony-defun sacha-phony-tangle-file ("tangle file")
-            "Tangle the current Org file."
-            (when buffer-file-name
-              (org-babel-tangle-file buffer-file-name)))
+          	     "Tangle the current Org file."
+          	     (when buffer-file-name
+          	       (org-babel-tangle-file buffer-file-name)))
           
           (phony-defun efs/phony-off-the-grid ("jarvis play off the grid")
-            "Play the song 'Off the Grid' by Kanye West."
-            (mpc-clear)
-            (mpc-add "off-the-grid.flac")
-            (mpc-play))
+          	     "Play the song 'Off the Grid' by Kanye West."
+          	     (mpc-clear)
+          	     (mpc-add "off-the-grid.flac")
+          	     (mpc-play))
           
           ;; Export synchronously and skip the daemon prompt; the server
           ;; package starts the daemon later in the config.

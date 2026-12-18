@@ -2,7 +2,11 @@
   flake.homeModules.minuet.programs.emacs.init = {
     ai.minuet.enable = true;
     usePackage.minuet = {
-      setopt.minuet-provider = "'openai-fim-compatible";
+      setopt = {
+        minuet-provider = "'openai-fim-compatible";
+        minuet-auto-suggestion-throttle-delay = 0.1;
+        minuet-auto-suggestion-debounce-delay = 0.1;
+      };
       hook =
         let
           mkModePrompt = mode: engineKind: responseKind: {
@@ -26,6 +30,9 @@
           }
           (mkModePrompt "eshell-mode" "command line"
             "Provide contextually appropriate completions: shell commands when the user is writing shell commands & emacs lisp when the user is writing emacs lisp."
+          )
+	  (mkModePrompt "agent-shell-mode" "ai agent"
+            "Provide contextually appropriate completions to the user's prompt."
           )
           (mkModePrompt "text-mode" "document" "Provide completions for the user's prose.")
         ];

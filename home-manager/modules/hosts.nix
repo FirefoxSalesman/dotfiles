@@ -71,7 +71,7 @@
     };
     personalMachine.imports = with inputs.self.homeModules; [
       # copilot
-      tabby
+      minuet
       gaming
       ledger
       webdev

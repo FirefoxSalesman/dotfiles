@@ -1,4 +1,4 @@
-{ inputs, ... }:
+{ self, ... }:
 
 {
   flake.homeModules.lsp =
@@ -8,9 +8,9 @@
       ...
     }:
     {
-      imports = with inputs.self.homeModules; [
-        vertico
-        corfu
+      imports = self.mkKeyedModules [
+        "vertico"
+        "corfu"
       ];
       programs.emacs.init = {
         ide = {

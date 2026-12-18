@@ -24,6 +24,7 @@ in
       {
         emacsPackagesFor =
           emacs:
+
           ((prev.emacsPackagesFor emacs).overrideScope (
             nfinal: nprev: {
               qutebrowser = packages.qutebrowser-emacs;
