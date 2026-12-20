@@ -1,7 +1,7 @@
-{ inputs, ... }:
+{ self, ... }:
 {
   flake.homeModules.markdown = {
-    imports = [ inputs.self.homeModules.lsp ];
+    imports = self.mkKeyedModules [ "lsp" ];
     programs.emacs.init = {
       ide.languages.markdown.enable = true;
       # Yoinked from heks-emacs

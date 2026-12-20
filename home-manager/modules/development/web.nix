@@ -1,11 +1,11 @@
-{ inputs, ... }:
+{ self, ... }:
 
 {
   flake.homeModules = {
     javascript = {
-      imports = with inputs.self.homeModules; [
-        lsp
-        editorTools
+      imports = self.mkKeyedModules [
+        "lsp"
+        "editorTools"
       ];
       programs.emacs.init.ide.languages.javascript = {
         enable = true;
@@ -14,7 +14,7 @@
       };
     };
     webdev = {
-      imports = [ inputs.self.homeModules.javascript ];
+      imports = self.mkKeyedModules [ "javascript" ];
       programs.emacs.init = {
         ide.languages = {
           html = {

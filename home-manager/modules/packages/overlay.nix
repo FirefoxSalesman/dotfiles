@@ -36,6 +36,7 @@ in
               roll = packages.roll;
               pertab = packages.pertab;
               agent-shell-sidebar = packages.agent-shell-sidebar;
+              agent-shell-workspace = packages.agent-shell-workspace;
               mcp-server = packages.emacs-mcp-server;
               embark = packages.embark;
               code-review = packages.code-review;

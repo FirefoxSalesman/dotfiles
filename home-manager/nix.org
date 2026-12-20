@@ -126,6 +126,11 @@
       flake = false;
     };
 
+    agent-shell-workspace = {
+      url = "github:dscrawford/agent-shell-workspace";
+      flake = false;
+    };
+
     # jj with git.ignore-filters (LFS) from https://github.com/jj-vcs/jj/pull/9635
     jujutsu-lfs.url = "github:jj-vcs/jj/d89dd9c4ddcc1452e8683301a8f5301697e8cf7c";
   };
@@ -175,6 +180,7 @@ in
               roll = packages.roll;
               pertab = packages.pertab;
               agent-shell-sidebar = packages.agent-shell-sidebar;
+              agent-shell-workspace = packages.agent-shell-workspace;
               mcp-server = packages.emacs-mcp-server;
               embark = packages.embark;
               code-review = packages.code-review;
@@ -1823,7 +1829,10 @@ A great deal was borrowed from:
 
         shrface = {
           enable = true;
-          setopt.shrface-header-line-max-level = 0;
+          setopt = {
+            shrface-header-line-max-level = 0;
+            shrface-href-versatile = true;
+          };
           config = ''
             <<Emacs Ricing Shrface Config>>
           '';
@@ -2422,6 +2431,7 @@ https://gist.github.com/rosholger/e519c04243ae7ccb5bbf7ebef3f1cec2
 {
   flake.homeModules.lsp =
     {
+      config,
       pkgs,
       lib,
       ...
@@ -2431,7 +2441,14 @@ https://gist.github.com/rosholger/e519c04243ae7ccb5bbf7ebef3f1cec2
         "vertico"
         "corfu"
       ];
-      programs.emacs.init = {
+
+      options.hosts.eglot-capfs = lib.mkOption {
+        type = lib.types.listOf lib.types.str;
+        default = [ ];
+        description = "Completion at point functions for eglot.";
+      };
+
+      config.programs.emacs.init = {
         ide = {
           hoverDoc = true;
           eglot = {
@@ -2453,7 +2470,7 @@ https://gist.github.com/rosholger/e519c04243ae7ccb5bbf7ebef3f1cec2
                   ''
                     (local! completion-at-point-functions
                             (list (cape-capf-choose
-                                   #'efs/mixin-completion-at-point
+                                   ${lib.concatMapStrings (x: "${x} ") config.hosts.eglot-capfs}
                     		   (cape-capf-super
                                     #'tempel-complete
                                     (cape-capf-buster #'eglot-completion-at-point)
@@ -2571,13 +2588,13 @@ https://gist.github.com/rosholger/e519c04243ae7ccb5bbf7ebef3f1cec2
 
 *** Bash
 #+begin_src nix-ts :tangle modules/development/bash.nix
-{ inputs, ... }:
+{ self, ... }:
 
 {
   flake.homeModules.bash = {
-    imports = with inputs.self.homeModules; [
-      lsp
-      editorTools
+    imports = self.mkKeyedModules [
+      "lsp"
+      "editorTools"
     ];
     programs.emacs.init.ide.languages.bash.enable = true;
   };
@@ -2586,16 +2603,16 @@ https://gist.github.com/rosholger/e519c04243ae7ccb5bbf7ebef3f1cec2
 
 *** Data Langs
 #+begin_src nix-ts :tangle modules/development/data.nix
-{ inputs, ... }:
+{ self, ... }:
 
 {
   flake.homeModules.dataLangs =
     { pkgs, ... }:
 
     {
-      imports = with inputs.self.homeModules; [
-        lsp
-        editorTools
+      imports = self.mkKeyedModules [
+        "lsp"
+        "editorTools"
       ];
       programs.emacs.init = {
         ide.languages = {
@@ -2616,14 +2633,14 @@ https://gist.github.com/rosholger/e519c04243ae7ccb5bbf7ebef3f1cec2
 
 *** Jinja
 #+begin_src nix-ts :tangle modules/development/jinja.nix
-{ inputs, ... }:
+{ self, ... }:
 
 {
   flake.homeModules.jinja =
     { lib, pkgs, ... }:
 
     {
-      imports = with inputs.self.homeModules; [ lsp ];
+      imports = self.mkKeyedModules [ "lsp" ];
       programs.emacs.init.usePackage.jinja2-mode = {
         enable = true;
         mode = [ ''"\\.j2\\'"'' ];
@@ -2635,14 +2652,14 @@ https://gist.github.com/rosholger/e519c04243ae7ccb5bbf7ebef3f1cec2
 
 *** Web
 #+begin_src nix-ts :tangle modules/development/web.nix :noweb yes
-{ inputs, ... }:
+{ self, ... }:
 
 {
   flake.homeModules = {
     javascript = {
-      imports = with inputs.self.homeModules; [
-        lsp
-        editorTools
+      imports = self.mkKeyedModules [
+        "lsp"
+        "editorTools"
       ];
       programs.emacs.init.ide.languages.javascript = {
         enable = true;
@@ -2651,7 +2668,7 @@ https://gist.github.com/rosholger/e519c04243ae7ccb5bbf7ebef3f1cec2
       };
     };
     webdev = {
-      imports = [ inputs.self.homeModules.javascript ];
+      imports = self.mkKeyedModules [ "javascript" ];
       programs.emacs.init = {
         ide.languages = {
           html = {
@@ -2736,13 +2753,13 @@ https://gist.github.com/rosholger/e519c04243ae7ccb5bbf7ebef3f1cec2
 
 *** Nix
 #+begin_src nix-ts :tangle modules/development/nix.nix
-{ inputs, ... }:
+{ self, ... }:
 
 {
   flake.homeModules.nix = {
-    imports = with inputs.self.homeModules; [
-      lsp
-      editorTools
+    imports = self.mkKeyedModules [
+      "lsp"
+      "editorTools"
     ];
     programs.emacs.init = {
       ide.languages.nix.enable = true;
@@ -2816,14 +2833,14 @@ https://gist.github.com/rosholger/e519c04243ae7ccb5bbf7ebef3f1cec2
 *** Java
 You'll need to install the kotlin lsp yourself.
 #+begin_src nix-ts :tangle modules/development/java.nix :noweb yes
-{ inputs, ... }:
+{ self, ... }:
 
 {
   flake.homeModules.java = { lib, ... }: {
-    imports = with inputs.self.homeModules; [
-      editorTools
-      lsp
-      debug
+    imports = self.mkKeyedModules [
+      "editorTools"
+      "lsp"
+      "debug"
     ];
     programs.emacs.init = {
       ide.languages = {
@@ -2988,13 +3005,13 @@ https://jointhefreeworld.org/blog/articles/emacs/emacs-eglot-scala-kotlin/index.
 
 *** C
 #+begin_src nix-ts :tangle modules/development/c.nix
-{ inputs, ... }:
+{ self, ... }:
 
 {
   flake.homeModules.c = {
-    imports = with inputs.self.homeModules; [
-      lsp
-      editorTools
+    imports = self.mkKeyedModules [
+      "lsp"
+      "editorTools"
     ];
     programs.emacs.init = {
       ide.languages.c = {
@@ -3029,14 +3046,14 @@ https://jointhefreeworld.org/blog/articles/emacs/emacs-eglot-scala-kotlin/index.
 
 *** Python
 #+begin_src nix-ts :tangle modules/development/python.nix
-{ inputs, ... }:
+{ self, ... }:
 
 {
   flake.homeModules.python = {
-    imports = with inputs.self.homeModules; [
-      editorTools
-      lsp
-      debug
+    imports = self.mkKeyedModules [
+      "editorTools"
+      "lsp"
+      "debug"
     ];
     programs.emacs.init = {
       ide.languages.python = {
@@ -3054,13 +3071,13 @@ https://jointhefreeworld.org/blog/articles/emacs/emacs-eglot-scala-kotlin/index.
 
 *** Racket
 #+begin_src nix-ts :tangle modules/development/racket.nix
-{ inputs, ... }:
+{ self, ... }:
 
 {
   flake.homeModules.racket = {
-    imports = with inputs.self.homeModules; [
-      editorTools
-      lsp
+    imports = self.mkKeyedModules [
+      "editorTools"
+      "lsp"
     ];
     programs.emacs.init = {
       ide.languages.racket.enable = true;
@@ -3079,13 +3096,13 @@ https://jointhefreeworld.org/blog/articles/emacs/emacs-eglot-scala-kotlin/index.
 
 *** Docker
 #+begin_src nix-ts :tangle modules/development/docker.nix
-{ inputs, ... }:
+{ self, ... }:
 
 {
   flake.homeModules.docker = { pkgs, ... }: {
-    imports = with inputs.self.homeModules; [
-      editorTools
-      lsp
+    imports = self.mkKeyedModules [
+      "editorTools"
+      "lsp"
     ];
     programs.emacs.init.usePackage = {
       dockerfile-mode = {
@@ -5226,14 +5243,14 @@ No idea what the rest of this is for.
 | beg | becomes an environment after tab  |
 
 #+begin_src nix-ts :tangle modules/writing/latex.nix
-{ inputs, ... }:
+{ self, ... }:
 {
   flake.homeModules.latex =
     { pkgs, ... }:
     {
-      imports = with inputs.self.homeModules; [
-        pdf
-        lsp
+      imports = self.mkKeyedModules [
+        "pdf"
+        "lsp"
       ];
       home.packages = [ pkgs.texlive.combined.scheme-full ];
       programs.emacs.init = {
@@ -5262,10 +5279,10 @@ No idea what the rest of this is for.
 
 *** Markdown
 #+begin_src nix-ts :tangle modules/writing/markdown.nix :noweb yes
-{ inputs, ... }:
+{ self, ... }:
 {
   flake.homeModules.markdown = {
-    imports = [ inputs.self.homeModules.lsp ];
+    imports = self.mkKeyedModules [ "lsp" ];
     programs.emacs.init = {
       ide.languages.markdown.enable = true;
       # Yoinked from heks-emacs
@@ -6750,9 +6767,9 @@ https://sukany.cz/blog/2026-03-23-emacs-gptel-setup/
  nil)
 
 (gptel-make-preset
-    'translate
-  :system "Translate to english."
-  :model 'llama3.2:3b)
+ 'translate
+ :system "Translate to english."
+ :model 'llama3.2:3b)
 
 (defun efs/translate (foreign-text)
   "Translates FOREIGN-TEXT to English & outputs it in an org buffer called Translation."
@@ -6761,8 +6778,8 @@ https://sukany.cz/blog/2026-03-23-emacs-gptel-setup/
     (org-mode)
     (let ((gptel-model 'llama3.2:3b))
       (gptel-request
-	  (concat
-           foreign-text " Translate the following text to English.")))))
+       (concat
+        foreign-text " Translate the following text to English.")))))
 
 (with-eval-after-load 'evil
   (evil-ex-define-cmd
@@ -6785,7 +6802,11 @@ https://sukany.cz/blog/2026-03-23-emacs-gptel-setup/
  :name "Denote"
  :function 'efs/semantic-search
  :description "Search the user's notes for a word or phrase. This tool will return parts of the notes that are a close match."
- :args '((:name "term" :type "string" :description "The word or phrase to search for.")))
+ :args
+ '((:name
+    "term"
+    :type "string"
+    :description "The word or phrase to search for.")))
 
 
 (gptel-make-preset
@@ -6794,6 +6815,28 @@ https://sukany.cz/blog/2026-03-23-emacs-gptel-setup/
  '(:append
    "Search the user's notes to learn about the relevant topic, then respond.")
  :tools '(:append ("Denote")))
+
+(gptel-make-tool
+ :name "List Keywords"
+ :description "List all keywords for the user's notes"
+ :function (lambda () denote-known-keywords))
+
+(gptel-make-tool
+ :name "Create Note"
+ :description "Create a new note in the user's note directory."
+ :function
+ (lambda (name keyword body)
+   (let ((filename (denote name (list keyword))))
+     (with-current-buffer (get-file-buffer filename)
+       (insert body))
+     (concat "Created new note in" filename)))
+ :args
+ '((:name "name" :type "string" :description "The name of the note")
+   (:name
+    "keyword"
+    :type "string"
+    :description "The keyword to assign to the note")
+   (:name "body" :type "string" :description "The body of the note")))
 #+end_src
 
 #+NAME: Emacs Gptel Agent Config
@@ -7700,19 +7743,34 @@ Return the original TEXT if no command matched."
       epkgs = pkgs.emacs.pkgs;
     in
     {
-      packages.agent-shell-sidebar = (
-        epkgs.callPackage epkgs.trivialBuild rec {
-          pname = "agent-shell-sidebar";
-          version = "current";
-          src = inputs.agent-shell-sidebar;
+      packages = {
+        agent-shell-sidebar = (
+          epkgs.callPackage epkgs.trivialBuild rec {
+            pname = "agent-shell-sidebar";
+            version = "current";
+            src = inputs.agent-shell-sidebar;
 
-          propagatedUserEnvPkgs = with epkgs; [
-            agent-shell
-          ];
+            propagatedUserEnvPkgs = with epkgs; [
+              agent-shell
+            ];
 
-          buildInputs = propagatedUserEnvPkgs;
-        }
-      );
+            buildInputs = propagatedUserEnvPkgs;
+          }
+        );
+        agent-shell-workspace = (
+          epkgs.callPackage epkgs.trivialBuild rec {
+            pname = "agent-shell-workspace";
+            version = "current";
+            src = inputs.agent-shell-workspace;
+
+            propagatedUserEnvPkgs = with epkgs; [
+              agent-shell
+            ];
+
+            buildInputs = propagatedUserEnvPkgs;
+          }
+        );
+      };
     };
 
   flake.homeModules = {
@@ -7746,7 +7804,6 @@ Return the original TEXT if no command matched."
             "select"
             "highlight"
             "describe"
-            "github-activity"
             "emacsclient"
             "file-links"
           ];
@@ -7815,6 +7872,12 @@ Return the original TEXT if no command matched."
               "org"
             ];
             babel = "agent-shell";
+          };
+
+	  agent-shell-workspace = {
+            enable = true;
+            generalOne.project-prefix-map.A = "'agent-shell-workspace-toggle";
+            setopt.agent-shell-sidebar-minimum-width = ''"25%"'';
           };
 
           agent-shell-sidebar = {
@@ -9294,6 +9357,7 @@ You MUST run qutebrowser-close-tab on the most likely tab you find
         drivers=pulse
         hrtf=true
       '';
+      hosts.eglot-capfs = [ "#'efs/mixin-completion-at-point" ];
       programs = {
         emacs.init = {
           completions.tempel.templates.java-ts-mode = {

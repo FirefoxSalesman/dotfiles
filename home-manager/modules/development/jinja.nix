@@ -1,11 +1,11 @@
-{ inputs, ... }:
+{ self, ... }:
 
 {
   flake.homeModules.jinja =
     { lib, pkgs, ... }:
 
     {
-      imports = with inputs.self.homeModules; [ lsp ];
+      imports = self.mkKeyedModules [ "lsp" ];
       programs.emacs.init.usePackage.jinja2-mode = {
         enable = true;
         mode = [ ''"\\.j2\\'"'' ];

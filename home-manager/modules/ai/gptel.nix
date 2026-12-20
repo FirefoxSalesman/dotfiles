@@ -127,9 +127,9 @@
                  nil)
                 
                 (gptel-make-preset
-                    'translate
-                  :system "Translate to english."
-                  :model 'llama3.2:3b)
+                 'translate
+                 :system "Translate to english."
+                 :model 'llama3.2:3b)
                 
                 (defun efs/translate (foreign-text)
                   "Translates FOREIGN-TEXT to English & outputs it in an org buffer called Translation."
@@ -138,8 +138,8 @@
                     (org-mode)
                     (let ((gptel-model 'llama3.2:3b))
                       (gptel-request
-                	  (concat
-                           foreign-text " Translate the following text to English.")))))
+                       (concat
+                        foreign-text " Translate the following text to English.")))))
                 
                 (with-eval-after-load 'evil
                   (evil-ex-define-cmd
@@ -162,7 +162,11 @@
                  :name "Denote"
                  :function 'efs/semantic-search
                  :description "Search the user's notes for a word or phrase. This tool will return parts of the notes that are a close match."
-                 :args '((:name "term" :type "string" :description "The word or phrase to search for.")))
+                 :args
+                 '((:name
+                    "term"
+                    :type "string"
+                    :description "The word or phrase to search for.")))
                 
                 
                 (gptel-make-preset
@@ -171,6 +175,28 @@
                  '(:append
                    "Search the user's notes to learn about the relevant topic, then respond.")
                  :tools '(:append ("Denote")))
+                
+                (gptel-make-tool
+                 :name "List Keywords"
+                 :description "List all keywords for the user's notes"
+                 :function (lambda () denote-known-keywords))
+                
+                (gptel-make-tool
+                 :name "Create Note"
+                 :description "Create a new note in the user's note directory."
+                 :function
+                 (lambda (name keyword body)
+                   (let ((filename (denote name (list keyword))))
+                     (with-current-buffer (get-file-buffer filename)
+                       (insert body))
+                     (concat "Created new note in" filename)))
+                 :args
+                 '((:name "name" :type "string" :description "The name of the note")
+                   (:name
+                    "keyword"
+                    :type "string"
+                    :description "The keyword to assign to the note")
+                   (:name "body" :type "string" :description "The body of the note")))
               '';
             };
 

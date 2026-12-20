@@ -3,6 +3,7 @@
 {
   flake.homeModules.lsp =
     {
+      config,
       pkgs,
       lib,
       ...
@@ -12,7 +13,14 @@
         "vertico"
         "corfu"
       ];
-      programs.emacs.init = {
+
+      options.hosts.eglot-capfs = lib.mkOption {
+        type = lib.types.listOf lib.types.str;
+        default = [ ];
+        description = "Completion at point functions for eglot.";
+      };
+
+      config.programs.emacs.init = {
         ide = {
           hoverDoc = true;
           eglot = {
@@ -34,7 +42,7 @@
                   ''
                     (local! completion-at-point-functions
                             (list (cape-capf-choose
-                                   #'efs/mixin-completion-at-point
+                                   ${lib.concatMapStrings (x: "${x} ") config.hosts.eglot-capfs}
                     		   (cape-capf-super
                                     #'tempel-complete
                                     (cape-capf-buster #'eglot-completion-at-point)

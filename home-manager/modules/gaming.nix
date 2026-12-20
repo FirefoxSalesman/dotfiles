@@ -27,6 +27,7 @@
         drivers=pulse
         hrtf=true
       '';
+      hosts.eglot-capfs = [ "#'efs/mixin-completion-at-point" ];
       programs = {
         emacs.init = {
           completions.tempel.templates.java-ts-mode = {

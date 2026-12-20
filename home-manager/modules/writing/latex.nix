@@ -1,11 +1,11 @@
-{ inputs, ... }:
+{ self, ... }:
 {
   flake.homeModules.latex =
     { pkgs, ... }:
     {
-      imports = with inputs.self.homeModules; [
-        pdf
-        lsp
+      imports = self.mkKeyedModules [
+        "pdf"
+        "lsp"
       ];
       home.packages = [ pkgs.texlive.combined.scheme-full ];
       programs.emacs.init = {

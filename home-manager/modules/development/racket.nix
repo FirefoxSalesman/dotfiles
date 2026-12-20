@@ -1,10 +1,10 @@
-{ inputs, ... }:
+{ self, ... }:
 
 {
   flake.homeModules.racket = {
-    imports = with inputs.self.homeModules; [
-      editorTools
-      lsp
+    imports = self.mkKeyedModules [
+      "editorTools"
+      "lsp"
     ];
     programs.emacs.init = {
       ide.languages.racket.enable = true;

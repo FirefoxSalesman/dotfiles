@@ -1,10 +1,10 @@
-{ inputs, ... }:
+{ self, ... }:
 
 {
   flake.homeModules.bash = {
-    imports = with inputs.self.homeModules; [
-      lsp
-      editorTools
+    imports = self.mkKeyedModules [
+      "lsp"
+      "editorTools"
     ];
     programs.emacs.init.ide.languages.bash.enable = true;
   };

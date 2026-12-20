@@ -1,10 +1,10 @@
-{ inputs, ... }:
+{ self, ... }:
 
 {
   flake.homeModules.docker = { pkgs, ... }: {
-    imports = with inputs.self.homeModules; [
-      editorTools
-      lsp
+    imports = self.mkKeyedModules [
+      "editorTools"
+      "lsp"
     ];
     programs.emacs.init.usePackage = {
       dockerfile-mode = {

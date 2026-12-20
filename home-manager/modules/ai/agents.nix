@@ -11,19 +11,34 @@
       epkgs = pkgs.emacs.pkgs;
     in
     {
-      packages.agent-shell-sidebar = (
-        epkgs.callPackage epkgs.trivialBuild rec {
-          pname = "agent-shell-sidebar";
-          version = "current";
-          src = inputs.agent-shell-sidebar;
+      packages = {
+        agent-shell-sidebar = (
+          epkgs.callPackage epkgs.trivialBuild rec {
+            pname = "agent-shell-sidebar";
+            version = "current";
+            src = inputs.agent-shell-sidebar;
 
-          propagatedUserEnvPkgs = with epkgs; [
-            agent-shell
-          ];
+            propagatedUserEnvPkgs = with epkgs; [
+              agent-shell
+            ];
 
-          buildInputs = propagatedUserEnvPkgs;
-        }
-      );
+            buildInputs = propagatedUserEnvPkgs;
+          }
+        );
+        agent-shell-workspace = (
+          epkgs.callPackage epkgs.trivialBuild rec {
+            pname = "agent-shell-workspace";
+            version = "current";
+            src = inputs.agent-shell-workspace;
+
+            propagatedUserEnvPkgs = with epkgs; [
+              agent-shell
+            ];
+
+            buildInputs = propagatedUserEnvPkgs;
+          }
+        );
+      };
     };
 
   flake.homeModules = {
@@ -57,7 +72,6 @@
             "select"
             "highlight"
             "describe"
-            "github-activity"
             "emacsclient"
             "file-links"
           ];
@@ -126,6 +140,12 @@
               "org"
             ];
             babel = "agent-shell";
+          };
+
+	  agent-shell-workspace = {
+            enable = true;
+            generalOne.project-prefix-map.A = "'agent-shell-workspace-toggle";
+            setopt.agent-shell-sidebar-minimum-width = ''"25%"'';
           };
 
           agent-shell-sidebar = {

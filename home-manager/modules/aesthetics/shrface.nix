@@ -55,7 +55,10 @@
 
         shrface = {
           enable = true;
-          setopt.shrface-header-line-max-level = 0;
+          setopt = {
+            shrface-header-line-max-level = 0;
+            shrface-href-versatile = true;
+          };
           config = ''
             (defvar shrface-general-rendering-functions
               (append

@@ -1,11 +1,11 @@
-{ inputs, ... }:
+{ self, ... }:
 
 {
   flake.homeModules.python = {
-    imports = with inputs.self.homeModules; [
-      editorTools
-      lsp
-      debug
+    imports = self.mkKeyedModules [
+      "editorTools"
+      "lsp"
+      "debug"
     ];
     programs.emacs.init = {
       ide.languages.python = {

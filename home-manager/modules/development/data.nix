@@ -1,13 +1,13 @@
-{ inputs, ... }:
+{ self, ... }:
 
 {
   flake.homeModules.dataLangs =
     { pkgs, ... }:
 
     {
-      imports = with inputs.self.homeModules; [
-        lsp
-        editorTools
+      imports = self.mkKeyedModules [
+        "lsp"
+        "editorTools"
       ];
       programs.emacs.init = {
         ide.languages = {

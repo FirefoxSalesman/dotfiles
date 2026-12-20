@@ -16,6 +16,22 @@
         "type": "github"
       }
     },
+    "agent-shell-workspace": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1789925490,
+        "narHash": "sha256-DNLm2xXTVRkR6YRY1tAF4uTN5Mwg9KGK6vY00lkjO0I=",
+        "owner": "dscrawford",
+        "repo": "agent-shell-workspace",
+        "rev": "2e355fa4244120736463bf1b69f42db4181706ec",
+        "type": "github"
+      },
+      "original": {
+        "owner": "dscrawford",
+        "repo": "agent-shell-workspace",
+        "type": "github"
+      }
+    },
     "agent-skills": {
       "inputs": {
         "nixpkgs": "nixpkgs"
@@ -1184,6 +1200,7 @@
     "root": {
       "inputs": {
         "agent-shell-sidebar": "agent-shell-sidebar",
+        "agent-shell-workspace": "agent-shell-workspace",
         "agent-skills": "agent-skills",
         "app-launcher": "app-launcher",
         "apple-fonts": "apple-fonts",

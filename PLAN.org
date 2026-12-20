@@ -1,6 +1,34 @@
 #+TITLE: Obr Issues
 #+SEQ_TODO: TODO DOING DRAFT WAIT DEFER NOTE | DONE CANCELED
-#+ISSUE_PREFIX: config-agents
+#+ISSUE_PREFIX: config
+
+* TODO [#C] obr skill
+:PROPERTIES:
+:OBR_SCHEMA_VERSION: 17
+:ID:       config-5xx
+:LABELS:   []
+:ISSUE_TYPE: task
+:CREATED:  [2026-12-20 Sun 10:24]
+:MODIFIED: [2026-12-20 Sun 10:24]
+:CREATED_BY: holschcc
+:SOURCE_REPO: .config
+:SOURCE_REPO_PATH: /home/holschcc/.config
+:ORIGINAL_SIZE: 0
+:END:
+
+* TODO [#C] minecraft modding skill
+:PROPERTIES:
+:OBR_SCHEMA_VERSION: 17
+:ID:       config-6dp
+:LABELS:   []
+:ISSUE_TYPE: task
+:CREATED:  [2026-12-20 Sun 10:30]
+:MODIFIED: [2026-12-20 Sun 10:30]
+:CREATED_BY: holschcc
+:SOURCE_REPO: .config
+:SOURCE_REPO_PATH: /home/holschcc/.config
+:ORIGINAL_SIZE: 0
+:END:
 
 * DONE [#C] Agents
 :PROPERTIES:
@@ -24,6 +52,20 @@ From README Future Improvements:
   - [X] +Try+ get a layman's understanding of cline
     - Here's what seems to make cline special: The ability to automatically create a per-project memory bank (basically, it indexes the project)
 
+* TODO [#C] nix config skill
+:PROPERTIES:
+:OBR_SCHEMA_VERSION: 17
+:ID:       config-alh
+:LABELS:   []
+:ISSUE_TYPE: task
+:CREATED:  [2026-12-20 Sun 10:33]
+:MODIFIED: [2026-12-20 Sun 10:33]
+:CREATED_BY: holschcc
+:SOURCE_REPO: .config
+:SOURCE_REPO_PATH: /home/holschcc/.config
+:ORIGINAL_SIZE: 0
+:END:
+
 * TODO [#C] Try burnish
 :PROPERTIES:
 :OBR_SCHEMA_VERSION: 17
@@ -46,6 +88,20 @@ From README Future Improvements:
 :ISSUE_TYPE: task
 :CREATED:  [2026-12-16 Wed 19:17]
 :MODIFIED: [2026-12-16 Wed 19:17]
+:CREATED_BY: holschcc
+:SOURCE_REPO: .config
+:SOURCE_REPO_PATH: /home/holschcc/.config
+:ORIGINAL_SIZE: 0
+:END:
+
+* TODO [#C] use org-agenda categories for project agendas
+:PROPERTIES:
+:OBR_SCHEMA_VERSION: 17
+:ID:       config-dqc
+:LABELS:   []
+:ISSUE_TYPE: task
+:CREATED:  [2026-12-20 Sun 10:54]
+:MODIFIED: [2026-12-20 Sun 10:54]
 :CREATED_BY: holschcc
 :SOURCE_REPO: .config
 :SOURCE_REPO_PATH: /home/holschcc/.config
@@ -113,6 +169,7 @@ Should resemble eat-eshell-mode
 :SOURCE_REPO_PATH: /home/holschcc/.config
 :ORIGINAL_SIZE: 0
 :END:
+
 + [X] dash only has the startx line if we use xorg (use an option)
 + [ ] ollama module (for agents. Make it start with startx.)
 + [ ] Hydras should be built by a function, then pulled into the framework.
@@ -147,10 +204,12 @@ Technically works, actually unpleasant & profoundly buggy
 :CREATED:  [2026-12-16 Wed 19:17]
 :MODIFIED: [2026-12-16 Wed 19:17]
 :CREATED_BY: holschcc
+:FINISHED: [2026-12-16 Wed 19:17]
 :SOURCE_REPO: .config
 :SOURCE_REPO_PATH: /home/holschcc/.config
 :ORIGINAL_SIZE: 0
 :END:
+
 + [X] Add a soft rebuild option using nom
 + [X] Nix diff
 
@@ -208,6 +267,20 @@ Attempt to set up the following:
 + [ ] podman (for work)
 + [ ] kmonad
 
+* TODO [#C] finish super-project functions
+:PROPERTIES:
+:OBR_SCHEMA_VERSION: 17
+:ID:       config-t91
+:LABELS:   []
+:ISSUE_TYPE: task
+:CREATED:  [2026-12-20 Sun 17:44]
+:MODIFIED: [2026-12-20 Sun 17:44]
+:CREATED_BY: holschcc
+:SOURCE_REPO: .config
+:SOURCE_REPO_PATH: /home/holschcc/.config
+:ORIGINAL_SIZE: 0
+:END:
+
 * TODO [#C] Theme prismlauncher
 :PROPERTIES:
 :OBR_SCHEMA_VERSION: 17
@@ -237,3 +310,4 @@ Theme prismlauncher [[man:home-configuration.nix][Manpage for home-configuration
 :SOURCE_REPO_PATH: /home/holschcc/.config
 :ORIGINAL_SIZE: 0
 :END:
+
