@@ -1,6 +1,5 @@
-diff -ruN a/Cargo.toml b/Cargo.toml
---- a/Cargo.toml	2026-12-16 19:41:51.201234677 -0800
-+++ b/Cargo.toml	2026-12-16 19:41:51.217514221 -0800
+--- a/Cargo.toml
++++ b/Cargo.toml
 @@ -123,6 +123,7 @@
  
  # MCP server (optional; gated behind the `mcp` feature)
@@ -18,9 +17,8 @@ diff -ruN a/Cargo.toml b/Cargo.toml
  
  # NOTE: no `[patch.crates-io]` here.
  #
-diff -ruN a/src/mcp/mod.rs b/src/mcp/mod.rs
---- a/src/mcp/mod.rs	2026-12-16 19:41:51.202196003 -0800
-+++ b/src/mcp/mod.rs	2026-12-16 19:41:51.218043867 -0800
+--- a/src/mcp/mod.rs
++++ b/src/mcp/mod.rs
 @@ -18,7 +18,7 @@
  use std::sync::{Arc, Mutex};
  use std::time::UNIX_EPOCH;
@@ -30,7 +28,18 @@ diff -ruN a/src/mcp/mod.rs b/src/mcp/mod.rs
  use serde_json::{Value, json};
  
  use crate::error::StructuredError;
-@@ -1390,7 +1390,12 @@
+@@ -1333,6 +1333,10 @@
+ /// runtime object must outlive the serve loop, so the caller keeps it alive.
+ fn build_serve_cx() -> crate::Result<(asupersync::runtime::Runtime, fastmcp_rust::Cx)> {
+     let runtime = asupersync::runtime::RuntimeBuilder::current_thread()
++        // fastmcp's modern stdio pump dispatches requests via
++        // `spawn_blocking`; without a blocking pool it runs the blocking
++        // dispatch inline on the single worker thread and deadlocks.
++        .blocking_threads(1, 4)
+         .build()
+         .map_err(|e| {
+             BeadsError::Config(format!("failed to build asupersync runtime for serve: {e}"))
+@@ -1390,7 +1394,12 @@
          read_snapshot_cache: mcp_read_snapshot_cache_from_env(),
      });
  
@@ -44,7 +53,7 @@ diff -ruN a/src/mcp/mod.rs b/src/mcp/mod.rs
          .instructions(
              "obr issue tracker MCP server.\n\n\
               Use tools to query, create, and manage issues. All mutations are \
-@@ -1437,7 +1442,8 @@
+@@ -1437,7 +1446,8 @@
          .prompt(prompts::StatusReportPrompt::new(state.clone()))
          .prompt(prompts::PlanNextWorkPrompt::new(state.clone()))
          .prompt(prompts::PolishBacklogPrompt::new(state))
@@ -54,7 +63,7 @@ diff -ruN a/src/mcp/mod.rs b/src/mcp/mod.rs
  
      // The stdio transport observes `cx.is_cancel_requested()` between its
      // read polls, so translating obr's cooperative shutdown flag
-@@ -1452,8 +1458,9 @@
+@@ -1452,8 +1462,9 @@
          }
          watcher_cx.set_cancel_requested(true);
      });

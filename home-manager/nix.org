@@ -5686,6 +5686,7 @@ I borrowed pretty heavily from here: https://github.com/jamescherti/vim-tab-bar.
               '';
             };
 
+            pertab-manual = pertabExtension;
             pertab-monocle = pertabExtension;
             pertab-follow = pertabExtension;
             pertab-master-stack = pertabExtension;

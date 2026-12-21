@@ -173,6 +173,7 @@ Should resemble eat-eshell-mode
 + [X] dash only has the startx line if we use xorg (use an option)
 + [ ] ollama module (for agents. Make it start with startx.)
 + [ ] Hydras should be built by a function, then pulled into the framework.
+  - [ ] Should have the shape hydra = { pre post map = {group = { key = { function docs }}}}
 + [X] Shell aliases is a module.
 + [X] Bash and fish get modules. They're pulled in by Eshell and ghostel.
 + [ ] Create options for Popper, Bufler, & EXWM.
@@ -297,7 +298,7 @@ Attempt to set up the following:
 
 Theme prismlauncher [[man:home-configuration.nix][Manpage for home-configuration.nix]]
 
-* TODO [#C] Try agent workspace
+* DOING [#C] Try agent workspace
 :PROPERTIES:
 :OBR_SCHEMA_VERSION: 17
 :ID:       config-zng
@@ -310,4 +311,3 @@ Theme prismlauncher [[man:home-configuration.nix][Manpage for home-configuration
 :SOURCE_REPO_PATH: /home/holschcc/.config
 :ORIGINAL_SIZE: 0
 :END:
-

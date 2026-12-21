@@ -98,6 +98,7 @@
               '';
             };
 
+            pertab-manual = pertabExtension;
             pertab-monocle = pertabExtension;
             pertab-follow = pertabExtension;
             pertab-master-stack = pertabExtension;
