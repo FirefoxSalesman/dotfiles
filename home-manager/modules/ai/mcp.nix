@@ -1,11 +1,13 @@
 { inputs, ... }:
 {
   perSystem =
-    { pkgs, ... }:
+    { pkgs, system, ... }:
     let
       epkgs = pkgs.emacs.pkgs;
     in
     {
+      overlayAttrs.serena = inputs.serena.packages.${system}.default;
+
       packages.emacs-mcp-server = epkgs.callPackage epkgs.trivialBuild rec {
         pname = "emacs-mcp-server";
         version = "0.7.0";
@@ -17,7 +19,12 @@
     };
 
   flake.homeModules.mcp =
-    { pkgs, lib, config, ... }:
+    {
+      pkgs,
+      lib,
+      config,
+      ...
+    }:
     {
       programs.mcp = {
         enable = true;
@@ -26,9 +33,10 @@
             enabled = true;
             command = lib.getExe pkgs.mcp-nixos;
           };
-          codebase-memory = {
+          serena = {
             enabled = true;
-            command = lib.getExe pkgs.codebase-memory-mcp;
+            command = lib.getExe pkgs.serena;
+            args = [ "start-mcp-server" ];
           };
           emacs = {
             enabled = true;

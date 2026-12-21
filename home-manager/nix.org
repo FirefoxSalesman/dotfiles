@@ -55,6 +55,11 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
+    serena = {
+      url = "github:oraios/serena";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+
     emacs-skills = {
       url = "github:xenodium/emacs-skills";
       flake = false;
@@ -192,7 +197,6 @@ in
   };
 }
 #+end_src
-
 ** Obr
 Org-mode issue tracker built from its flake (needs its pinned Rust nightly).
 
@@ -202,9 +206,7 @@ Org-mode issue tracker built from its flake (needs its pinned Rust nightly).
   perSystem =
     { system, ... }:
     {
-      overlayAttrs = {
-        obr = inputs.obr.packages.${system}.default;
-      };
+      overlayAttrs.obr = inputs.obr.packages.${system}.default;
     };
 }
 #+end_src
@@ -7668,11 +7670,13 @@ Return the original TEXT if no command matched."
 { inputs, ... }:
 {
   perSystem =
-    { pkgs, ... }:
+    { pkgs, system, ... }:
     let
       epkgs = pkgs.emacs.pkgs;
     in
     {
+      overlayAttrs.serena = inputs.serena.packages.${system}.default;
+
       packages.emacs-mcp-server = epkgs.callPackage epkgs.trivialBuild rec {
         pname = "emacs-mcp-server";
         version = "0.7.0";
@@ -7684,7 +7688,12 @@ Return the original TEXT if no command matched."
     };
 
   flake.homeModules.mcp =
-    { pkgs, lib, config, ... }:
+    {
+      pkgs,
+      lib,
+      config,
+      ...
+    }:
     {
       programs.mcp = {
         enable = true;
@@ -7693,9 +7702,10 @@ Return the original TEXT if no command matched."
             enabled = true;
             command = lib.getExe pkgs.mcp-nixos;
           };
-          codebase-memory = {
+          serena = {
             enabled = true;
-            command = lib.getExe pkgs.codebase-memory-mcp;
+            command = lib.getExe pkgs.serena;
+            args = [ "start-mcp-server" ];
           };
           emacs = {
             enabled = true;
@@ -7727,12 +7737,7 @@ Return the original TEXT if no command matched."
 { inputs, self, ... }:
 {
   perSystem =
-    {
-      lib,
-      pkgs,
-      config,
-      ...
-    }:
+    { pkgs, ... }:
     let
       epkgs = pkgs.emacs.pkgs;
     in
@@ -7868,7 +7873,7 @@ Return the original TEXT if no command matched."
             babel = "agent-shell";
           };
 
-	  agent-shell-workspace = {
+          agent-shell-workspace = {
             enable = true;
             generalOne.project-prefix-map.A = "'agent-shell-workspace-toggle";
             setopt.agent-shell-sidebar-minimum-width = ''"25%"'';

@@ -1,12 +1,7 @@
 { inputs, self, ... }:
 {
   perSystem =
-    {
-      lib,
-      pkgs,
-      config,
-      ...
-    }:
+    { pkgs, ... }:
     let
       epkgs = pkgs.emacs.pkgs;
     in
@@ -142,7 +137,7 @@
             babel = "agent-shell";
           };
 
-	  agent-shell-workspace = {
+          agent-shell-workspace = {
             enable = true;
             generalOne.project-prefix-map.A = "'agent-shell-workspace-toggle";
             setopt.agent-shell-sidebar-minimum-width = ''"25%"'';
