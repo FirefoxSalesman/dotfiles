@@ -197,6 +197,13 @@
                     :type "string"
                     :description "The keyword to assign to the note")
                    (:name "body" :type "string" :description "The body of the note")))
+                
+                (gptel-make-preset
+                    'note-taker
+                  :system
+                  '(:append
+                    "Create a new note for the user. Give it a sensible title based on its content, & a sensible keyord from the list of available keywords. Make sure to write it using org syntax.")
+                  :tools '(:append ("Create Note" "List Keywords")))
               '';
             };
 

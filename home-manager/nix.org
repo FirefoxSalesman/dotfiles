@@ -203,13 +203,7 @@ Org-mode issue tracker built from its flake (needs its pinned Rust nightly).
     { system, ... }:
     {
       overlayAttrs = {
-        obr = inputs.obr.packages.${system}.default.overrideAttrs (old: {
-          # `obr serve` (MCP over stdio) is behind a non-default cargo feature.
-          cargoBuildFeatures = (old.cargoBuildFeatures or [ ]) ++ [ "mcp" ];
-          # Use split stdio transport so notifications can be sent while the
-          # receive half is blocked (needed for modern `subscriptions/listen`).
-          patches = (old.patches or [ ]) ++ [ ./obr-mcp-stdio-split.patch ];
-        });
+        obr = inputs.obr.packages.${system}.default;
       };
     };
 }
@@ -5173,6 +5167,7 @@ How to add a latex package
               ''"malwareanalysis"''
               ''"bio"''
               ''"ai"''
+              ''"python"''
               ''"resolve"''
               ''"psychology"''
               ''"algorithmanalysis"''
@@ -6838,6 +6833,13 @@ https://sukany.cz/blog/2026-03-23-emacs-gptel-setup/
     :type "string"
     :description "The keyword to assign to the note")
    (:name "body" :type "string" :description "The body of the note")))
+
+(gptel-make-preset
+    'note-taker
+  :system
+  '(:append
+    "Create a new note for the user. Give it a sensible title based on its content, & a sensible keyord from the list of available keywords. Make sure to write it using org syntax.")
+  :tools '(:append ("Create Note" "List Keywords")))
 #+end_src
 
 #+NAME: Emacs Gptel Agent Config
@@ -7691,18 +7693,9 @@ Return the original TEXT if no command matched."
             enabled = true;
             command = lib.getExe pkgs.mcp-nixos;
           };
-          memory = {
-            enabled = true;
-            command = lib.getExe pkgs.mcp-server-memory;
-          };
           codebase-memory = {
             enabled = true;
             command = lib.getExe pkgs.codebase-memory-mcp;
-          };
-          obr = {
-            enabled = true;
-            command = lib.getExe pkgs.obr;
-            args = [ "serve" ];
           };
           emacs = {
             enabled = true;

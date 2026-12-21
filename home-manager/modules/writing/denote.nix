@@ -49,6 +49,7 @@
               ''"malwareanalysis"''
               ''"bio"''
               ''"ai"''
+              ''"python"''
               ''"resolve"''
               ''"psychology"''
               ''"algorithmanalysis"''
