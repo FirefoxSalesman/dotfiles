@@ -60,6 +60,10 @@
             path = inputs.grug-skill;
             # subdir = "caveman";
           };
+          sources.obr = {
+            path = self;
+            subdir = "skills";
+          };
           skills.enable = [
             "caveman"
             "dired"
@@ -69,6 +73,7 @@
             "describe"
             "emacsclient"
             "file-links"
+            "obr"
           ];
           targets.agents.enable = true;
         };

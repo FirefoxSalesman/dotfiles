@@ -36,7 +36,10 @@
           serena = {
             enabled = true;
             command = lib.getExe pkgs.serena;
-            args = [ "start-mcp-server" ];
+            args = [
+              "start-mcp-server"
+              "--headless"
+            ];
           };
           emacs = {
             enabled = true;

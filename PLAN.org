@@ -2,15 +2,17 @@
 #+SEQ_TODO: TODO DOING DRAFT WAIT DEFER NOTE | DONE CANCELED
 #+ISSUE_PREFIX: config
 
-* TODO [#C] obr skill
+* DONE [#C] obr skill
 :PROPERTIES:
 :OBR_SCHEMA_VERSION: 17
 :ID:       config-5xx
 :LABELS:   []
 :ISSUE_TYPE: task
 :CREATED:  [2026-12-20 Sun 10:24]
-:MODIFIED: [2026-12-20 Sun 10:24]
+:MODIFIED: [2026-12-22 Tue 07:07]
 :CREATED_BY: holschcc
+:FINISHED: [2026-12-22 Tue 07:07]
+:CLOSE_REASON: done
 :SOURCE_REPO: .config
 :SOURCE_REPO_PATH: /home/holschcc/.config
 :ORIGINAL_SIZE: 0
@@ -311,3 +313,4 @@ Theme prismlauncher [[man:home-configuration.nix][Manpage for home-configuration
 :SOURCE_REPO_PATH: /home/holschcc/.config
 :ORIGINAL_SIZE: 0
 :END:
+
