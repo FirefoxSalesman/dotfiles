@@ -4232,10 +4232,10 @@ format count borrowed from: https://github.com/rougier/nano-vertico
 **** Corfu
 I took a lot of this from Gavin Freeborn's config
 #+begin_src nix-ts :tangle modules/emacs/completions/corfu.nix :noweb yes
-{ inputs, ... }:
+{ self, ... }:
 {
   flake.homeModules.corfu = {
-    imports = [ inputs.self.homeModules.icons ];
+    imports = self.mkKeyedModules [ "icons" ];
     programs.emacs.init = {
       completions = {
         tempel.enable = true;
@@ -4250,7 +4250,7 @@ I took a lot of this from Gavin Freeborn's config
 
       usePackage = {
         corfu.config = ''
-          	<<Corfu Config>>
+          <<Corfu Config>>
         '';
         corfu-quick = {
           enable = true;
@@ -4322,11 +4322,11 @@ https://github.com/minad/corfu/discussions/408
 Replaces a bunch of commands with new commands.
 Evil integration is from noctuid & minad
 #+begin_src nix-ts :tangle modules/emacs/completions/consult.nix :noweb yes
-{ inputs, ... }:
+{ self, ... }:
 
 {
   flake.homeModules.vertico = {
-    imports = [ inputs.self.homeModules.icons ];
+    imports = self.mkKeyedModules [ "icons" ];
     programs.emacs.init = {
       completions.smallExtras = {
         enable = true;
@@ -4337,7 +4337,7 @@ Evil integration is from noctuid & minad
           hook = [
             {
               names = [ "minibuffer-setup" ];
-              actions = [ "'consult-initial-narrow" ];
+              actions = [ "'" ];
             }
           ];
           command = [
@@ -4980,15 +4980,15 @@ DEADLINE:<year-month-date>
 How to add a latex package
 : #+LATEX_HEADER: \usepackage{times}
 #+begin_src nix-ts :tangle modules/writing/org.nix :noweb yes
-{ inputs, ... }:
+{ self, ... }:
 {
   flake.homeModules.org =
     { config, pkgs, ... }:
 
     {
-      imports = with inputs.self.homeModules; [
-        latex
-        markdown
+      imports = self.mkKeyedModules [
+        "latex"
+        "markdown"
       ];
       home.packages = with pkgs; [ libreoffice-fresh ];
 
@@ -5089,13 +5089,13 @@ How to add a latex package
 
 *** Citations
 #+begin_src nix-ts :tangle modules/writing/citations.nix
-{ inputs, ... }:
+{ self, ... }:
 {
   flake.homeModules.citations =
     { config, pkgs, ... }:
 
     {
-      imports = with inputs.self.homeModules; [ denote ];
+      imports = self.mkKeyedModules [ "denote" ];
       programs.emacs.init = {
         writing.citar = true;
         completions.tempel.templates.org-mode.ci =
@@ -5588,7 +5588,7 @@ I borrowed pretty heavily from here: https://github.com/jamescherti/vim-tab-bar.
 
 *** Pertab
 #+begin_src nix-ts :noweb yes :tangle modules/window-manager/pertab.nix
-{ inputs, ... }:
+{ self, inputs, ... }:
 
 {
   perSystem =
@@ -5703,12 +5703,7 @@ I borrowed pretty heavily from here: https://github.com/jamescherti/vim-tab-bar.
       };
     };
     exwm = { lib, ... }: {
-      imports = [
-        {
-          key = "tabBar";
-          imports = [ inputs.self.homeModules.tabBar ];
-        }
-      ];
+      imports = self.mkKeyedModules [ "tabBar" ];
       programs.emacs.init.usePackage.exwm.custom.exwm-input-prefix-keys = lib.mkForce [
         '''?\s-o''
         '''?\s-c''
@@ -5752,13 +5747,13 @@ I borrowed pretty heavily from here: https://github.com/jamescherti/vim-tab-bar.
 
 *** Javelin
 #+begin_src nix-ts :tangle modules/window-manager/javelin.nix
-{ inputs, ... }:
+{ self, ... }:
 {
   flake.homeModules = {
     wm =
       { lib, ... }:
       {
-        imports = [ inputs.self.homeModules.projectManagement ];
+        imports = self.mkKeyedModules [ "projectManagement" ];
         programs.emacs.init.usePackage.javelin = {
           enable = true;
           hook = [
@@ -5785,7 +5780,7 @@ I borrowed pretty heavily from here: https://github.com/jamescherti/vim-tab-bar.
         };
       };
     exwm = { lib, ... }: {
-      imports = [ inputs.self.homeModules.wm ];
+      imports = self.mkKeyedModules [ "wm" ];
       programs.emacs.init.usePackage.exwm.custom.exwm-input-prefix-keys = lib.mkForce [
         '''?\s-1''
         '''?\s-2''
@@ -5808,17 +5803,14 @@ I borrowed pretty heavily from here: https://github.com/jamescherti/vim-tab-bar.
 *** Bufler
 Bufler is the other half of tab bar. It lets us automatically narrow buffers down to a given workspace
 #+begin_src nix-ts :tangle modules/window-manager/bufler.nix :noweb yes
-{ inputs, ... }:
+{ self, ... }:
 {
   flake.homeModules = {
     bufler = {
-      imports = with inputs.self.homeModules; [
-        projectManagement
-        hydra
-        {
-          key = "tabBar";
-          imports = [ inputs.self.homeModules.tabBar ];
-        }
+      imports = self.mkKeyedModules [
+        "projectManagement"
+        "hydra"
+        "tabBar"
       ];
       programs.emacs.init.usePackage = {
         bufler = {
@@ -5882,7 +5874,7 @@ Bufler is the other half of tab bar. It lets us automatically narrow buffers dow
       };
     };
     exwm = { lib, ... }: {
-      imports = [ inputs.self.homeModules.bufler ];
+      imports = self.mkKeyedModules [ "bufler" ];
       programs.emacs.init.usePackage.exwm.custom.exwm-input-prefix-keys = lib.mkForce [
         '''?\s-b''
         '''?\s-f''
@@ -6368,10 +6360,10 @@ NEG subtracts if it is true."
 
 *** Popper
 #+begin_src nix-ts :tangle modules/window-manager/popper.nix
-{ inputs, ... }:
+{ self, ... }:
 {
   flake.homeModules = {
-    imports = [ inputs.self.homeModules.projectManagement ];
+    imports = self.mkKeyedModules [ "projectManagement" ];
     popper.programs.emacs.init.usePackage.popper = {
       enable = true;
       hook = [
@@ -6405,7 +6397,7 @@ NEG subtracts if it is true."
       };
     };
     exwm = { lib, ... }: {
-      imports = [ inputs.self.homeModules.popper ];
+      imports = self.mkKeyedModules [ "popper" ];
       programs.emacs.init.usePackage.exwm.custom.exwm-input-prefix-keys = lib.mkForce [
         "?\\s-'"
         '''?\s-\"''
@@ -6417,7 +6409,7 @@ NEG subtracts if it is true."
 
 *** Ace Window
 #+begin_src nix-ts :tangle modules/window-manager/ace.nix :noweb yes
-{ inputs, ... }:
+{ self, ... }:
 {
   flake.homeModules = {
     wm.programs.emacs.init = {
@@ -6458,7 +6450,7 @@ NEG subtracts if it is true."
       };
     };
     exwm = { lib, ... }: {
-      imports = [ inputs.self.homeModules.wm ];
+      imports = self.mkKeyedModules [ "wm" ];
       programs.emacs.init.usePackage.exwm.custom.exwm-input-prefix-keys = lib.mkForce [
         '''?\s-\H-i''
         '''?\s-\H-n''
@@ -6528,14 +6520,14 @@ NEG subtracts if it is true."
 ** AI
 *** Keys
 #+begin_src nix-ts :tangle modules/ai/keys.nix :noweb yes
-{ inputs, self, ... }:
+{ self, ... }:
 {
   flake.homeModules.gptelPersonal =
     { pkgs, config, ... }:
     {
-      imports = with inputs.self.homeModules; [
-        gptel
-        sops
+      imports = self.mkKeyedModules [
+        "gptel"
+        "sops"
       ];
       programs.emacs.init.usePackage.gptel.config = ''
         <<Gptel Keys>>
@@ -6574,7 +6566,7 @@ NEG subtracts if it is true."
 *** Gptel
 https://sukany.cz/blog/2026-03-23-emacs-gptel-setup/
 #+begin_src nix-ts :tangle modules/ai/gptel.nix :noweb yes
-{ inputs, ... }:
+{ inputs, self, ... }:
 
 {
   perSystem =
@@ -6622,9 +6614,9 @@ https://sukany.cz/blog/2026-03-23-emacs-gptel-setup/
       ...
     }:
     {
-      imports = with inputs.self.homeModules; [
-        org
-        popper
+      imports = self.mkKeyedModules [
+        "org"
+        "popper"
       ];
       home.packages = [
         pkgs.ollama
@@ -6911,14 +6903,14 @@ Inserts into the source buffer and triggers font-lock."
 
 *** VC
 #+begin_src nix-ts :tangle modules/ai/vc.nix :noweb yes
-{ inputs, ... }:
+{ self, ... }:
 {
   flake.homeModules.gptelVc =
     { pkgs, lib, ... }:
     {
-      imports = with inputs.self.homeModules; [
-        gptel
-        vc
+      imports = self.mkKeyedModules [
+        "gptel"
+        "vc"
       ];
       programs = {
         mcp.servers.jj = {
@@ -7291,7 +7283,7 @@ context after cursor, followed by the context before cursor.
 
 *** Voice
 #+begin_src nix-ts :tangle modules/ai/whisper.nix :noweb yes
-{ inputs, ... }:
+{ self, inputs, ... }:
 
 {
   perSystem =
@@ -7314,7 +7306,7 @@ context after cursor, followed by the context before cursor.
     };
 
   flake.homeModules.voice = { pkgs, ... }: {
-    imports = [ inputs.self.homeModules.hydra ];
+    imports = self.mkKeyedModules [ "hydra" ];
     programs.emacs.init.usePackage = {
       whisper = {
         enable = true;
@@ -7324,6 +7316,8 @@ context after cursor, followed by the context before cursor.
         config = ''
           (require 'phony)
           (remove-hook 'whisper-before-transcription-hook #'whisper--check-buffer-read-only-p)
+          (add-hook 'whisper-before-transcription-hook #'sacha-whisper-prepare-grammar)
+          (advice-add 'whisper-command :filter-return #'sacha-whisper-add-grammar-args)
         '';
         extraConfig = ''
           :pretty-hydra
@@ -7383,7 +7377,13 @@ context after cursor, followed by the context before cursor.
 
 #+name: Phony Preface
 #+begin_src emacs-lisp
+(require 'cl-lib)
+(require 'subr-x)
+(require 'seq)
+(require 'phony)
 (require 'phony-parser)
+(require 'phony-model)
+(require 'phony-pattern)
 (define-error 'sacha-phony-not-parsed "Sentence not parsed." 'error)
 
 (defvar sacha-whisper-current-mode 'command
@@ -7503,6 +7503,373 @@ Return the original TEXT if no command matched."
   (interactive)
   (setq sacha-whisper-current-mode 'dictation)
   (message "Whisper: dictation mode"))
+
+;;; Phony command grammar for whisper.cpp
+
+(defvar sacha-whisper--grammar-file nil
+  "GBNF grammar file for the current command-mode whisper recording.")
+
+(defvar sacha-whisper--grammar-path nil
+  "Reusable temporary file path for generated whisper GBNF grammars.")
+
+(defconst sacha-whisper-grammar--not-found (make-symbol "not-found"))
+
+(defvar sacha-whisper-grammar--nullable-memo nil)
+(defvar sacha-whisper-grammar--rule-memo nil)
+(defvar sacha-whisper-grammar--rule-visiting nil)
+
+(defun sacha-whisper-grammar--make-seq (nodes)
+  "Return normalized sequence AST for NODES."
+  (if (memq 'none nodes)
+      'none
+    (let ((nodes (delq 'epsilon nodes)))
+      (cond
+       ((null nodes) 'epsilon)
+       ((null (cdr nodes)) (car nodes))
+       (t (cons 'seq nodes))))))
+
+(defun sacha-whisper-grammar--make-alt (nodes)
+  "Return normalized alternative AST for NODES."
+  (let ((nodes (cl-remove-duplicates (delq 'none nodes) :test #'eq)))
+    (cond
+     ((null nodes) 'none)
+     ((null (cdr nodes)) (car nodes))
+     (t (cons 'alt nodes)))))
+
+(defun sacha-whisper-grammar--nullable-p (node)
+  "Return non-nil if AST NODE can match no tokens."
+  (unless sacha-whisper-grammar--nullable-memo
+    (setq sacha-whisper-grammar--nullable-memo (make-hash-table :test #'eq)))
+  (let ((cached (gethash node sacha-whisper-grammar--nullable-memo
+                         sacha-whisper-grammar--not-found)))
+    (unless (eq cached sacha-whisper-grammar--not-found)
+      (setq cached (and cached t)))
+    (if (eq cached sacha-whisper-grammar--not-found)
+        (let ((value
+               (pcase node
+                 ('epsilon t)
+                 ('none nil)
+                 (`(word . ,_) nil)
+                 (`(seq . ,nodes)
+                  (seq-every-p #'sacha-whisper-grammar--nullable-p nodes))
+                 (`(alt . ,nodes)
+                  (seq-some #'sacha-whisper-grammar--nullable-p nodes))
+                 (`(opt . ,_) t)
+                 (`(star . ,_) t)
+                 (`(plus . ,child)
+                  (sacha-whisper-grammar--nullable-p child))
+                 (_ (error "Unknown grammar AST node: %S" node)))))
+          (puthash node value sacha-whisper-grammar--nullable-memo)
+          value)
+      cached)))
+
+(defun sacha-whisper-grammar--make-opt (node)
+  "Return optional AST for NODE."
+  (cond
+   ((memq node '(none epsilon)) 'epsilon)
+   ((sacha-whisper-grammar--nullable-p node) node)
+   (t (cons 'opt node))))
+
+(defun sacha-whisper-grammar--make-star (node)
+  "Return zero-or-more AST for NODE."
+  (if (memq node '(none epsilon))
+      'epsilon
+    (cons 'star node)))
+
+(defun sacha-whisper-grammar--make-plus (node)
+  "Return one-or-more AST for NODE."
+  (cond
+   ((eq node 'none) 'none)
+   ((eq node 'epsilon) 'epsilon)
+   (t (cons 'plus node))))
+
+(defun sacha-whisper-grammar--quote-char (char)
+  "Return a GBNF literal matching CHAR."
+  (concat "\""
+          (pcase char
+            (?\" "\\\"")
+            (?\\ "\\\\")
+            (_ (char-to-string char)))
+          "\""))
+
+(defun sacha-whisper-grammar--char-expr (char)
+  "Return GBNF expression matching CHAR case-insensitively for letters."
+  (cond
+   ((and (>= char ?a) (<= char ?z))
+    (format "[%c%c]" char (- char 32)))
+   ((and (>= char ?A) (<= char ?Z))
+    (format "[%c%c]" char (+ char 32)))
+   (t (sacha-whisper-grammar--quote-char char))))
+
+(defun sacha-whisper-grammar--word-ast (word)
+  "Return AST for literal token WORD."
+  (let ((normalized (sacha-phony-sanitize-literal word)))
+    (if (string-empty-p normalized)
+        '(word . "ppunct")
+      (cons 'word
+            (concat "opunct "
+                    (mapconcat (lambda (char)
+                                 (concat (sacha-whisper-grammar--char-expr char)
+                                         " opunct"))
+                               normalized
+                               " "))))))
+
+(defun sacha-whisper-grammar--literal-ast (string)
+  "Return AST for literal STRING."
+  (sacha-whisper-grammar--make-seq
+   (mapcar #'sacha-whisper-grammar--word-ast (string-split (or string "")))))
+
+(defun sacha-whisper-grammar--pattern-ast (pattern)
+  "Return AST for phony PATTERN."
+  (cond
+   ((phony-pattern--literal-p pattern)
+    (sacha-whisper-grammar--literal-ast
+     (phony-pattern--literal-string pattern)))
+   ((phony-pattern--sequence-p pattern)
+    (sacha-whisper-grammar--make-seq
+     (mapcar #'sacha-whisper-grammar--pattern-ast
+             (phony-pattern--sequence-patterns pattern))))
+   ((phony-pattern--alternative-p pattern)
+    (sacha-whisper-grammar--make-alt
+     (mapcar #'sacha-whisper-grammar--pattern-ast
+             (phony-pattern--alternative-patterns pattern))))
+   ((phony-pattern--optional-p pattern)
+    (sacha-whisper-grammar--make-opt
+     (sacha-whisper-grammar--pattern-ast
+      (phony-pattern--optional-pattern pattern))))
+   ((phony-pattern--one-or-more-p pattern)
+    (sacha-whisper-grammar--make-plus
+     (sacha-whisper-grammar--pattern-ast
+      (phony-pattern--one-or-more-pattern pattern))))
+   ((phony-pattern--zero-or-more-p pattern)
+    (sacha-whisper-grammar--make-star
+     (sacha-whisper-grammar--pattern-ast
+      (phony-pattern--zero-or-more-pattern pattern))))
+   ((phony-pattern--argument-p pattern)
+    (sacha-whisper-grammar--pattern-ast
+     (phony-pattern--argument-pattern pattern)))
+   ((phony-pattern--rule-p pattern)
+    (let ((rule (phony--resolved (phony-pattern--rule-reference pattern))))
+      (if rule
+          (sacha-whisper-grammar--rule-ast rule)
+        'none)))
+   ((phony-pattern--builtin-word-p pattern)
+    '(word . "anyword"))
+   ((phony-pattern--builtin-phrase-p pattern)
+    (sacha-whisper-grammar--make-plus '(word . "anyword")))
+   (t (error "Unknown phony pattern: %S" pattern))))
+
+(defun sacha-whisper-grammar--rule-ast (rule)
+  "Return AST for phony RULE."
+  (cond
+   ((null rule) 'none)
+   ((not (phony--rule-active-p rule)) 'none)
+   ((gethash rule sacha-whisper-grammar--rule-memo))
+   ((gethash rule sacha-whisper-grammar--rule-visiting)
+    (error "Phony rule cycle in grammar: %s" (phony--rule-name rule)))
+   (t
+    (puthash rule t sacha-whisper-grammar--rule-visiting)
+    (unwind-protect
+        (let ((ast
+               (cond
+                ((phony--procedure-rule-p rule)
+                 (sacha-whisper-grammar--pattern-ast
+                  (phony--procedure-rule-pattern rule)))
+                ((phony--dictionary-p rule)
+                 (sacha-whisper-grammar--make-alt
+                  (mapcar (lambda (entry)
+                            (sacha-whisper-grammar--literal-ast
+                             (if (consp entry) (car entry) entry)))
+                          (phony--dictionary-mapping rule))))
+                ((phony--open-rule-p rule)
+                 (sacha-whisper-grammar--make-alt
+                  (mapcar #'sacha-whisper-grammar--rule-ast
+                          (phony--open-rule-effective-alternatives rule))))
+                ((phony--interface-rule-p rule)
+                 (let ((provider (phony--interface-resolved-provider rule)))
+                   (if provider
+                       (sacha-whisper-grammar--rule-ast provider)
+                     'none)))
+                (t (error "Unknown phony rule type: %S" rule)))))
+          (puthash rule ast sacha-whisper-grammar--rule-memo)
+          ast)
+      (remhash rule sacha-whisper-grammar--rule-visiting)))))
+
+(defun sacha-whisper-grammar--root-ast (grammar)
+  "Return AST for active interactive commands in GRAMMAR."
+  (let* ((entries
+          (seq-keep
+           (lambda (rule)
+             (when (and (phony--procedure-rule-p rule)
+                        (phony--interactive-p rule)
+                        (phony--rule-active-p rule))
+               (let ((ast (sacha-whisper-grammar--rule-ast rule)))
+                 (unless (eq ast 'none)
+                   (cons rule ast)))))
+           (phony--get-rules grammar)))
+         (group
+          (lambda (begin end)
+            (sacha-whisper-grammar--make-alt
+             (seq-map
+              #'cdr
+              (seq-filter
+               (lambda (entry)
+                 (let ((rule (car entry)))
+                   (and (eq (and (phony--procedure-rule-anchor-beginning-p rule)
+                                 t)
+                            begin)
+                        (eq (and (phony--procedure-rule-anchor-end-p rule)
+                                 t)
+                            end))))
+               entries))))))
+    (let* ((lonely (funcall group t t))
+           (first (funcall group t nil))
+           (middle (funcall group nil nil))
+           (last (funcall group nil t))
+           (anchored
+            (sacha-whisper-grammar--make-seq
+             (list (sacha-whisper-grammar--make-opt first)
+                   (sacha-whisper-grammar--make-star middle)
+                   (sacha-whisper-grammar--make-opt last)))))
+      (sacha-whisper-grammar--make-alt (list lonely anchored)))))
+
+(defun sacha-whisper-grammar--render (root)
+  "Render AST ROOT as a GBNF grammar string, or nil if empty."
+  (let ((memo (make-hash-table :test #'eq))
+        (counter 0)
+        (lines '())
+        (sacha-whisper-grammar--nullable-memo (make-hash-table :test #'eq)))
+    (cl-labels
+        ((emit (name body)
+               (push (format "%s ::= %s" name body) lines))
+         (new-name ()
+                   (setq counter (1+ counter))
+                   (format "r%d" counter))
+         (n-name (node)
+                 (cond
+                  ((memq node '(none epsilon)) nil)
+                  ((not (eq (gethash node memo sacha-whisper-grammar--not-found)
+                            sacha-whisper-grammar--not-found))
+                   (gethash node memo))
+                  (t
+                   (let ((name (n-name-1 node)))
+                     (puthash node name memo)
+                     name))))
+         (n-name-1 (node)
+                   (pcase node
+                     (`(word . ,expr)
+                      (let ((name (new-name)))
+                        (emit name expr)
+                        name))
+                     (`(seq . ,nodes)
+                      (let ((alternatives '())
+                            (rest nodes))
+                        (while rest
+                          (let* ((child (car rest))
+                                 (tail (cdr rest))
+                                 (child-name (n-name child)))
+                            (when child-name
+                              (let ((production child-name))
+                                (dolist (later tail)
+                                  (let ((later-name (n-name later)))
+                                    (when later-name
+                                      (setq production
+                                            (concat
+                                             production
+                                             " "
+                                             (if (sacha-whisper-grammar--nullable-p
+                                                  later)
+                                                 (format "(sp %s)?" later-name)
+                                               (format "sp %s" later-name)))))))
+                                (push production alternatives)))
+                            (setq rest (if (sacha-whisper-grammar--nullable-p child)
+                                           tail
+                                         nil))))
+                        (when alternatives
+                          (let ((name (new-name)))
+                            (emit name (string-join (nreverse alternatives)
+                                                    " | "))
+                            name))))
+                     (`(alt . ,nodes)
+                      (let ((names (delq nil (mapcar #'n-name nodes))))
+                        (when names
+                          (let ((name (new-name)))
+                            (emit name (string-join names " | "))
+                            name))))
+                     (`(opt . ,child)
+                      (n-name child))
+                     (`(star . ,child)
+                      (when-let* ((child-name (n-name child)))
+                        (let ((name (new-name)))
+                          (emit name (format "%s (sp %s)*"
+                                             child-name child-name))
+                          name)))
+                     (`(plus . ,child)
+                      (when-let* ((child-name (n-name child)))
+                        (let ((name (new-name)))
+                          (emit name (format "%s (sp %s)*"
+                                             child-name child-name))
+                          name)))
+                     (_ (error "Unknown grammar AST node: %S" node)))))
+      (when-let* ((root-name (n-name root)))
+        (emit "root" (format "ows %s ows" root-name))
+        (emit "ows" "[ \\t\\r\\n]*")
+        (emit "sp" "[ \\t\\r\\n]+")
+        (emit "punct" "[.,!?:-]")
+        (emit "opunct" "punct*")
+        (emit "ppunct" "punct+")
+        (emit "anyword" "[^ \\t\\r\\n]+")
+        (concat (string-join (nreverse lines) "\n") "\n")))))
+
+(defun sacha-whisper-grammar-string ()
+  "Return a GBNF grammar for active phony commands, or nil if empty."
+  (when (or phony--exported-grammar (fboundp 'phony--finalize-grammar))
+    (let* ((sacha-whisper-grammar--nullable-memo (make-hash-table :test #'eq))
+           (sacha-whisper-grammar--rule-memo (make-hash-table :test #'eq))
+           (sacha-whisper-grammar--rule-visiting (make-hash-table :test #'eq))
+           (grammar (or phony--exported-grammar (phony--finalize-grammar)))
+           (root (sacha-whisper-grammar--root-ast grammar)))
+      (unless (eq root 'none)
+        (sacha-whisper-grammar--render root)))))
+
+(defun sacha-whisper-prepare-grammar ()
+  "Prepare a whisper.cpp GBNF grammar for the current recording."
+  (setq sacha-whisper--grammar-file nil)
+  (when (eq sacha-whisper-current-mode 'command)
+    (condition-case err
+        (when-let* ((grammar (sacha-whisper-grammar-string)))
+          (let ((file (or sacha-whisper--grammar-path
+                          (setq sacha-whisper--grammar-path
+                                (make-temp-file "sacha-whisper-phony-" nil
+                                                ".gbnf")))))
+            (with-temp-file file
+              (insert grammar))
+            (setq sacha-whisper--grammar-file file)))
+      (error
+       (message "Whisper: could not build phony grammar: %s"
+                (error-message-string err))))))
+
+(defun sacha-whisper-whispercpp-command-p (command)
+  "Return non-nil if COMMAND invokes the whisper.cpp CLI."
+  (let ((program (car command)))
+    (and (stringp program)
+         (member (file-name-nondirectory program)
+                 '("whisper-cli" "whisper-cli.exe"
+                   "main" "main.exe" "whisper-cpp")))))
+
+(defun sacha-whisper-add-grammar-args (command)
+  "Append phony GBNF grammar arguments to whisper.cpp COMMAND."
+  (if (and (eq sacha-whisper-current-mode 'command)
+           (not (bound-and-true-p whisper-server-mode))
+           sacha-whisper--grammar-file
+           (file-readable-p sacha-whisper--grammar-file)
+           (sacha-whisper-whispercpp-command-p command)
+           (not (member "--grammar" command)))
+      (append command
+              (list "--grammar" sacha-whisper--grammar-file
+                    "--grammar-rule" "root"
+                    "--grammar-penalty" "100"))
+    command))
 
 (defmacro efs/jarvis (name pattern &rest rest)
   "Define a phony command prefaced with `jarvis'."
@@ -8005,7 +8372,7 @@ MCP resources include `obr://project/info`, `obr://issues/{id}`, `obr://schema`,
 ** Multimedia
 *** AV Editing
 #+begin_src nix-ts :tangle modules/multimedia/av.nix
-{ inputs, ... }:
+{ self, ... }:
 
 {
   perSystem =
@@ -8018,12 +8385,7 @@ MCP resources include `obr://project/info`, `obr://issues/{id}`, `obr://schema`,
     };
 
   flake.homeModules.media = { pkgs, config, ... }: {
-    imports = [
-      {
-        key = "stylix";
-        imports = [ inputs.self.homeModules.stylix ];
-      }
-    ];
+    imports = self.mkKeyedModules [ "stylix" ];
     home.packages = with pkgs; [
       obs-studio
       kdePackages.kdenlive
@@ -8444,14 +8806,14 @@ Putting =:session= in an org block is necessary for evaluation
 ,cgo clears your sage buffer.
 ,cc evaluates the sage commands in an org file.
 #+begin_src nix-ts :tangle modules/sage.nix :noweb yes
-{ inputs, ... }:
+{ self, ... }:
 {
   flake.homeModules.sage =
     { pkgs, ... }:
     {
-      imports = with inputs.self.homeModules; [
-        popper
-        python
+      imports = self.mkKeyedModules [
+        "popper"
+        "python"
       ];
       home.file.".config/sage/ipython-5.0.0/profile_default/startup/00nix.py".text = ''
         <<sage-config>>
@@ -8677,15 +9039,12 @@ This lets us decide how emacs will handle certain urls
 + Under most circumstances, a youtube link will be opened by mpv (notable exception being if we're searching)
 You need regexes to do this, & you can build them easily using =rx=
 #+begin_src nix-ts :tangle modules/web/browseurl.nix
-{ inputs, ... }:
+{ self, ... }:
 {
   flake.homeModules.web = {
-    imports = [
-      inputs.self.homeModules.eww
-      {
-        key = "qutebrowser";
-        imports = [ inputs.self.homeModules.qutebrowser ];
-      }
+    imports = self.mkKeyedModules [
+      "eww"
+      "qutebrowser"
     ];
     programs.emacs.init.usePackage.browse-url = {
       enable = true;
@@ -8749,11 +9108,11 @@ It's a simple text based web browser. I use it for short web searches
 
 *** Yeetube
 #+begin_src nix-ts :tangle modules/web/yeetube.nix
-{ inputs, ... }:
+{ self, ... }:
 
 {
   flake.homeModules.web = { pkgs, ... }: {
-    imports = [ inputs.self.homeModules.mpv ];
+    imports = self.mkKeyedModules [ "mpv" ];
     programs.emacs.init.usePackage.yeetube = {
       enable = true;
       setopt.yeetube-play-function = "'mpv-play-url";
@@ -8934,11 +9293,11 @@ c.fonts.prompts = 'default_size sans-serif'
 **** Keybinds
 https://redlib.northboot.xyz/r/qutebrowser/comments/eh10i7/config_share_qute_with_emacs_keybindings/
 #+begin_src nix-ts :tangle modules/web/qutebrowser/keybinds.nix
-{ inputs, ... }:
+{ self, ... }:
 
 {
   flake.homeModules.qutebrowser = {
-    imports = [ inputs.self.homeModules.mpv ];
+    imports = self.mkKeyedModules [ "mpv" ];
     programs.qutebrowser.keyBindings.normal = {
       cn = "spawn --userscript org-protocol capture Pn";
       cd = "spawn --userscript org-protocol capture Pd";
@@ -9156,8 +9515,8 @@ https://redlib.northboot.xyz/r/qutebrowser/comments/eh10i7/config_share_qute_wit
 #+begin_src emacs-lisp
 (defun qutebrowser-exwm--update-window-info (window-info)
   "Update buffer-local variables from WINDOW-INFO."
-  (when-let* ((x11-win-id (plist-get window-info :x11-win-id))
-              (buffer (exwm--id->buffer x11-win-id)))
+  (when-let* ((x11-win-id (plist-get window-info :))
+              (buffer (exwm--id->buffer)))
     (with-current-buffer buffer
       (qutebrowser--with-plist
 	  window-info
@@ -9188,16 +9547,13 @@ https://redlib.northboot.xyz/r/qutebrowser/comments/eh10i7/config_share_qute_wit
 
 **** Agent
 #+begin_src nix-ts :tangle modules/web/qutebrowser/agent.nix :noweb yes
-{ inputs, ... }:
+{ self, ... }:
 {
   flake.homeModules.webAgent = {
-    imports = with inputs.self.homeModules; [
-      gptel
-      popper
-      {
-        key = "qutebrowser";
-        import = [ inputs.self.homeModules.qutebrowser ];
-      }
+    imports = self.mkKeyedModules [
+      "gptel"
+      "popper"
+      "qutebrowser"
     ];
     programs.emacs.init.usePackage = {
       gptel.config = ''
@@ -9371,11 +9727,11 @@ You MUST run qutebrowser-close-tab on the most likely tab you find
 
 ** Productivity
 #+begin_src nix-ts :tangle modules/productivity.nix
-{ inputs, ... }:
+{ self, ... }:
 
 {
   flake.homeModules.jira = {
-    imports = [ inputs.self.homeModules.org ];
+    imports = self.mkKeyedModules [ "org" ];
     programs.emacs.init.usePackage.org-jira = {
       enable = true;
       setopt = {

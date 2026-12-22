@@ -1,8 +1,8 @@
-{ inputs, ... }:
+{ self, ... }:
 
 {
   flake.homeModules.jira = {
-    imports = [ inputs.self.homeModules.org ];
+    imports = self.mkKeyedModules [ "org" ];
     programs.emacs.init.usePackage.org-jira = {
       enable = true;
       setopt = {

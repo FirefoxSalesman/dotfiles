@@ -1,13 +1,10 @@
-{ inputs, ... }:
+{ self, ... }:
 {
   flake.homeModules.webAgent = {
-    imports = with inputs.self.homeModules; [
-      gptel
-      popper
-      {
-        key = "qutebrowser";
-        import = [ inputs.self.homeModules.qutebrowser ];
-      }
+    imports = self.mkKeyedModules [
+      "gptel"
+      "popper"
+      "qutebrowser"
     ];
     programs.emacs.init.usePackage = {
       gptel.config = ''

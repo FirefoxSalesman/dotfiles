@@ -1,10 +1,10 @@
-{ inputs, ... }:
+{ self, ... }:
 {
   flake.homeModules = {
     wm =
       { lib, ... }:
       {
-        imports = [ inputs.self.homeModules.projectManagement ];
+        imports = self.mkKeyedModules [ "projectManagement" ];
         programs.emacs.init.usePackage.javelin = {
           enable = true;
           hook = [
@@ -31,7 +31,7 @@
         };
       };
     exwm = { lib, ... }: {
-      imports = [ inputs.self.homeModules.wm ];
+      imports = self.mkKeyedModules [ "wm" ];
       programs.emacs.init.usePackage.exwm.custom.exwm-input-prefix-keys = lib.mkForce [
         '''?\s-1''
         '''?\s-2''

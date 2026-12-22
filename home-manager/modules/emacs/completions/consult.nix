@@ -1,8 +1,8 @@
-{ inputs, ... }:
+{ self, ... }:
 
 {
   flake.homeModules.vertico = {
-    imports = [ inputs.self.homeModules.icons ];
+    imports = self.mkKeyedModules [ "icons" ];
     programs.emacs.init = {
       completions.smallExtras = {
         enable = true;
@@ -13,7 +13,7 @@
           hook = [
             {
               names = [ "minibuffer-setup" ];
-              actions = [ "'consult-initial-narrow" ];
+              actions = [ "'" ];
             }
           ];
           command = [

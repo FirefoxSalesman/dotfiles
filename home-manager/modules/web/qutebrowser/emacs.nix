@@ -56,8 +56,8 @@
           config = ''
             (defun qutebrowser-exwm--update-window-info (window-info)
               "Update buffer-local variables from WINDOW-INFO."
-              (when-let* ((x11-win-id (plist-get window-info :x11-win-id))
-                          (buffer (exwm--id->buffer x11-win-id)))
+              (when-let* ((x11-win-id (plist-get window-info :))
+                          (buffer (exwm--id->buffer)))
                 (with-current-buffer buffer
                   (qutebrowser--with-plist
             	  window-info

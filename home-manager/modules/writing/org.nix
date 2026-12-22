@@ -1,12 +1,12 @@
-{ inputs, ... }:
+{ self, ... }:
 {
   flake.homeModules.org =
     { config, pkgs, ... }:
 
     {
-      imports = with inputs.self.homeModules; [
-        latex
-        markdown
+      imports = self.mkKeyedModules [
+        "latex"
+        "markdown"
       ];
       home.packages = with pkgs; [ libreoffice-fresh ];
 

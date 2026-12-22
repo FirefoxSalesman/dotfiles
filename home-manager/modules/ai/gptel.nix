@@ -1,4 +1,4 @@
-{ inputs, ... }:
+{ inputs, self, ... }:
 
 {
   perSystem =
@@ -46,9 +46,9 @@
       ...
     }:
     {
-      imports = with inputs.self.homeModules; [
-        org
-        popper
+      imports = self.mkKeyedModules [
+        "org"
+        "popper"
       ];
       home.packages = [
         pkgs.ollama

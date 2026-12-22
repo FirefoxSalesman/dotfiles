@@ -1,12 +1,9 @@
-{ inputs, ... }:
+{ self, ... }:
 {
   flake.homeModules.web = {
-    imports = [
-      inputs.self.homeModules.eww
-      {
-        key = "qutebrowser";
-        imports = [ inputs.self.homeModules.qutebrowser ];
-      }
+    imports = self.mkKeyedModules [
+      "eww"
+      "qutebrowser"
     ];
     programs.emacs.init.usePackage.browse-url = {
       enable = true;

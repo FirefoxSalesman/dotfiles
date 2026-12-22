@@ -1,11 +1,11 @@
-{ inputs, ... }:
+{ self, ... }:
 {
   flake.homeModules.sage =
     { pkgs, ... }:
     {
-      imports = with inputs.self.homeModules; [
-        popper
-        python
+      imports = self.mkKeyedModules [
+        "popper"
+        "python"
       ];
       home.file.".config/sage/ipython-5.0.0/profile_default/startup/00nix.py".text = ''
         # Combo functions

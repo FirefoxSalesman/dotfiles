@@ -1,4 +1,4 @@
-{ inputs, ... }:
+{ self, inputs, ... }:
 
 {
   perSystem =
@@ -21,7 +21,7 @@
     };
 
   flake.homeModules.voice = { pkgs, ... }: {
-    imports = [ inputs.self.homeModules.hydra ];
+    imports = self.mkKeyedModules [ "hydra" ];
     programs.emacs.init.usePackage = {
       whisper = {
         enable = true;
@@ -31,6 +31,8 @@
         config = ''
           (require 'phony)
           (remove-hook 'whisper-before-transcription-hook #'whisper--check-buffer-read-only-p)
+          (add-hook 'whisper-before-transcription-hook #'sacha-whisper-prepare-grammar)
+          (advice-add 'whisper-command :filter-return #'sacha-whisper-add-grammar-args)
         '';
         extraConfig = ''
           :pretty-hydra
@@ -54,7 +56,13 @@
           "Wd" = "'sacha-whisper-dictation-mode";
         };
         preface = ''
+          (require 'cl-lib)
+          (require 'subr-x)
+          (require 'seq)
+          (require 'phony)
           (require 'phony-parser)
+          (require 'phony-model)
+          (require 'phony-pattern)
           (define-error 'sacha-phony-not-parsed "Sentence not parsed." 'error)
           
           (defvar sacha-whisper-current-mode 'command
@@ -174,6 +182,373 @@
             (interactive)
             (setq sacha-whisper-current-mode 'dictation)
             (message "Whisper: dictation mode"))
+          
+          ;;; Phony command grammar for whisper.cpp
+          
+          (defvar sacha-whisper--grammar-file nil
+            "GBNF grammar file for the current command-mode whisper recording.")
+          
+          (defvar sacha-whisper--grammar-path nil
+            "Reusable temporary file path for generated whisper GBNF grammars.")
+          
+          (defconst sacha-whisper-grammar--not-found (make-symbol "not-found"))
+          
+          (defvar sacha-whisper-grammar--nullable-memo nil)
+          (defvar sacha-whisper-grammar--rule-memo nil)
+          (defvar sacha-whisper-grammar--rule-visiting nil)
+          
+          (defun sacha-whisper-grammar--make-seq (nodes)
+            "Return normalized sequence AST for NODES."
+            (if (memq 'none nodes)
+                'none
+              (let ((nodes (delq 'epsilon nodes)))
+                (cond
+                 ((null nodes) 'epsilon)
+                 ((null (cdr nodes)) (car nodes))
+                 (t (cons 'seq nodes))))))
+          
+          (defun sacha-whisper-grammar--make-alt (nodes)
+            "Return normalized alternative AST for NODES."
+            (let ((nodes (cl-remove-duplicates (delq 'none nodes) :test #'eq)))
+              (cond
+               ((null nodes) 'none)
+               ((null (cdr nodes)) (car nodes))
+               (t (cons 'alt nodes)))))
+          
+          (defun sacha-whisper-grammar--nullable-p (node)
+            "Return non-nil if AST NODE can match no tokens."
+            (unless sacha-whisper-grammar--nullable-memo
+              (setq sacha-whisper-grammar--nullable-memo (make-hash-table :test #'eq)))
+            (let ((cached (gethash node sacha-whisper-grammar--nullable-memo
+                                   sacha-whisper-grammar--not-found)))
+              (unless (eq cached sacha-whisper-grammar--not-found)
+                (setq cached (and cached t)))
+              (if (eq cached sacha-whisper-grammar--not-found)
+                  (let ((value
+                         (pcase node
+                           ('epsilon t)
+                           ('none nil)
+                           (`(word . ,_) nil)
+                           (`(seq . ,nodes)
+                            (seq-every-p #'sacha-whisper-grammar--nullable-p nodes))
+                           (`(alt . ,nodes)
+                            (seq-some #'sacha-whisper-grammar--nullable-p nodes))
+                           (`(opt . ,_) t)
+                           (`(star . ,_) t)
+                           (`(plus . ,child)
+                            (sacha-whisper-grammar--nullable-p child))
+                           (_ (error "Unknown grammar AST node: %S" node)))))
+                    (puthash node value sacha-whisper-grammar--nullable-memo)
+                    value)
+                cached)))
+          
+          (defun sacha-whisper-grammar--make-opt (node)
+            "Return optional AST for NODE."
+            (cond
+             ((memq node '(none epsilon)) 'epsilon)
+             ((sacha-whisper-grammar--nullable-p node) node)
+             (t (cons 'opt node))))
+          
+          (defun sacha-whisper-grammar--make-star (node)
+            "Return zero-or-more AST for NODE."
+            (if (memq node '(none epsilon))
+                'epsilon
+              (cons 'star node)))
+          
+          (defun sacha-whisper-grammar--make-plus (node)
+            "Return one-or-more AST for NODE."
+            (cond
+             ((eq node 'none) 'none)
+             ((eq node 'epsilon) 'epsilon)
+             (t (cons 'plus node))))
+          
+          (defun sacha-whisper-grammar--quote-char (char)
+            "Return a GBNF literal matching CHAR."
+            (concat "\""
+                    (pcase char
+                      (?\" "\\\"")
+                      (?\\ "\\\\")
+                      (_ (char-to-string char)))
+                    "\""))
+          
+          (defun sacha-whisper-grammar--char-expr (char)
+            "Return GBNF expression matching CHAR case-insensitively for letters."
+            (cond
+             ((and (>= char ?a) (<= char ?z))
+              (format "[%c%c]" char (- char 32)))
+             ((and (>= char ?A) (<= char ?Z))
+              (format "[%c%c]" char (+ char 32)))
+             (t (sacha-whisper-grammar--quote-char char))))
+          
+          (defun sacha-whisper-grammar--word-ast (word)
+            "Return AST for literal token WORD."
+            (let ((normalized (sacha-phony-sanitize-literal word)))
+              (if (string-empty-p normalized)
+                  '(word . "ppunct")
+                (cons 'word
+                      (concat "opunct "
+                              (mapconcat (lambda (char)
+                                           (concat (sacha-whisper-grammar--char-expr char)
+                                                   " opunct"))
+                                         normalized
+                                         " "))))))
+          
+          (defun sacha-whisper-grammar--literal-ast (string)
+            "Return AST for literal STRING."
+            (sacha-whisper-grammar--make-seq
+             (mapcar #'sacha-whisper-grammar--word-ast (string-split (or string "")))))
+          
+          (defun sacha-whisper-grammar--pattern-ast (pattern)
+            "Return AST for phony PATTERN."
+            (cond
+             ((phony-pattern--literal-p pattern)
+              (sacha-whisper-grammar--literal-ast
+               (phony-pattern--literal-string pattern)))
+             ((phony-pattern--sequence-p pattern)
+              (sacha-whisper-grammar--make-seq
+               (mapcar #'sacha-whisper-grammar--pattern-ast
+                       (phony-pattern--sequence-patterns pattern))))
+             ((phony-pattern--alternative-p pattern)
+              (sacha-whisper-grammar--make-alt
+               (mapcar #'sacha-whisper-grammar--pattern-ast
+                       (phony-pattern--alternative-patterns pattern))))
+             ((phony-pattern--optional-p pattern)
+              (sacha-whisper-grammar--make-opt
+               (sacha-whisper-grammar--pattern-ast
+                (phony-pattern--optional-pattern pattern))))
+             ((phony-pattern--one-or-more-p pattern)
+              (sacha-whisper-grammar--make-plus
+               (sacha-whisper-grammar--pattern-ast
+                (phony-pattern--one-or-more-pattern pattern))))
+             ((phony-pattern--zero-or-more-p pattern)
+              (sacha-whisper-grammar--make-star
+               (sacha-whisper-grammar--pattern-ast
+                (phony-pattern--zero-or-more-pattern pattern))))
+             ((phony-pattern--argument-p pattern)
+              (sacha-whisper-grammar--pattern-ast
+               (phony-pattern--argument-pattern pattern)))
+             ((phony-pattern--rule-p pattern)
+              (let ((rule (phony--resolved (phony-pattern--rule-reference pattern))))
+                (if rule
+                    (sacha-whisper-grammar--rule-ast rule)
+                  'none)))
+             ((phony-pattern--builtin-word-p pattern)
+              '(word . "anyword"))
+             ((phony-pattern--builtin-phrase-p pattern)
+              (sacha-whisper-grammar--make-plus '(word . "anyword")))
+             (t (error "Unknown phony pattern: %S" pattern))))
+          
+          (defun sacha-whisper-grammar--rule-ast (rule)
+            "Return AST for phony RULE."
+            (cond
+             ((null rule) 'none)
+             ((not (phony--rule-active-p rule)) 'none)
+             ((gethash rule sacha-whisper-grammar--rule-memo))
+             ((gethash rule sacha-whisper-grammar--rule-visiting)
+              (error "Phony rule cycle in grammar: %s" (phony--rule-name rule)))
+             (t
+              (puthash rule t sacha-whisper-grammar--rule-visiting)
+              (unwind-protect
+                  (let ((ast
+                         (cond
+                          ((phony--procedure-rule-p rule)
+                           (sacha-whisper-grammar--pattern-ast
+                            (phony--procedure-rule-pattern rule)))
+                          ((phony--dictionary-p rule)
+                           (sacha-whisper-grammar--make-alt
+                            (mapcar (lambda (entry)
+                                      (sacha-whisper-grammar--literal-ast
+                                       (if (consp entry) (car entry) entry)))
+                                    (phony--dictionary-mapping rule))))
+                          ((phony--open-rule-p rule)
+                           (sacha-whisper-grammar--make-alt
+                            (mapcar #'sacha-whisper-grammar--rule-ast
+                                    (phony--open-rule-effective-alternatives rule))))
+                          ((phony--interface-rule-p rule)
+                           (let ((provider (phony--interface-resolved-provider rule)))
+                             (if provider
+                                 (sacha-whisper-grammar--rule-ast provider)
+                               'none)))
+                          (t (error "Unknown phony rule type: %S" rule)))))
+                    (puthash rule ast sacha-whisper-grammar--rule-memo)
+                    ast)
+                (remhash rule sacha-whisper-grammar--rule-visiting)))))
+          
+          (defun sacha-whisper-grammar--root-ast (grammar)
+            "Return AST for active interactive commands in GRAMMAR."
+            (let* ((entries
+                    (seq-keep
+                     (lambda (rule)
+                       (when (and (phony--procedure-rule-p rule)
+                                  (phony--interactive-p rule)
+                                  (phony--rule-active-p rule))
+                         (let ((ast (sacha-whisper-grammar--rule-ast rule)))
+                           (unless (eq ast 'none)
+                             (cons rule ast)))))
+                     (phony--get-rules grammar)))
+                   (group
+                    (lambda (begin end)
+                      (sacha-whisper-grammar--make-alt
+                       (seq-map
+                        #'cdr
+                        (seq-filter
+                         (lambda (entry)
+                           (let ((rule (car entry)))
+                             (and (eq (and (phony--procedure-rule-anchor-beginning-p rule)
+                                           t)
+                                      begin)
+                                  (eq (and (phony--procedure-rule-anchor-end-p rule)
+                                           t)
+                                      end))))
+                         entries))))))
+              (let* ((lonely (funcall group t t))
+                     (first (funcall group t nil))
+                     (middle (funcall group nil nil))
+                     (last (funcall group nil t))
+                     (anchored
+                      (sacha-whisper-grammar--make-seq
+                       (list (sacha-whisper-grammar--make-opt first)
+                             (sacha-whisper-grammar--make-star middle)
+                             (sacha-whisper-grammar--make-opt last)))))
+                (sacha-whisper-grammar--make-alt (list lonely anchored)))))
+          
+          (defun sacha-whisper-grammar--render (root)
+            "Render AST ROOT as a GBNF grammar string, or nil if empty."
+            (let ((memo (make-hash-table :test #'eq))
+                  (counter 0)
+                  (lines '())
+                  (sacha-whisper-grammar--nullable-memo (make-hash-table :test #'eq)))
+              (cl-labels
+                  ((emit (name body)
+                         (push (format "%s ::= %s" name body) lines))
+                   (new-name ()
+                             (setq counter (1+ counter))
+                             (format "r%d" counter))
+                   (n-name (node)
+                           (cond
+                            ((memq node '(none epsilon)) nil)
+                            ((not (eq (gethash node memo sacha-whisper-grammar--not-found)
+                                      sacha-whisper-grammar--not-found))
+                             (gethash node memo))
+                            (t
+                             (let ((name (n-name-1 node)))
+                               (puthash node name memo)
+                               name))))
+                   (n-name-1 (node)
+                             (pcase node
+                               (`(word . ,expr)
+                                (let ((name (new-name)))
+                                  (emit name expr)
+                                  name))
+                               (`(seq . ,nodes)
+                                (let ((alternatives '())
+                                      (rest nodes))
+                                  (while rest
+                                    (let* ((child (car rest))
+                                           (tail (cdr rest))
+                                           (child-name (n-name child)))
+                                      (when child-name
+                                        (let ((production child-name))
+                                          (dolist (later tail)
+                                            (let ((later-name (n-name later)))
+                                              (when later-name
+                                                (setq production
+                                                      (concat
+                                                       production
+                                                       " "
+                                                       (if (sacha-whisper-grammar--nullable-p
+                                                            later)
+                                                           (format "(sp %s)?" later-name)
+                                                         (format "sp %s" later-name)))))))
+                                          (push production alternatives)))
+                                      (setq rest (if (sacha-whisper-grammar--nullable-p child)
+                                                     tail
+                                                   nil))))
+                                  (when alternatives
+                                    (let ((name (new-name)))
+                                      (emit name (string-join (nreverse alternatives)
+                                                              " | "))
+                                      name))))
+                               (`(alt . ,nodes)
+                                (let ((names (delq nil (mapcar #'n-name nodes))))
+                                  (when names
+                                    (let ((name (new-name)))
+                                      (emit name (string-join names " | "))
+                                      name))))
+                               (`(opt . ,child)
+                                (n-name child))
+                               (`(star . ,child)
+                                (when-let* ((child-name (n-name child)))
+                                  (let ((name (new-name)))
+                                    (emit name (format "%s (sp %s)*"
+                                                       child-name child-name))
+                                    name)))
+                               (`(plus . ,child)
+                                (when-let* ((child-name (n-name child)))
+                                  (let ((name (new-name)))
+                                    (emit name (format "%s (sp %s)*"
+                                                       child-name child-name))
+                                    name)))
+                               (_ (error "Unknown grammar AST node: %S" node)))))
+                (when-let* ((root-name (n-name root)))
+                  (emit "root" (format "ows %s ows" root-name))
+                  (emit "ows" "[ \\t\\r\\n]*")
+                  (emit "sp" "[ \\t\\r\\n]+")
+                  (emit "punct" "[.,!?:-]")
+                  (emit "opunct" "punct*")
+                  (emit "ppunct" "punct+")
+                  (emit "anyword" "[^ \\t\\r\\n]+")
+                  (concat (string-join (nreverse lines) "\n") "\n")))))
+          
+          (defun sacha-whisper-grammar-string ()
+            "Return a GBNF grammar for active phony commands, or nil if empty."
+            (when (or phony--exported-grammar (fboundp 'phony--finalize-grammar))
+              (let* ((sacha-whisper-grammar--nullable-memo (make-hash-table :test #'eq))
+                     (sacha-whisper-grammar--rule-memo (make-hash-table :test #'eq))
+                     (sacha-whisper-grammar--rule-visiting (make-hash-table :test #'eq))
+                     (grammar (or phony--exported-grammar (phony--finalize-grammar)))
+                     (root (sacha-whisper-grammar--root-ast grammar)))
+                (unless (eq root 'none)
+                  (sacha-whisper-grammar--render root)))))
+          
+          (defun sacha-whisper-prepare-grammar ()
+            "Prepare a whisper.cpp GBNF grammar for the current recording."
+            (setq sacha-whisper--grammar-file nil)
+            (when (eq sacha-whisper-current-mode 'command)
+              (condition-case err
+                  (when-let* ((grammar (sacha-whisper-grammar-string)))
+                    (let ((file (or sacha-whisper--grammar-path
+                                    (setq sacha-whisper--grammar-path
+                                          (make-temp-file "sacha-whisper-phony-" nil
+                                                          ".gbnf")))))
+                      (with-temp-file file
+                        (insert grammar))
+                      (setq sacha-whisper--grammar-file file)))
+                (error
+                 (message "Whisper: could not build phony grammar: %s"
+                          (error-message-string err))))))
+          
+          (defun sacha-whisper-whispercpp-command-p (command)
+            "Return non-nil if COMMAND invokes the whisper.cpp CLI."
+            (let ((program (car command)))
+              (and (stringp program)
+                   (member (file-name-nondirectory program)
+                           '("whisper-cli" "whisper-cli.exe"
+                             "main" "main.exe" "whisper-cpp")))))
+          
+          (defun sacha-whisper-add-grammar-args (command)
+            "Append phony GBNF grammar arguments to whisper.cpp COMMAND."
+            (if (and (eq sacha-whisper-current-mode 'command)
+                     (not (bound-and-true-p whisper-server-mode))
+                     sacha-whisper--grammar-file
+                     (file-readable-p sacha-whisper--grammar-file)
+                     (sacha-whisper-whispercpp-command-p command)
+                     (not (member "--grammar" command)))
+                (append command
+                        (list "--grammar" sacha-whisper--grammar-file
+                              "--grammar-rule" "root"
+                              "--grammar-penalty" "100"))
+              command))
           
           (defmacro efs/jarvis (name pattern &rest rest)
             "Define a phony command prefaced with `jarvis'."

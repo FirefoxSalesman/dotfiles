@@ -1,11 +1,11 @@
-{ inputs, self, ... }:
+{ self, ... }:
 {
   flake.homeModules.gptelPersonal =
     { pkgs, config, ... }:
     {
-      imports = with inputs.self.homeModules; [
-        gptel
-        sops
+      imports = self.mkKeyedModules [
+        "gptel"
+        "sops"
       ];
       programs.emacs.init.usePackage.gptel.config = ''
         (gptel-make-gh-copilot "copilot")

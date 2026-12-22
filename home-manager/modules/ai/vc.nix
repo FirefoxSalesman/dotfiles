@@ -1,11 +1,11 @@
-{ inputs, ... }:
+{ self, ... }:
 {
   flake.homeModules.gptelVc =
     { pkgs, lib, ... }:
     {
-      imports = with inputs.self.homeModules; [
-        gptel
-        vc
+      imports = self.mkKeyedModules [
+        "gptel"
+        "vc"
       ];
       programs = {
         mcp.servers.jj = {

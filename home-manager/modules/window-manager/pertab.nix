@@ -1,4 +1,4 @@
-{ inputs, ... }:
+{ self, inputs, ... }:
 
 {
   perSystem =
@@ -118,12 +118,7 @@
       };
     };
     exwm = { lib, ... }: {
-      imports = [
-        {
-          key = "tabBar";
-          imports = [ inputs.self.homeModules.tabBar ];
-        }
-      ];
+      imports = self.mkKeyedModules [ "tabBar" ];
       programs.emacs.init.usePackage.exwm.custom.exwm-input-prefix-keys = lib.mkForce [
         '''?\s-o''
         '''?\s-c''

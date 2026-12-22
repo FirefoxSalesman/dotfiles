@@ -1,4 +1,4 @@
-{ inputs, ... }:
+{ self, ... }:
 {
   flake.homeModules = {
     wm.programs.emacs.init = {
@@ -84,7 +84,7 @@
       };
     };
     exwm = { lib, ... }: {
-      imports = [ inputs.self.homeModules.wm ];
+      imports = self.mkKeyedModules [ "wm" ];
       programs.emacs.init.usePackage.exwm.custom.exwm-input-prefix-keys = lib.mkForce [
         '''?\s-\H-i''
         '''?\s-\H-n''

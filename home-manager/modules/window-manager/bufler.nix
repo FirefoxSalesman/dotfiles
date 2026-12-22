@@ -1,14 +1,11 @@
-{ inputs, ... }:
+{ self, ... }:
 {
   flake.homeModules = {
     bufler = {
-      imports = with inputs.self.homeModules; [
-        projectManagement
-        hydra
-        {
-          key = "tabBar";
-          imports = [ inputs.self.homeModules.tabBar ];
-        }
+      imports = self.mkKeyedModules [
+        "projectManagement"
+        "hydra"
+        "tabBar"
       ];
       programs.emacs.init.usePackage = {
         bufler = {
@@ -204,7 +201,7 @@
       };
     };
     exwm = { lib, ... }: {
-      imports = [ inputs.self.homeModules.bufler ];
+      imports = self.mkKeyedModules [ "bufler" ];
       programs.emacs.init.usePackage.exwm.custom.exwm-input-prefix-keys = lib.mkForce [
         '''?\s-b''
         '''?\s-f''

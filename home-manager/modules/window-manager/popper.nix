@@ -1,7 +1,7 @@
-{ inputs, ... }:
+{ self, ... }:
 {
   flake.homeModules = {
-    imports = [ inputs.self.homeModules.projectManagement ];
+    imports = self.mkKeyedModules [ "projectManagement" ];
     popper.programs.emacs.init.usePackage.popper = {
       enable = true;
       hook = [
@@ -35,7 +35,7 @@
       };
     };
     exwm = { lib, ... }: {
-      imports = [ inputs.self.homeModules.popper ];
+      imports = self.mkKeyedModules [ "popper" ];
       programs.emacs.init.usePackage.exwm.custom.exwm-input-prefix-keys = lib.mkForce [
         "?\\s-'"
         '''?\s-\"''

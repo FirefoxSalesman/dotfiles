@@ -1,10 +1,10 @@
-{ inputs, ... }:
+{ self, ... }:
 {
   flake.homeModules.citations =
     { config, pkgs, ... }:
 
     {
-      imports = with inputs.self.homeModules; [ denote ];
+      imports = self.mkKeyedModules [ "denote" ];
       programs.emacs.init = {
         writing.citar = true;
         completions.tempel.templates.org-mode.ci =
