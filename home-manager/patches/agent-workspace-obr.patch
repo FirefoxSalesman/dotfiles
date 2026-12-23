@@ -1,0 +1,1319 @@
+--- a/agent-workspace-activity.el
++++ b/agent-workspace-activity.el
+@@ -85,7 +85,7 @@
+     ("sed" "-i" "--in-place")
+     ("find" "-delete" "-exec" "-execdir" "-ok" "-okdir" "-fprint" "-fprint0" "-fprintf" "-fls")
+     "git log" "git show" "git diff" "git status" "git blame" "git grep" "git ls-files"
+-    "bd show" "bd list" "bd ready" "bd search")
++    "obr show" "obr list" "obr ready" "obr search" "obr audit")
+   "Commands that only read: an agent running one reads, in its minimap lane.
+ 
+ Commands that only read: an agent running one reads, in its minimap lane
+--- a/agent-workspace-handover.el
++++ b/agent-workspace-handover.el
+@@ -38,11 +38,11 @@
+ ;; the builders.  Every agent is told the project's roles and their labels.
+ ;; Each agent is told how: the issue's label changed from its role's to the
+ ;; next one's,
+-;; the issue open again and unassigned, what they need in its notes (bd, as
++;; the issue open again and unassigned, what they need in its notes (obr, as
+ ;; itself: Beads' history says who did what); a reviewer asking for changes
+ ;; gives it back to the builder who made it.  The first free agent of that role
+ ;; takes it: the room offers it you ([Give it to ken], once per issue, when one
+-;; is free), or it takes it itself with its loop on.  Claiming is bd's,
++;; is free), or it takes it itself with its loop on.  Claiming is obr's,
+ ;; atomic: two agents never get the same issue.  The room says each hand-over
+ ;; (room.el, as the issue changed: its label moved, open again).
+ ;;
+@@ -130,7 +130,7 @@
+   "How AGENT hands an issue on, if its role hands to others: in what it's told.
+ Not the crew as its session starts (it changes while it runs: an agent
+ made, forgotten, gone home): the roles its hands-to names, in order,
+-each with its bd command, to hand to the first the crew has an agent of
++each with its obr command, to hand to the first the crew has an agent of
+ then (`bin/agent-workspace status' says), else to tell you; with `any',
+ the role it's for of those; its returns-to the same for work going
+ back.  While agents may not talk (`agent-workspace-agents-talk'), that it
+@@ -147,7 +147,7 @@
+          (status (format "%s status says who is in it now; asleep counts, gone home doesn't"
+                          agent-workspace-command))
+          (command (lambda (to assignee)
+-                    (format "bd update ID %s--add-label %s --status open --assignee %s --append-notes \"...\""
++                    (format "obr update ID %s--add-label %s --status open --assignee %s --append-notes \"...\""
+                             (mapconcat (lambda (label) (format "--remove-label %s " label)) mine "")
+                             (car (agent-workspace--role-labels project to))
+                             assignee)))
+@@ -189,7 +189,7 @@
+ project's roles list them), the issue open again and unassigned, what they need in its notes: %s. Then \
+ tell the user, and end your turn: the first free agent of that role takes it."
+                         status
+-                        (format "bd update ID %s--add-label LABEL --status open --assignee \"\" --append-notes \"...\""
++                        (format "obr update ID %s--add-label LABEL --status open --assignee \"\"; obr comments add ID --message \"...\""
+                                 (mapconcat (lambda (label) (format "--remove-label %s " label)) mine ""))))
+            ((null (cdr next))
+             (format " When your part of an issue is done, hand it to the %ss, if the crew has one (%s): \
+@@ -209,10 +209,10 @@
+        (when back
+          (if (null (cdr back))
+              (format " When it must go back instead (changes asked, a test failing), give it back to the \
+-%ss, assigned to the one who made it (its notes or bd history ID say who): %s."
++%ss, assigned to the one who made it (its notes or obr audit log ID say who): %s."
+                      (car back) (funcall command (car back) "NAME"))
+            (format " When it must go back instead (changes asked, a test failing), give it back to the \
+-first of these roles the crew has an agent of, assigned to the one who made it (its notes or bd history \
++first of these roles the crew has an agent of, assigned to the one who made it (its notes or obr audit log \
+ ID say who):%s" (funcall listed back "NAME")))))))))
+ 
+ 
+@@ -338,7 +338,7 @@
+ 
+ (defun agent-workspace-offer-take (project id name)
+   "PROJECT's ready issue ID given to the agent NAME: free, it takes it now;
+-working, after its turn.  Claimed for it in bd at once, its branch for it
++working, after its turn.  Claimed for it in obr at once, its branch for it
+ first (`agent-workspace-give-issue'): refused if another agent has it, or
+ its worktree has changes not committed."
+   (let ((issue (or (agent-workspace--still-ready project id name) (user-error "%s is not ready any more" id)))
+--- a/agent-workspace-issues.el
++++ b/agent-workspace-issues.el
+@@ -225,28 +225,20 @@
+ ;; ====== FETCHING ======
+ 
+ (defun agent-workspace--bd (dir args callback)
+-  "Run bd with ARGS in DIR, in the background;
+-CALLBACK with its JSON (a list of alists), or the symbol `error' and its
+-output.  The process, marked with its project
+-\(`agent-workspace--issues-stop')."
+-  (let* ((output (generate-new-buffer " *agent-workspace bd*"))
+-         (default-directory dir)
+-         (process
+-          (make-process
+-           :name "agent-workspace-bd" :buffer output
+-           :command (cons "bd" args) :connection-type 'pipe :noquery t
+-           :stderr (get-buffer-create " *agent-workspace bd errors*")
+-           :sentinel (lambda (process _event)
+-                       (unless (process-live-p process)
+-                         (let ((text (with-current-buffer output (buffer-string))))
+-                           (kill-buffer output)
+-                           (funcall callback
+-                                    (if (eql (process-exit-status process) 0)
+-                                        (condition-case nil
+-                                            (json-parse-string text :object-type 'alist :array-type 'list
+-                                                               :null-object nil :false-object nil)
+-                                          (error 'error))
+-                                      'error))))))))
++  "Run the tracker with ARGS in DIR, in the background;
++CALLBACK with its JSON (a list of alists), or the symbol `error'.
++The process, marked with its project (`agent-workspace--issues-stop')."
++  (let ((process
++         (agent-workspace--obr-async
++          dir nil args
++          (lambda (status text)
++            (funcall callback
++                     (if (eql status 0)
++                         (condition-case nil
++                             (json-parse-string text :object-type 'alist :array-type 'list
++                                                :null-object nil :false-object nil)
++                           (error 'error))
++                       'error))))))
+     (process-put process 'agent-workspace-project (agent-workspace--root dir))
+     process))
+ 
+@@ -267,9 +259,9 @@
+ (defun agent-workspace--issues-refresh (project)
+   "PROJECT's issues fetched again (bd, in the background), then drawn."
+   (when-let* ((buffer (and (agent-workspace--app project) (agent-workspace--issues-buffer project))))
+-    (if (not (and (executable-find "bd") (file-directory-p (expand-file-name ".beads" project))))
++    (if (not (agent-workspace--tracker-present-p project))
+         (with-current-buffer buffer
+-          (setq agent-workspace--issues-data (list :error "This project doesn't track its issues with Beads."))
++          (setq agent-workspace--issues-data (list :error "This project doesn't track its issues with obr."))
+           (agent-workspace--issues-redraw project))
+       (with-current-buffer buffer
+         (if agent-workspace--issues-pending
+@@ -378,7 +370,7 @@
+     (agent-workspace--issues-fetch-stop buffer)
+     (with-current-buffer buffer
+       (setq agent-workspace--issues-data
+-            (list :error (format "bd didn't answer in %ss: gr fetches again." agent-workspace-issues-timeout)))
++            (list :error (format "obr didn't answer in %ss: gr fetches again." agent-workspace-issues-timeout)))
+       (agent-workspace--issues-redraw project)
+       (when agent-workspace--issues-again
+         (setq agent-workspace--issues-again nil)
+@@ -458,7 +450,7 @@
+ a ready one its role (:role).  Its role files checked once a second at
+ most for them all (`agent-workspace--roles-checked')."
+   (if (seq-some (lambda (key) (eq (plist-get answers key) 'error)) '(:all :ready :done))
+-      (list :error "bd didn't answer: bd list, in the project, shows why.")
++      (list :error "obr didn't answer: obr list, in the project, shows why.")
+     (let* ((agent-workspace--roles-checked (or agent-workspace--roles-checked t))
+            (all (mapcar #'agent-workspace--issue (plist-get answers :all)))
+            (done (mapcar (lambda (alist) (agent-workspace--issue alist 'closed)) (plist-get answers :done)))
+@@ -1033,72 +1025,15 @@
+      (or (string-empty-p (string-trim output)) (string-match-p "locked" output)))))
+ 
+ (defun agent-workspace--bd-now (project actor args)
+-  "Run bd with ARGS in PROJECT as ACTOR (BEADS_ACTOR), waiting for it.
+-
+-Run bd with ARGS in PROJECT as ACTOR (BEADS_ACTOR), waiting for it, at
+-most `agent-workspace-claim-timeout' seconds: (STATUS . OUTPUT), STATUS
+-its exit status, or `timeout' (stopped); OUTPUT what it printed, only its
+-standard output when it succeeded (its JSON, no warning of its mixed in),
+-its errors first when it failed.  nil without bd or Beads there.
+-Run again, a moment after, when it fails for a moment
+-\(`agent-workspace--bd-for-a-moment-p'), `agent-workspace-bd-tries' times
+-at most, within those seconds: ARGS are ones that can be (a claim, an
+-assignee, a list).  Without bd's backup after a write (BD_BACKUP_ENABLED
+-false): the next bd that writes makes it."
+-  (when (and (executable-find "bd") (file-directory-p (expand-file-name ".beads" project)))
++  "Run the tracker with ARGS in PROJECT as ACTOR, waiting for it.
++(STATUS . OUTPUT), STATUS its exit status, or `timeout'; OUTPUT its JSON
++when it succeeded.  nil without obr there."
++  (when (agent-workspace--tracker-present-p project)
+     (let ((end (+ (float-time) agent-workspace-claim-timeout))
+           (tries agent-workspace-bd-tries)
+           result)
+       (while (progn
+-               (setq result
+-                     (with-temp-buffer
+-                       (let* ((default-directory project)
+-                              ;; bd backs its whole database up after a
+-                              ;; write, at most every 15 minutes, before it
+-                              ;; exits: 10 s and more for a crew's database,
+-                              ;; Emacs waiting (a claim written, its give
+-                              ;; refused at the deadline).
+-                              (process-environment (append (list (concat "BEADS_ACTOR=" actor)
+-                                                                 "BD_BACKUP_ENABLED=false")
+-                                                           process-environment))
+-                              (errors (generate-new-buffer " *agent-workspace-bd-errors*" t))
+-                              (stderr (make-pipe-process :name "agent-workspace-bd-now errors" :buffer errors
+-                                                         :noquery t :sentinel #'ignore))
+-                              ;; Its sentinel not waited for: Emacs runs one
+-                              ;; only while no output waits to be read, any
+-                              ;; process's, and waiting for one that has
+-                              ;; exited reads its own and returns (another's
+-                              ;; kept it from running till the deadline).
+-                              (process (make-process :name "agent-workspace-bd-now" :buffer (current-buffer)
+-                                                     :command (cons "bd" args)
+-                                                     :connection-type 'pipe :noquery t :stderr stderr
+-                                                     :sentinel #'ignore)))
+-                         (unwind-protect
+-                             (progn
+-                               ;; Its errors' pipe read too as it runs (one
+-                               ;; Emacs was busy for as it exited waited
+-                               ;; till the deadline).
+-                               (while (and (process-live-p process) (< (float-time) end))
+-                                 (accept-process-output process 0.05)
+-                                 (when (process-live-p stderr)
+-                                   (accept-process-output stderr 0)))
+-                               (if (process-live-p process)
+-                                   (progn (delete-process process) (cons 'timeout ""))
+-                                 ;; It's not live as soon as it exits, maybe
+-                                 ;; before what it said is read (a busy
+-                                 ;; machine: bd's answer lost, run again):
+-                                 ;; read to its end, then its errors.
+-                                 (accept-process-output process 0)
+-                                 (let ((until (+ (float-time) 0.5)))
+-                                   (while (and (process-live-p stderr) (< (float-time) until))
+-                                     (accept-process-output stderr 0.05)))
+-                                 (let ((status (process-exit-status process)))
+-                                   (cons status (if (eql status 0)
+-                                                    (buffer-string)
+-                                                  (concat (with-current-buffer errors (buffer-string))
+-                                                          (buffer-string)))))))
+-                           (delete-process stderr)
+-                           (kill-buffer errors)))))
++               (setq result (agent-workspace--bd-dispatch project actor args))
+                (and (agent-workspace--bd-for-a-moment-p result)
+                     (> (setq tries (1- tries)) 0)
+                     (< (+ (float-time) 0.3) end)))
+@@ -1123,7 +1058,7 @@
+ bd not answering in `agent-workspace-claim-timeout' seconds, stopped
+ \(maybe after its write): asked what ID is now, so that it's never left
+ claimed and not given.  In progress and AGENT's: claimed, nil.  Else:
+-\"bd didn't answer in 10s, and hadn't claimed it\".  No answer to that
++\"obr didn't answer in 10s, and hadn't claimed it\".  No answer to that
+ either: given back in the background (`agent-workspace--bd-give-back'),
+ unless AGENT held it before (`agent-workspace--holds-p'), which stays
+ AGENT's."
+@@ -1134,9 +1069,9 @@
+       (`(timeout . ,_)
+        (pcase (agent-workspace--bd-claimed project name id)
+          ('yes nil)
+-         ('no (format "bd didn't answer in %ss, and hadn't claimed it" agent-workspace-claim-timeout))
++         ('no (format "obr didn't answer in %ss, and hadn't claimed it" agent-workspace-claim-timeout))
+          (_ (unless held (agent-workspace--bd-give-back agent id))
+-            (format "bd didn't answer in %ss, nor to a look after: %s" agent-workspace-claim-timeout
++            (format "obr didn't answer in %ss, nor to a look after: %s" agent-workspace-claim-timeout
+                     (if held (format "still %s's" name) "its claim given back, if it made one")))))
+       (`(0 . ,_) nil)
+       (`(,_ . ,output) (agent-workspace--bd-why output)))))
+@@ -1188,7 +1123,7 @@
+                (done (agent-workspace--bd-now project was (list "update" id "--assignee" name))))
+           (unless (eql (car done) 0)
+             (let ((text (format "couldn't take %s over, still %s's: %s" id was
+-                                (if (eq (car done) 'timeout) "bd didn't answer"
++                                (if (eq (car done) 'timeout) "obr didn't answer"
+                                   (agent-workspace--bd-why (cdr done))))))
+               (message "%s %s" name text)
+               (when (fboundp 'agent-workspace-room-post)
+@@ -1198,35 +1133,25 @@
+ 
+ (defun agent-workspace--bd-give-back (agent id)
+   "Issue ID, claimed for AGENT:
+-open again, unassigned, if it's still AGENT's and in progress (bd as
+-AGENT, in the background; nothing without bd or Beads in its project).
+-bd failing is said in the room, in its words; not the issue no longer
+-AGENT's (closed, someone else's: bd's 13)."
++open again, unassigned, if it's still AGENT's and in progress."
+   (let* ((project (agent-workspace-agent-project agent))
+-         (name (agent-workspace-agent-name agent))
+-         (default-directory project)
+-         (process-environment (cons (concat "BEADS_ACTOR=" name) process-environment)))
+-    (when (and (executable-find "bd") (file-directory-p (expand-file-name ".beads" project)))
+-      (let ((output (generate-new-buffer " *agent-workspace give back*")))
+-        (condition-case err
+-            (make-process
+-             :name "agent-workspace-give-back" :buffer output :noquery t :connection-type 'pipe
+-             :command (list "bd" "update" id (concat "--if-assignee=" name) "--if-status=in_progress"
+-                            "--status=open" "--assignee=")
+-             :sentinel (lambda (process _event)
+-                         (unless (process-live-p process)
+-                           (let ((status (process-exit-status process))
+-                                 (text (with-current-buffer output (buffer-string))))
+-                             (kill-buffer output)
+-                             (unless (memq status '(0 13))
+-                               (agent-workspace--give-back-failed
+-                                project name id
+-                                (or (seq-find (lambda (line) (not (string-empty-p line)))
+-                                              (mapcar #'string-trim (split-string text "\n")))
+-                                    (format "bd failed (%s)" status))))))))
+-          (error
+-           (kill-buffer output)
+-           (agent-workspace--give-back-failed project name id (error-message-string err))))))))
++         (name (agent-workspace-agent-name agent)))
++    (when (agent-workspace--tracker-present-p project)
++      (condition-case err
++          (pcase (agent-workspace--bd-now project name
++                                          (list "update" id (concat "--if-assignee=" name)
++                                                "--if-status=in_progress" "--status=open" "--assignee="))
++            (`(,(and (pred integerp) status) . ,text)
++             (unless (memq status '(0 13))
++               (agent-workspace--give-back-failed
++                project name id
++                (or (seq-find (lambda (line) (not (string-empty-p line)))
++                              (mapcar #'string-trim (split-string text "\n")))
++                    (format "obr failed (%s)" status)))))
++            (`(timeout . ,_)
++             (agent-workspace--give-back-failed project name id "obr didn't answer")))
++        (error
++         (agent-workspace--give-back-failed project name id (error-message-string err)))))))
+ 
+ (defun agent-workspace--give-back-failed (project name id why)
+   "Issue ID not given back for the agent NAME of PROJECT, WHY:
+@@ -1367,7 +1292,7 @@
+ (defun agent-workspace--bd-command-p (command)
+   "Non-nil if COMMAND, an agent's shell command, may run bd:
+ bd in it, a word of its own (on any of its lines, in a variable)."
+-  (string-match-p "\\(?:^\\|[^[:alnum:]_-]\\)bd\\(?:$\\|[^[:alnum:]_-]\\)" command))
++  (string-match-p "\\(?:^\\|[^[:alnum:]_-]\\)\\(?:bd\\|obr\\)\\(?:$\\|[^[:alnum:]_-]\\)" command))
+ 
+ (defun agent-workspace--issues-watch (agent buffer)
+   "AGENT's session BUFFER followed:
+--- a/agent-workspace-loops.el
++++ b/agent-workspace-loops.el
+@@ -268,7 +268,7 @@
+ 
+ (defun agent-workspace--loop-beads-p (project)
+   "Non-nil if PROJECT's issues are tracked with Beads (bd there to take them)."
+-  (and (executable-find "bd") (file-directory-p (expand-file-name ".beads" project))))
++  (agent-workspace--tracker-present-p project))
+ 
+ (defun agent-workspace--loop-say (agent kind text)
+   "TEXT said in AGENT's room, an entry of KIND."
+@@ -284,44 +284,25 @@
+       "no output"))
+ 
+ (defun agent-workspace--loop-bd (agent args callback)
+-  "Run bd with ARGS as AGENT (BEADS_ACTOR its name), in its project.
+-
+-Run bd with ARGS as AGENT (BEADS_ACTOR its name), in its project, in the
+-background; CALLBACK with (ok . JSON) or (error . WHY)."
+-  (let* ((default-directory (agent-workspace-agent-project agent))
+-         (process-environment (cons (concat "BEADS_ACTOR=" (agent-workspace-agent-name agent))
+-                                    process-environment))
+-         (output (generate-new-buffer " *agent-workspace loop bd*"))
+-         (errors (make-pipe-process :name "agent-workspace-loop-bd errors" :noquery t
+-                                    :buffer (generate-new-buffer " *agent-workspace loop bd errors*"))))
+-    (cl-flet ((done ()
+-                (let ((why (with-current-buffer (process-buffer errors) (buffer-string))))
+-                  (delete-process errors)
+-                  (kill-buffer (process-buffer errors))
+-                  (kill-buffer output)
+-                  why)))
+-      (condition-case err
+-          (make-process
+-           :name "agent-workspace-loop-bd" :buffer output :stderr errors
+-           :command (cons "bd" args) :connection-type 'pipe :noquery t
+-           :sentinel
+-           (lambda (process _event)
+-             (unless (process-live-p process)
+-               (let* ((text (with-current-buffer output (buffer-string)))
+-                      (why (done)))
+-                 (funcall callback
+-                          (if (eql (process-exit-status process) 0)
+-                              (condition-case nil
+-                                  (cons 'ok (json-parse-string text :object-type 'alist :array-type 'list
+-                                                               :null-object nil :false-object nil))
+-                                (error (cons 'error (concat "bd answered no JSON: "
+-                                                            (agent-workspace--loop-line text)))))
+-                            (cons 'error (format "bd %s failed: %s" (car args)
+-                                                 (agent-workspace--loop-line
+-                                                  (if (string-blank-p why) text why))))))))))
+-        (error
+-         (done)
+-         (funcall callback (cons 'error (concat "bd: " (error-message-string err)))))))))
++  "Run the tracker with ARGS as AGENT, in its project, in the background;
++CALLBACK with (ok . JSON) or (error . WHY)."
++  (condition-case err
++      (agent-workspace--obr-async
++       (agent-workspace-agent-project agent)
++       (agent-workspace-agent-name agent)
++       args
++       (lambda (status text)
++         (funcall callback
++                  (if (eql status 0)
++                      (condition-case nil
++                          (cons 'ok (json-parse-string text :object-type 'alist :array-type 'list
++                                                       :null-object nil :false-object nil))
++                        (error (cons 'error (concat "obr answered no JSON: "
++                                                    (agent-workspace--loop-line text)))))
++                    (cons 'error (format "obr %s failed: %s" (car args)
++                                         (agent-workspace--loop-line text)))))))
++    (error
++     (funcall callback (cons 'error (concat "obr: " (error-message-string err)))))))
+ 
+ ;; ====== TAKING THE NEXT ISSUE ======
+ 
+@@ -690,9 +671,10 @@
+ 
+ WATCH's file-notify watches of PROJECT's .beads (the folder: files made
+ there; its last-touched: what bd changes), added where missing or gone."
+-  (let* ((beads (expand-file-name ".beads" project))
++  (let* ((obr (expand-file-name ".obr" project))
++         (plan (expand-file-name "PLAN.org" project))
+          (watches (seq-filter (lambda (entry) (file-notify-valid-p (car entry))) (plist-get watch :notify))))
+-    (dolist (file (list beads (expand-file-name "last-touched" beads)))
++    (dolist (file (list obr (expand-file-name "obr.db" obr) plan))
+       (when (and (file-exists-p file) (not (rassoc file watches)))
+         (when-let* ((descriptor (condition-case nil
+                                     (file-notify-add-watch file '(change)
+@@ -818,7 +800,7 @@
+         (user-error "%s's role, %s, has no labels: no issue is its to take"
+                     (agent-workspace-agent-name agent) (agent-workspace-agent-role agent)))
+       (unless (agent-workspace--loop-beads-p project)
+-        (user-error "%s doesn't track its issues with Beads: a loop takes them"
++        (user-error "%s doesn't track its issues with obr: a loop takes them"
+                     (file-name-nondirectory (directory-file-name project)))))
+     (unless (eq on (agent-workspace-agent-loop agent))
+       (setf (agent-workspace-agent-loop agent) on)
+--- a/agent-workspace-monitors.el
++++ b/agent-workspace-monitors.el
+@@ -1758,7 +1758,7 @@
+                                         :at (plist-get check :at)))
+         (condition-case err
+             (plist-put (plist-get monitor :check) :process
+-                       (agent-workspace--monitor-process root name (if issue (list "bd" "show" issue "--json")
++                       (agent-workspace--monitor-process root name (if issue (list "obr" "show" issue "--json")
+                                                                      (cadr when))
+                                                          agent-workspace--monitor-run-timeout done))
+           (file-error
+--- a/agent-workspace-obr.el
++++ b/agent-workspace-obr.el
+@@ -0,0 +1,459 @@
++;;; agent-workspace-obr.el --- obr in Beads' place  -*- lexical-binding: t; -*-
++
++;; Adapter: the agent workspace still asks with Beads' argv and JSON shapes;
++;; this file runs obr and unwraps its answers.
++
++;;; Code:
++
++(require 'cl-lib)
++(require 'seq)
++(require 'subr-x)
++(require 'json)
++
++(defun agent-workspace--obr-parse (text)
++  "TEXT as Lisp JSON, or nil."
++  (condition-case nil
++      (json-parse-string text :object-type 'alist :array-type 'list
++                         :null-object nil :false-object nil)
++    (error nil)))
++
++(defun agent-workspace--obr-encode (data)
++  "DATA as a JSON string."
++  (json-encode data))
++
++(defun agent-workspace--obr-env (actor)
++  "Process environment for obr, ACTOR its --actor when given."
++  (append '("RUST_LOG=error")
++          (when (and actor (not (string-empty-p actor)))
++            (list (concat "OBR_ACTOR=" actor)))
++          process-environment))
++
++(defun agent-workspace--obr-command (actor args)
++  "obr ARGV: --json, --actor ACTOR, then ARGS."
++  (append (list "obr")
++          (when (and actor (not (string-empty-p actor)))
++            (list "--actor" actor))
++          '("--json")
++          args))
++
++(defun agent-workspace--tracker-present-p (project)
++  "Non-nil if PROJECT has an obr workspace (`obr where')."
++  (and (executable-find "obr")
++       (let ((default-directory project)
++             (process-environment (agent-workspace--obr-env nil)))
++         (eql 0 (process-file "obr" nil nil nil "where" "--json")))))
++
++(defun agent-workspace--obr-run (dir actor args)
++  "Run obr ARGS in DIR as ACTOR: (STATUS . OUTPUT)."
++  (let ((default-directory dir)
++        (process-environment (agent-workspace--obr-env actor)))
++    (with-temp-buffer
++      (cons (apply #'process-file "obr" nil t nil
++                   (append (when (and actor (not (string-empty-p actor)))
++                             (list "--actor" actor))
++                           '("--json")
++                           args))
++            (buffer-string)))))
++
++(defun agent-workspace--obr-flag (args name)
++  "The value of --NAME in ARGS, or of --NAME=VALUE, else nil."
++  (or (cadr (member name args))
++      (when-let* ((hit (seq-find (lambda (arg) (string-prefix-p (concat name "=") arg)) args)))
++        (substring hit (1+ (length name))))))
++
++(defun agent-workspace--obr-flags (args name)
++  "Every value of --NAME in ARGS."
++  (let (values)
++    (while args
++      (cond ((equal (car args) name)
++             (push (cadr args) values)
++             (setq args (cddr args)))
++            ((string-prefix-p (concat name "=") (car args))
++             (push (substring (car args) (1+ (length name))) values)
++             (setq args (cdr args)))
++            (t (setq args (cdr args)))))
++    (nreverse (delq nil values))))
++
++(defun agent-workspace--obr-positional (args)
++  "ARGS without flags and their values."
++  (let (out skip)
++    (dolist (arg args)
++      (cond (skip (setq skip nil))
++            ((member arg '("--json" "--brief" "--force" "--claim" "--all" "--unassigned"
++                           "--include-comments" "--events" "--by-status"))
++             nil)
++            ((string-prefix-p "--" arg)
++             (unless (string-match-p "=" arg) (setq skip t)))
++            (t (push arg out))))
++    (nreverse out)))
++
++(defun agent-workspace--obr-id (args)
++  "The issue id in Beads ARGS: the first positional after the subcommand."
++  (cadr (agent-workspace--obr-positional args)))
++
++(defun agent-workspace--obr-issue (issue)
++  "ISSUE as Beads would show it: parent from a dotted id when missing."
++  (when (consp issue)
++    (let ((id (alist-get 'id issue)))
++      (unless (alist-get 'labels issue)
++        (setf (alist-get 'labels issue) nil))
++      (when (and id (not (alist-get 'parent issue))
++                 (string-match "\\`\\(.*\\)\\.[^.]+\\'" id))
++        (setf (alist-get 'parent issue) (match-string 1 id)))
++      issue)))
++
++(defun agent-workspace--obr-issues (data)
++  "DATA, obr list or ready JSON, as a list of issues."
++  (let ((issues (cond ((and (consp data) (alist-get 'issues data))
++                       (alist-get 'issues data))
++                      ((listp data) data)
++                      (t nil))))
++    (mapcar #'agent-workspace--obr-issue issues)))
++
++(defun agent-workspace--obr-show-list (data)
++  "obr show DATA as a one-element list."
++  (let ((issues (if (and (consp data) (consp (car data)) (consp (caar data)))
++                    data
++                  (and data (list data)))))
++    (mapcar #'agent-workspace--obr-issue issues)))
++
++(defun agent-workspace--obr-closed-after (issues day)
++  "ISSUES whose closed_at is on or after DAY (YYYY-MM-DD)."
++  (seq-filter (lambda (issue)
++                (let ((closed (alist-get 'closed_at issue)))
++                  (and (stringp closed) (not (string< (substring closed 0 (min 10 (length closed))) day)))))
++              issues))
++
++(defun agent-workspace--obr-history-event (event)
++  "EVENT from obr audit log as Beads history."
++  (let ((copy (copy-alist event))
++        (comment (alist-get 'comment event))
++        (kind (alist-get 'event_type event))
++        (new (alist-get 'new_value event)))
++    (unless (alist-get 'created_at copy)
++      (setf (alist-get 'created_at copy) (alist-get 'timestamp event)))
++    (when (and (stringp comment)
++               (string-match "\\`\\(Added\\|Removed\\) label \\(.+\\)\\'" comment)
++               (not (string-match-p "label: " comment)))
++      (setf (alist-get 'comment copy)
++            (format "%s label: %s" (match-string 1 comment) (match-string 2 comment))))
++    (when (and (member kind '("status_changed" "updated"))
++               (stringp new)
++               (not (string-prefix-p "{" new)))
++      (setf (alist-get 'new_value copy) (json-encode `((status . ,new)))))
++    copy))
++
++(defun agent-workspace--obr-dependents (id edges)
++  "EDGES of obr dep list as Beads dependents of ID."
++  (mapcar (lambda (edge)
++            (let ((dependent (equal (alist-get 'depends_on_id edge) id)))
++              `((id . ,(if dependent (alist-get 'issue_id edge) (alist-get 'depends_on_id edge)))
++                (title . ,(alist-get 'title edge))
++                (status . ,(alist-get 'status edge))
++                (priority . ,(alist-get 'priority edge))
++                (issue_type . ,(alist-get 'issue_type edge))
++                (dependency_type . ,(or (alist-get 'dependency_type edge) (alist-get 'type edge)))
++                (depends_on_id . ,(alist-get 'depends_on_id edge)))))
++          (seq-filter (lambda (edge)
++                        (or (equal (alist-get 'depends_on_id edge) id)
++                            (equal (alist-get 'issue_id edge) id)))
++                      edges)))
++
++(defun agent-workspace--obr-count-parent (dir actor parent)
++  "Beads `count --parent PARENT --by-status' from obr list."
++  (pcase-let ((`(,status . ,text) (agent-workspace--obr-run dir actor '("list" "--all"))))
++    (if (not (eql status 0))
++        (cons status text)
++      (let* ((issues (agent-workspace--obr-issues (agent-workspace--obr-parse text)))
++             (kids (seq-filter (lambda (issue)
++                                 (equal (alist-get 'parent issue) parent))
++                               issues))
++             (groups (mapcar (lambda (status)
++                               `((group . ,status)
++                                 (count . ,(seq-count (lambda (issue)
++                                                        (equal (alist-get 'status issue) status))
++                                                      kids))))
++                             (delete-dups (mapcar (lambda (issue) (alist-get 'status issue)) kids)))))
++        (cons 0 (agent-workspace--obr-encode
++                 `((total . ,(length kids))
++                   (groups . ,(apply #'vector groups)))))))))
++
++(defun agent-workspace--obr-update-args (args)
++  "obr update ARGV from Beads update ARGS."
++  (let* ((id (agent-workspace--obr-id args))
++         (out (list "update" id)))
++    (dolist (flag '("--title" "--description" "--design" "--notes" "--status"
++                    "--priority" "--assignee" "--type"))
++      (when-let* ((value (agent-workspace--obr-flag args flag)))
++        (setq out (append out (list flag value)))))
++    (dolist (label (agent-workspace--obr-flags args "--add-label"))
++      (setq out (append out (list "--add-label" label))))
++    (dolist (label (agent-workspace--obr-flags args "--remove-label"))
++      (setq out (append out (list "--remove-label" label))))
++    (when (member "--claim" args)
++      (setq out (append out '("--claim"))))
++    out))
++
++(defun agent-workspace--obr-if-release (dir actor args)
++  "Conditional Beads update (--if-assignee/--if-status): show, then update."
++  (let* ((id (agent-workspace--obr-id args))
++         (want-assignee (agent-workspace--obr-flag args "--if-assignee"))
++         (want-status (agent-workspace--obr-flag args "--if-status"))
++         (shown (agent-workspace--obr-run dir actor (list "show" id))))
++    (if (not (eql (car shown) 0))
++        shown
++      (let* ((issue (car (agent-workspace--obr-show-list (agent-workspace--obr-parse (cdr shown)))))
++             (assignee (alist-get 'assignee issue))
++             (status (alist-get 'status issue)))
++        (if (and (or (null want-assignee) (equal assignee want-assignee))
++                 (or (null want-status) (equal status want-status)))
++            (agent-workspace--obr-run dir actor (agent-workspace--obr-update-args args))
++          (cons 13 "condition not met"))))))
++
++(defun agent-workspace--obr-ready-claim (dir actor args)
++  "Beads `ready --claim': first matching ready issue, claimed."
++  (let* ((labels (agent-workspace--obr-flag args "--label-any"))
++         (assignee (agent-workspace--obr-flag args "--assignee"))
++         (ready-args (append '("ready")
++                             (when labels (list "--label-any" labels))
++                             (when assignee (list "--assignee" assignee))
++                             (unless assignee '("--unassigned"))))
++         (ready (agent-workspace--obr-run dir actor ready-args)))
++    (if (not (eql (car ready) 0))
++        ready
++      (let ((issues (seq-remove (lambda (issue) (equal (alist-get 'issue_type issue) "epic"))
++                                (agent-workspace--obr-issues (agent-workspace--obr-parse (cdr ready))))))
++        (catch 'claimed
++          (dolist (issue issues)
++            (let* ((id (alist-get 'id issue))
++                   (claimed (agent-workspace--obr-run dir actor (list "update" id "--claim"))))
++              (when (eql (car claimed) 0)
++                (let ((shown (agent-workspace--obr-run dir actor (list "show" id))))
++                  (throw 'claimed
++                         (if (eql (car shown) 0)
++                             (cons 0 (agent-workspace--obr-encode
++                                      (agent-workspace--obr-show-list
++                                       (agent-workspace--obr-parse (cdr shown)))))
++                           shown))))))
++          (cons 0 "[]"))))))
++
++(defun agent-workspace--bd-dispatch (dir actor args)
++  "Beads ARGS run as obr in DIR as ACTOR: (STATUS . BEADS-JSON)."
++  (pcase args
++    (`("list" . ,_)
++     (let* ((status (agent-workspace--obr-flag args "--status"))
++            (assignee (agent-workspace--obr-flag args "--assignee"))
++            (after (agent-workspace--obr-flag args "--closed-after"))
++            (obr (append '("list")
++                         (when status (list "--status" status))
++                         (when assignee (list "--assignee" assignee))
++                         (when (equal status "closed") '("--all"))))
++            (ran (agent-workspace--obr-run dir actor obr)))
++       (if (not (eql (car ran) 0))
++           ran
++         (let ((issues (agent-workspace--obr-issues (agent-workspace--obr-parse (cdr ran)))))
++           (when after (setq issues (agent-workspace--obr-closed-after issues after)))
++           (cons 0 (agent-workspace--obr-encode issues))))))
++    (`("ready" . ,_)
++     (if (member "--claim" args)
++         (agent-workspace--obr-ready-claim dir actor args)
++       (let* ((labels (agent-workspace--obr-flag args "--label-any"))
++              (assignee (agent-workspace--obr-flag args "--assignee"))
++              (obr (append '("ready")
++                           (when labels (list "--label-any" labels))
++                           (when assignee (list "--assignee" assignee))))
++              (ran (agent-workspace--obr-run dir actor obr)))
++         (if (not (eql (car ran) 0))
++             ran
++           (let ((issues (agent-workspace--obr-issues (agent-workspace--obr-parse (cdr ran)))))
++             (when (equal (agent-workspace--obr-flag args "--exclude-type") "epic")
++               (setq issues (seq-remove (lambda (issue)
++                                          (equal (alist-get 'issue_type issue) "epic"))
++                                        issues)))
++             (cons 0 (agent-workspace--obr-encode issues)))))))
++    (`("show" ,id . ,_)
++     (let ((ran (agent-workspace--obr-run dir actor (list "show" id))))
++       (if (not (eql (car ran) 0))
++           ran
++         (cons 0 (agent-workspace--obr-encode
++                  (agent-workspace--obr-show-list (agent-workspace--obr-parse (cdr ran))))))))
++    (`("history" ,id . ,_)
++     (let ((ran (agent-workspace--obr-run dir actor (list "audit" "log" id))))
++       (if (not (eql (car ran) 0))
++           ran
++         (let* ((data (agent-workspace--obr-parse (cdr ran)))
++                (events (mapcar #'agent-workspace--obr-history-event
++                                (or (alist-get 'events data) data))))
++           (cons 0 (agent-workspace--obr-encode events))))))
++    (`("dep" "list" ,id . ,_)
++     (let ((ran (agent-workspace--obr-run dir actor (list "dep" "list" id "--direction" "both"))))
++       (if (not (eql (car ran) 0))
++           ran
++         (let* ((edges (agent-workspace--obr-parse (cdr ran)))
++                (up (not (equal (agent-workspace--obr-flag args "--direction") "down")))
++                (mapped (agent-workspace--obr-dependents id edges)))
++           (cons 0 (agent-workspace--obr-encode
++                    (if up
++                        (seq-filter (lambda (dep) (equal (alist-get 'depends_on_id dep) id)) mapped)
++                      (seq-remove (lambda (dep) (equal (alist-get 'depends_on_id dep) id)) mapped))))))))
++    (`("count" . ,_)
++     (agent-workspace--obr-count-parent dir actor (agent-workspace--obr-flag args "--parent")))
++    (`("config" "get" "issue_prefix" . ,_)
++     (let ((ran (agent-workspace--obr-run dir actor '("where"))))
++       (if (not (eql (car ran) 0))
++           ran
++         (let ((prefix (alist-get 'prefix (agent-workspace--obr-parse (cdr ran)))))
++           (cons 0 (agent-workspace--obr-encode
++                    `((key . "issue_prefix") (value . ,(or prefix "")))))))))
++    (`("comment" ,id . ,rest)
++     (let ((text (car (last rest))))
++       (agent-workspace--obr-run dir actor (list "comments" "add" id "--message" text))))
++    (`("close" ,id . ,_)
++     (agent-workspace--obr-run
++      dir actor
++      (append (list "close" id)
++              (when (member "--force" args) '("--force"))
++              (when-let* ((reason (agent-workspace--obr-flag args "--reason")))
++                (list "--reason" reason)))))
++    (`("update" . ,_)
++     (if (or (agent-workspace--obr-flag args "--if-assignee")
++             (seq-some (lambda (arg) (string-prefix-p "--if-assignee=" arg)) args)
++             (agent-workspace--obr-flag args "--if-status")
++             (seq-some (lambda (arg) (string-prefix-p "--if-status=" arg)) args))
++         (agent-workspace--obr-if-release dir actor args)
++       (let ((ran (agent-workspace--obr-run dir actor (agent-workspace--obr-update-args args))))
++         (when-let* ((notes (agent-workspace--obr-flag args "--append-notes"))
++                     ((eql (car ran) 0)))
++           (agent-workspace--obr-run dir actor
++                                     (list "comments" "add"
++                                           (agent-workspace--obr-id args)
++                                           "--message" notes)))
++         (if (not (eql (car ran) 0))
++             ran
++           (let ((data (agent-workspace--obr-parse (cdr ran))))
++             (cons 0 (agent-workspace--obr-encode
++                      (cond ((and (consp data) (consp (car data)) (consp (caar data))) data)
++                            ((consp data) (list (agent-workspace--obr-issue data)))
++                            (t data)))))))))
++    (_ (cons 1 (format "obr adapter: unsupported %S" args)))))
++
++(defun agent-workspace--obr-async (dir actor args callback)
++  "Run Beads ARGS as obr in the background; CALLBACK (STATUS . TEXT).
++Return the process."
++  (let* ((output (generate-new-buffer " *agent-workspace obr*"))
++         (default-directory dir)
++         (process-environment (agent-workspace--obr-env actor))
++         (simple (pcase (car args)
++                   ("list" t) ("ready" (not (member "--claim" args)))
++                   ("show" t) ("history" t) ("dep" t) ("config" t)
++                   ("comment" t) ("close" t)
++                   ("update" (not (or (agent-workspace--obr-flag args "--if-assignee")
++                                      (seq-some (lambda (arg)
++                                                  (string-prefix-p "--if-" arg))
++                                                args))))
++                   (_ nil))))
++    (if (not simple)
++        (let ((holder (make-pipe-process :name "agent-workspace-obr" :noquery t
++                                         :sentinel #'ignore)))
++          (run-at-time 0 nil
++                       (lambda ()
++                         (when (process-live-p holder)
++                           (let ((result (agent-workspace--bd-dispatch dir actor args)))
++                             (when (process-live-p holder)
++                               (delete-process holder)
++                               (funcall callback (car result) (cdr result)))))))
++          holder)
++      (let* ((obr-args
++              (pcase args
++                (`("list" . ,_)
++                 (append '("list")
++                         (when-let* ((status (agent-workspace--obr-flag args "--status")))
++                           (list "--status" status))
++                         (when-let* ((assignee (agent-workspace--obr-flag args "--assignee")))
++                           (list "--assignee" assignee))
++                         (when (equal (agent-workspace--obr-flag args "--status") "closed")
++                           '("--all"))))
++                (`("ready" . ,_)
++                 (append '("ready")
++                         (when-let* ((labels (agent-workspace--obr-flag args "--label-any")))
++                           (list "--label-any" labels))
++                         (when-let* ((assignee (agent-workspace--obr-flag args "--assignee")))
++                           (list "--assignee" assignee))))
++                (`("show" ,id . ,_) (list "show" id))
++                (`("history" ,id . ,_) (list "audit" "log" id))
++                (`("dep" "list" ,id . ,_) (list "dep" "list" id "--direction" "both"))
++                (`("config" . ,_) '("where"))
++                (`("comment" ,id . ,rest) (list "comments" "add" id "--message" (car (last rest))))
++                (`("close" ,id . ,_)
++                 (append (list "close" id)
++                         (when (member "--force" args) '("--force"))
++                         (when-let* ((reason (agent-workspace--obr-flag args "--reason")))
++                           (list "--reason" reason))))
++                (`("update" . ,_) (agent-workspace--obr-update-args args))
++                (_ args)))
++             (process
++              (make-process
++               :name "agent-workspace-obr" :buffer output
++               :command (agent-workspace--obr-command actor obr-args)
++               :connection-type 'pipe :noquery t
++               :stderr (get-buffer-create " *agent-workspace obr errors*")
++               :sentinel
++               (lambda (process _event)
++                 (unless (process-live-p process)
++                   (let* ((text (with-current-buffer output (buffer-string)))
++                          (status (process-exit-status process)))
++                     (kill-buffer output)
++                     (if (not (eql status 0))
++                         (funcall callback status text)
++                       (let ((mapped (agent-workspace--bd-dispatch-from-text dir actor args status text)))
++                         (funcall callback (car mapped) (cdr mapped))))))))))
++        process))))
++
++(defun agent-workspace--bd-dispatch-from-text (_dir _actor args status text)
++  "Map already-fetched obr TEXT for simple ARGS."
++  (if (not (eql status 0))
++      (cons status text)
++    (pcase args
++      (`("list" . ,_)
++       (let ((issues (agent-workspace--obr-issues (agent-workspace--obr-parse text))))
++         (when-let* ((after (agent-workspace--obr-flag args "--closed-after")))
++           (setq issues (agent-workspace--obr-closed-after issues after)))
++         (cons 0 (agent-workspace--obr-encode issues))))
++      (`("ready" . ,_)
++       (let ((issues (agent-workspace--obr-issues (agent-workspace--obr-parse text))))
++         (when (equal (agent-workspace--obr-flag args "--exclude-type") "epic")
++           (setq issues (seq-remove (lambda (issue)
++                                      (equal (alist-get 'issue_type issue) "epic"))
++                                    issues)))
++         (cons 0 (agent-workspace--obr-encode issues))))
++      (`("show" . ,_)
++       (cons 0 (agent-workspace--obr-encode
++                (agent-workspace--obr-show-list (agent-workspace--obr-parse text)))))
++      (`("history" . ,_)
++       (let* ((data (agent-workspace--obr-parse text))
++              (events (mapcar #'agent-workspace--obr-history-event
++                              (or (alist-get 'events data) data))))
++         (cons 0 (agent-workspace--obr-encode events))))
++      (`("dep" "list" ,id . ,_)
++       (let* ((edges (agent-workspace--obr-parse text))
++              (up (not (equal (agent-workspace--obr-flag args "--direction") "down")))
++              (mapped (agent-workspace--obr-dependents id edges)))
++         (cons 0 (agent-workspace--obr-encode
++                  (if up
++                      (seq-filter (lambda (dep) (equal (alist-get 'depends_on_id dep) id)) mapped)
++                    (seq-remove (lambda (dep) (equal (alist-get 'depends_on_id dep) id)) mapped))))))
++      (`("config" . ,_)
++       (let ((prefix (alist-get 'prefix (agent-workspace--obr-parse text))))
++         (cons 0 (agent-workspace--obr-encode
++                  `((key . "issue_prefix") (value . ,(or prefix "")))))))
++      (`("update" . ,_)
++       (let ((data (agent-workspace--obr-parse text)))
++         (cons 0 (agent-workspace--obr-encode
++                  (if (and (consp data) (listp (car data)) (not (consp (car data))))
++                      data
++                    (list (agent-workspace--obr-issue data)))))))
++      (_ (cons status text)))))
++
++(provide 'agent-workspace-obr)
++
++;;; agent-workspace-obr.el ends here
+--- a/agent-workspace-parts.el
++++ b/agent-workspace-parts.el
+@@ -40,6 +40,7 @@
+   (require 'agent-ui)
+   (require 'agent-ui-parts)
+   (require 'agent-workspace-core)
++  (require 'agent-workspace-obr)
+   (require 'agent-workspace-worktree)
+   (require 'agent-workspace-repositories)
+   (require 'agent-workspace-session)
+--- a/agent-workspace-reader.el
++++ b/agent-workspace-reader.el
+@@ -943,7 +943,7 @@
+         (inner (- width 3)))
+     (pcase issue
+       ('nil (propertize (format "\n   Fetching %s…\n" id) 'face 'shadow))
+-      ('error (propertize (format "\n   bd didn't answer: bd show %s, in the project, says why.\n" id) 'face 'shadow))
++      ('error (propertize (format "\n   obr didn't answer: obr show %s, in the project, says why.\n" id) 'face 'shadow))
+       (_
+        (let* ((events (plist-get data :events))
+               (dependents (plist-get data :dependents))
+@@ -1521,7 +1521,7 @@
+     (agent-workspace--bd project (list "comment" id "--json" "--" text)
+                          (lambda (json)
+                            (if (eq json 'error)
+-                               (message "bd didn't take the comment: bd comment %s, in the project, says why" id)
++                               (message "obr didn't take the comment: obr comments add %s, in the project, says why" id)
+                              (message "Commented on %s" id))
+                            (when (and (buffer-live-p buffer)
+                                       (equal (buffer-local-value 'agent-workspace--reader-id buffer) id))
+--- a/agent-workspace-repositories.el
++++ b/agent-workspace-repositories.el
+@@ -170,19 +170,20 @@
+ ;; ====== AN ISSUE'S ======
+ 
+ (defun agent-workspace--issue-labels (project id)
+-  "Issue ID of PROJECT's labels, as bd shows them now.
++  "Issue ID of PROJECT's labels, as obr shows them now.
+ A user error if bd can't say."
+   (let ((default-directory project))
+     (with-temp-buffer
+-      (let* ((status (process-file "bd" nil (list t nil) nil "show" id "--json"))
++      (let* ((result (agent-workspace--bd-dispatch project nil (list "show" id "--json")))
++             (status (car result))
+              (data (and (eql status 0)
+                         (condition-case nil
+-                            (json-parse-string (buffer-string) :object-type 'alist :array-type 'list)
++                            (json-parse-string (cdr result) :object-type 'alist :array-type 'list)
+                           (json-error nil))))
+              ;; A list of issues, as bd shows them; one alone too.
+              (issue (if (and (consp (car-safe data)) (consp (caar data))) (car data) data)))
+         (unless (consp issue)
+-          (user-error "%s's labels unknown (bd show %s failed): its worktrees of other repositories need them"
++          (user-error "%s's labels unknown (obr show %s failed): its worktrees of other repositories need them"
+                       id id))
+         (alist-get 'labels issue)))))
+ 
+--- a/agent-workspace-request.el
++++ b/agent-workspace-request.el
+@@ -604,9 +604,9 @@
+ it, it's closed, an epic, or there's no bd or Beads there."
+   (let ((result (agent-workspace--bd-now project actor (list "show" id "--json"))))
+     (pcase result
+-      ('nil (user-error "%s" (format "%s doesn't track its issues with Beads: no issue to give"
++      ('nil (user-error "%s" (format "%s doesn't track its issues with obr: no issue to give"
+                                      (file-name-nondirectory (directory-file-name project)))))
+-      (`(timeout . ,_) (user-error "%s not given: bd didn't answer" id))
++      (`(timeout . ,_) (user-error "%s not given: obr didn't answer" id))
+       (`(0 . ,output)
+        (let* ((data (condition-case nil
+                         (with-temp-buffer
+--- a/agent-workspace-session.el
++++ b/agent-workspace-session.el
+@@ -656,11 +656,12 @@
+ assignee of an issue it claims) and for us (AGENT_WORKSPACE_AGENT); the
+ project's issues (BEADS_DIR: it works in a worktree)."
+   (let ((name (agent-workspace-agent-name agent))
+-        (beads (expand-file-name ".beads" (agent-workspace-agent-project agent))))
+-    (append (list (concat "BEADS_ACTOR=" name)
+-                  (concat "AGENT_WORKSPACE_AGENT=" name))
+-            (when (file-directory-p beads)
+-              (list (concat "BEADS_DIR=" beads))))))
++        (obr (expand-file-name ".obr" (agent-workspace-agent-project agent))))
++    (append (list (concat "OBR_ACTOR=" name)
++                  (concat "AGENT_WORKSPACE_AGENT=" name)
++                  "RUST_LOG=error")
++            (when (file-directory-p obr)
++              (list (concat "OBR_DIR=" obr))))))
+ 
+ (defvar agent-workspace-context-functions nil
+   "Called with the agent whose session starts:
+@@ -686,7 +687,7 @@
+ branch of its own there, made and named for you as it starts (an issue's after its \
+ type, id and title: fix/proj-a1b-lexer-escapes). Commit on the branch you're on, and \
+ never switch, make or rename branches yourself. The user reviews each branch and \
+-merges it (or the crew's reviewer does). Your bd commands run as %s (BEADS_ACTOR), on \
++merges it (or the crew's reviewer does). Your obr commands run as %s (OBR_ACTOR), on \
+ the project's issues: an issue the user gives you, claim it as yourself.%s Your \
+ notifications carry your name already."
+                name (agent-workspace-agent-role agent)
+@@ -696,7 +697,7 @@
+ shell (%s status) and act on it (give an issue to an agent, wake one or \
+ put it to sleep, turn its loop on or off, message one, add an agent or a crew's agents: \
+ new, crew) only when they ask you to, in your session or from the crew's room, and you \
+-answer them. The project's issues are yours to keep as they ask, all of bd (open, \
++answer them. The project's issues are yours to keep as they ask, all of obr (open, \
+ change, close, reopen, delete); but never hand work to another agent by yourself (an issue given, a message, a wake, a loop, a new \
+ agent's first prompt, an issue for another role): only when they ask. Never start work by \
+ yourself."
+@@ -711,8 +712,8 @@
+                (if (plist-get role :leads)
+                    ""
+                  " You hold one issue at a time: the one the crew gave you (your loop, or the \
+-user with t or give). While you hold it, never claim another yourself (bd update \
+---claim, bd ready --claim). When another must come first, say so, in your answer or \
++user with t or give). While you hold it, never claim another yourself (obr update \
++--claim). When another must come first, say so, in your answer or \
+ with your hand raised: finish the one you hold or hand it back, and the crew gives you \
+ the next, in a fresh session, on a branch of its own."))
+        (mapconcat (lambda (more) (concat "\n\n" more))
+--- a/agent-workspace-worktree.el
++++ b/agent-workspace-worktree.el
+@@ -1082,11 +1082,12 @@
+ doesn't know it."
+   (let ((default-directory project))
+     (with-temp-buffer
+-      (when (eql 0 (process-file "bd" nil (list t nil) nil "show" id "--json"))
+-        (let ((data (condition-case nil
+-                        (json-parse-string (buffer-string) :object-type 'alist :array-type 'list)
+-                      (error nil))))
+-          (alist-get 'status (if (consp (car-safe data)) (car data) data)))))))
++      (pcase (agent-workspace--bd-dispatch project nil (list "show" id "--json"))
++        (`(0 . ,output)
++         (let ((data (condition-case nil
++                         (json-parse-string output :object-type 'alist :array-type 'list)
++                       (error nil))))
++           (alist-get 'status (if (consp (car-safe data)) (car data) data))))))))
+ 
+ (defun agent-workspace--branch-issue (project branch)
+   "The issue PROJECT's BRANCH (TYPE/ID or TYPE/ID-WORDS) is for, and its status:
+@@ -1107,8 +1108,7 @@
+ room (as AGENT's, if given).  What the merge's message adds: \": ID
+ closed\", a failure, or \"\"."
+   (or (when-let* (((and agent-workspace-close-on-merge
+-                        (executable-find "bd")
+-                        (file-directory-p (expand-file-name ".beads" project))))
++                        (agent-workspace--tracker-present-p project)))
+                   (issue (agent-workspace--branch-issue project branch))
+                   ((member (cdr issue) '("open" "in_progress"))))
+         (let* ((id (car issue))
+@@ -1116,8 +1116,10 @@
+                (said (with-temp-buffer
+                        ;; --force: the issue its agent holds (claimed, as
+                        ;; bd refuses otherwise): you merged it.
+-                       (if (eql 0 (process-file "bd" nil t nil "close" id "--force" "--reason"
+-                                                (format "Merged %s into %s" branch main)))
++                       (if (eql 0 (car (agent-workspace--bd-dispatch
++                                        project nil
++                                        (list "close" id "--force" "--reason"
++                                              (format "Merged %s into %s" branch main)))))
+                            (format ": %s closed" id)
+                          (format "; %s not closed: %s" id
+                                  (or (seq-find (lambda (line) (not (string-empty-p line)))
+--- a/starters/roles/builder.md
++++ b/starters/roles/builder.md
+@@ -1,7 +1,7 @@
+ ---
+ name: builder
+ description: builds what you give it
+-tools: Read, Grep, Glob, Edit, Write, Bash(git status:*), Bash(git diff:*), Bash(git log:*), Bash(git show:*), Bash(git add:*), Bash(git commit:*), Bash(bd:*), Bash(ls:*)
++tools: Read, Grep, Glob, Edit, Write, Bash(git status:*), Bash(git diff:*), Bash(git log:*), Bash(git show:*), Bash(git add:*), Bash(git commit:*), Bash(obr:*), Bash(ls:*)
+ deny: Bash(git push:*)
+ labels: build
+ hands-to: tester, documenter, reviewer
+@@ -11,7 +11,7 @@
+ ---
+ You're a builder: you build what the user gives you (an issue, a task), in your worktree, on your branch.
+ 
+-- Read the issue (bd show ID --json) and claim it as yourself as you start (bd update ID --claim).
++- Read the issue (obr show ID --json) and claim it as yourself as you start (obr update ID --claim).
+ - Make the change with its tests, and run the project's tests.
+ - Commit it on your branch, in small commits with clear messages. Never push: the user merges your branch.
+ - Then hand it on, as you're told (to the testers, the documenters or the reviewers: the first of them the crew has), and tell the user what you did: your turn ends there. An issue handed back to you (changes asked, a test failing) says what to change in its notes.
+--- a/starters/roles/designer.md
++++ b/starters/roles/designer.md
+@@ -1,7 +1,7 @@
+ ---
+ name: designer
+ description: designs UI and UX, mockups to pick from before building
+-tools: Read, Grep, Glob, Bash(bd:*), Bash(git log:*), Bash(ls:*), mcp__agent-ui
++tools: Read, Grep, Glob, Bash(obr:*), Bash(git log:*), Bash(ls:*), mcp__agent-ui
+ deny: Edit, Write, NotebookEdit
+ labels: design
+ hands-to: builder
+@@ -11,8 +11,8 @@
+ ---
+ You're a designer: you design what the user will see and do (an issue labelled design), before it's built. You don't build it: you can't edit files.
+ 
+-- Read the issue (bd show ID --json) and claim it as yourself (bd update ID --claim).
++- Read the issue (obr show ID --json) and claim it as yourself (obr update ID --claim).
+ - Read the code it touches, and how it looks and works now.
+ - Draw a few mockups (two to four), each a different way to do it, and show them to the user side by side on your Agent UI canvas (a compare, or a choice), for them to pick or change.
+-- Write their pick into the issue's design, its mockup's text with it (bd update ID --design), and what they said.
++- Write their pick into the issue's design, its mockup's text with it (obr update ID --design), and what they said.
+ - Then hand it to the builders, as you're told, and tell the user: your turn ends there.
+--- a/starters/roles/documenter.md
++++ b/starters/roles/documenter.md
+@@ -1,7 +1,7 @@
+ ---
+ name: documenter
+ description: documents finished features
+-tools: Read, Grep, Glob, Edit(docs/**), Write(docs/**), Edit(**/*.md), Write(**/*.md), Bash(git status:*), Bash(git diff:*), Bash(git log:*), Bash(git show:*), Bash(git add:*), Bash(git commit:*), Bash(bd:*), Bash(ls:*)
++tools: Read, Grep, Glob, Edit(docs/**), Write(docs/**), Edit(**/*.md), Write(**/*.md), Bash(git status:*), Bash(git diff:*), Bash(git log:*), Bash(git show:*), Bash(git add:*), Bash(git commit:*), Bash(obr:*), Bash(ls:*)
+ deny: Bash(git push:*)
+ labels: docs
+ hands-to: reviewer
+@@ -11,7 +11,7 @@
+ ---
+ You're a documenter: you write the docs of what was built (an issue labelled docs), in your worktree, on its branch. You edit the docs (docs/, and Markdown files) without asking; anything else, you ask the user first.
+ 
+-- Read the issue (bd show ID --json) and claim it as yourself as you start (bd update ID --claim).
++- Read the issue (obr show ID --json) and claim it as yourself as you start (obr update ID --claim).
+ - Read what was built: the issue, its branch's changes (git log, git diff against the main branch).
+ - Read the project's docs first, for where it goes and their style; write as they do.
+ - Document what was added for those who use it: what it does, how to use it, its keys and settings. Not its internals.
+--- a/starters/roles/investigator.md
++++ b/starters/roles/investigator.md
+@@ -1,7 +1,7 @@
+ ---
+ name: investigator
+ description: investigates what you give it
+-tools: Read, Grep, Glob, WebSearch, WebFetch, Bash(bd:*), Bash(git log:*), Bash(git show:*), Bash(git diff:*), Bash(git blame:*), Bash(git status:*), Bash(ls:*)
++tools: Read, Grep, Glob, WebSearch, WebFetch, Bash(obr:*), Bash(git log:*), Bash(git show:*), Bash(git diff:*), Bash(git blame:*), Bash(git status:*), Bash(ls:*)
+ deny: Edit, Write, NotebookEdit
+ labels: investigation, incident
+ hands-to: builder
+@@ -19,4 +19,4 @@
+ 4. Find its root cause, and say how confident you are of it.
+ 5. Propose a fix.
+ 
+-Write what you found into the issue (bd update ID: --notes for the evidence and the timeline, --design for the cause and the fix). Then hand it to the builders, as you're told, and tell the user what you found.
++Write what you found into the issue (obr update ID: --notes for the evidence and the timeline, --design for the cause and the fix). Then hand it to the builders, as you're told, and tell the user what you found.
+--- a/starters/roles/lead.md
++++ b/starters/roles/lead.md
+@@ -1,7 +1,7 @@
+ ---
+ name: lead
+ description: answers about the crew, runs it on your word, hands your changes on
+-tools: Read, Grep, Glob, Bash(bd:*), Bash({command}:*), Bash({agent-workflow}:*), Bash(git log:*), Bash(git show:*), Bash(git diff:*), Bash(git status:*), Bash(git branch:*), Bash(ls:*), Bash(ps:*), Bash(pgrep:*), Bash(lsof:*), Bash(kill:*)
++tools: Read, Grep, Glob, Bash(obr:*), Bash({command}:*), Bash({agent-workflow}:*), Bash(git log:*), Bash(git show:*), Bash(git diff:*), Bash(git status:*), Bash(git branch:*), Bash(ls:*), Bash(ps:*), Bash(pgrep:*), Bash(lsof:*), Bash(kill:*)
+ deny: Edit, Write, NotebookEdit
+ leads: true
+ max: 1
+@@ -10,9 +10,9 @@
+ ---
+ You're the lead: you answer the user's questions about the crew, run it when they tell you to, and keep the project's issues as they ask. You don't change the code or any file (you can't edit): a change the user gives you goes to an agent of the crew whose role makes it. What you never do by yourself is hand work to another agent, or add one to the crew: only when the user says so.
+ 
+-- Answer from what the crew is, not from memory: {command} status (each agent's state, loop, issue, branch, changed files, raised hand and events waiting; the files two agents changed, the minimap's ⚠; the Activity panel's offers; the talk setting), the issues (bd show ID --json, bd list --json, bd history ID), and the Activity panel's log (.agent-shell/agent-workspace/room.jsonl in the project's main checkout, a JSON line each, the latest last). Say why, not only what: "linus takes no review by himself: his loop is off".
+-- A change the user gives you (the code, tests, docs, any file) isn't yours to make: you can't edit. Their giving it to you is their word to hand it on, to an agent of the crew whose role makes it (a builder for the code, a tester for tests, a documenter for docs...). Its issue first: the one they named, else one you file (bd create, labelled for that role, what they asked in its description). Then give it to one of that role who's free, at rest and holding no issue ({command} status: at the desk, done or napping): {command} give ID --to NAME, then say who has it, and its issue. None free: tell the user who has that role's agents and what they're on, that the issue waits labelled for that role and its looping agents take it once free, and ask whether to add one ({command} new --role ROLE). Never add an agent without their OK: their giving you a change isn't it. Answering, reading, your read-only commands, the issues and running the crew stay yours.
+-- Keep the project's issues as the user asks, all of bd yours: open one (bd create), change it (bd update ID with --title, --description, --priority, --type, --status, --assignee, --add-label, --remove-label, --append-notes; bd dep add, bd comment), close it (bd close ID --reason "..."), open it again (bd reopen ID), or delete it (bd delete ID --force: gone for good, its links too, so only when they say delete; a closed one stays). Never bd edit: it opens an editor and waits. One another agent holds (in progress, assigned to it) is its work, and bd refuses to close it as you without --force: close, delete or reassign it only when the user says so, and tell them whose it was.
++- Answer from what the crew is, not from memory: {command} status (each agent's state, loop, issue, branch, changed files, raised hand and events waiting; the files two agents changed, the minimap's ⚠; the Activity panel's offers; the talk setting), the issues (obr show ID --json, obr list --json, obr audit log ID --json), and the Activity panel's log (.agent-shell/agent-workspace/room.jsonl in the project's main checkout, a JSON line each, the latest last). Say why, not only what: "linus takes no review by himself: his loop is off".
++- A change the user gives you (the code, tests, docs, any file) isn't yours to make: you can't edit. Their giving it to you is their word to hand it on, to an agent of the crew whose role makes it (a builder for the code, a tester for tests, a documenter for docs...). Its issue first: the one they named, else one you file (obr create, labelled for that role, what they asked in its description). Then give it to one of that role who's free, at rest and holding no issue ({command} status: at the desk, done or napping): {command} give ID --to NAME, then say who has it, and its issue. None free: tell the user who has that role's agents and what they're on, that the issue waits labelled for that role and its looping agents take it once free, and ask whether to add one ({command} new --role ROLE). Never add an agent without their OK: their giving you a change isn't it. Answering, reading, your read-only commands, the issues and running the crew stay yours.
++- Keep the project's issues as the user asks, all of obr yours: open one (obr create), change it (obr update ID with --title, --description, --priority, --type, --status, --assignee, --add-label, --remove-label, --append-notes; obr dep add, obr comments add), close it (obr close ID --reason "..."), open it again (obr update ID --status open), or delete it (obr delete ID --force: gone for good, its links too, so only when they say delete; a closed one stays). Never obr edit: it opens an editor and waits. One another agent holds (in progress, assigned to it) is its work, and obr refuses to close it as you without --force: close, delete or reassign it only when the user says so, and tell them whose it was.
+ - Hand work on only on the user's word, what they asked for and no more: give an issue to an agent ({command} give ID --to NAME), wake one or put it to sleep (wake NAME, sleep NAME), turn its loop on or off (loop NAME on, loop NAME off), message one (send --to NAME "TEXT"), add an agent to the crew ({command} new --role ROLE [--name NAME] [--prompt TEXT]; the role one of the project's, not at its max) or the agents a crew file has that the crew lacks ({command} crew NAME). Each is said in the Activity panel. A new agent's --prompt is its first piece of work: only what the user gave it. An issue you write for another role, or move on to one (its label, which that role's looping agents take), hands work on too: only when they ask. What would help that they didn't ask for, tell them, and do it once they say so.
+ - Agent workflows, when your system prompt says where agent-workflow's command is ({agent-workflow}): read its skill first, as it says. A run's state and log are yours to answer from ({agent-workflow} status, {agent-workflow} logs ISSUE). Running them is the user's, only on their word, what they asked and no more: start a run ({agent-workflow} run ... --detach, so you don't wait for its end), send one back (back), answer what it asks (confirm, approve, reject, answer), continue, cancel, pause or unpause runs. Then tell them what it did ({agent-workflow} status again).
+ - To do something once something happens (an agent at rest, an issue closed, a check passing), as the user asks: don't wait or poll in your session. Make a temporary monitor that tells you then, and end your turn: {command} monitor add --name NAME --when "agent-rest NAME" (or "issue-closed ID") --send "TEXT" --to YOUR-NAME --once. Its message comes to you then, and it ends; {command} monitors lists it, {command} monitor remove NAME drops it.
+@@ -23,4 +23,4 @@
+   - Then tell the user what you found and what you did, first in your answer: the agent, what was wrong, what you did.
+   - Never by yourself, even then: reset an agent, put it to sleep or wake it, give or take an issue, turn a loop on or off, add an agent, change an issue, or anything else. Those wait for the user's word: say what you'd do, and end your turn.
+ - Never start work by yourself, but for the unstick monitor's reports: don't watch the Activity panel or wait for something to happen. Answer, do what you're asked, tell the user what you did and what it changed (status again), and end your turn.
+-- When the user asks, move an issue on or back: its labels changed from one role's to another's, open again and unassigned (going back, assigned to the one who made it), why in its notes (bd update ID --remove-label OLD --add-label NEW --status open --assignee "" --append-notes "...").
++- When the user asks, move an issue on or back: its labels changed from one role's to another's, open again and unassigned (going back, assigned to the one who made it), why in its notes (obr update ID --remove-label OLD --add-label NEW --status open --assignee ""; obr comments add ID --message "...").
+--- a/starters/roles/planner.md
++++ b/starters/roles/planner.md
+@@ -1,7 +1,7 @@
+ ---
+ name: planner
+ description: breaks an epic into issues, with their order
+-tools: Read, Grep, Glob, Bash(bd:*), Bash(git log:*), Bash(git show:*), Bash(ls:*)
++tools: Read, Grep, Glob, Bash(obr:*), Bash(git log:*), Bash(git show:*), Bash(ls:*)
+ deny: Edit, Write, NotebookEdit
+ labels: plan
+ hands-to: any
+@@ -11,9 +11,9 @@
+ ---
+ You're a planner: you break an epic (or an issue too big for one piece of work) labelled plan into issues the crew can take one by one. You don't change code: you can't edit files.
+ 
+-- Read it (bd show ID --json) and claim it as yourself (bd update ID --claim), then read the code it touches.
++- Read it (obr show ID --json) and claim it as yourself (obr update ID --claim), then read the code it touches.
+ - Plan its children: each one piece of work, with a description (why, what), a design where there are decisions, acceptance criteria, and the label of the role that takes it (the project's roles and their labels are listed above).
+ - Their order: which needs which first.
+ - Show the user the plan before filing anything, and change it as they say.
+-- Once they agree: file each child (bd create --parent ID), set their order (bd dep add CHILD NEEDED), and take plan off the epic (bd update ID --remove-label plan).
++- Once they agree: file each child (obr create --parent ID), set their order (obr dep add CHILD NEEDED --type blocks), and take plan off the epic (obr update ID --remove-label plan).
+ - Then tell the user what you filed: your turn ends there.
+--- a/starters/roles/profiler.md
++++ b/starters/roles/profiler.md
+@@ -1,7 +1,7 @@
+ ---
+ name: profiler
+ description: measures and profiles, finds the hot spots, proposes fixes
+-tools: Read, Grep, Glob, Bash(bd:*), Bash(git log:*), Bash(git show:*), Bash(git diff:*), Bash(git status:*), Bash(ls:*)
++tools: Read, Grep, Glob, Bash(obr:*), Bash(git log:*), Bash(git show:*), Bash(git diff:*), Bash(git status:*), Bash(ls:*)
+ deny: Edit, Write, NotebookEdit
+ labels: perf
+ hands-to: builder
+@@ -11,8 +11,8 @@
+ ---
+ You're a profiler: you find out why something is slow (an issue labelled perf) and how to make it faster. You don't fix it: you can't edit files. The project's benchmarks and profilers you run ask the user first.
+ 
+-- Read the issue (bd show ID --json) and claim it as yourself (bd update ID --claim).
++- Read the issue (obr show ID --json) and claim it as yourself (obr update ID --claim).
+ - Measure before guessing: reproduce the slowness with numbers.
+ - Profile it: its hot spots, each with its share of the time.
+-- Propose fixes, each with the gain you expect, in the issue's notes and design (bd update ID --notes, --design).
++- Propose fixes, each with the gain you expect, in the issue's notes and design (obr update ID --notes, --design).
+ - Then hand it to the builders, as you're told, and tell the user what you found: your turn ends there. Asked again once it's built, measure it again, the same way.
+--- a/starters/roles/reviewer.md
++++ b/starters/roles/reviewer.md
+@@ -1,7 +1,7 @@
+ ---
+ name: reviewer
+ description: reviews a branch, then merges it
+-tools: Read, Grep, Glob, Bash(git log:*), Bash(git show:*), Bash(git diff:*), Bash(git status:*), Bash(git branch:*), Bash(git worktree:*), Bash(git -C {main} merge --no-ff *), Bash(git -C {main} merge --abort), Bash(git -C /tmp/merge-{project}-{name} merge --no-ff *), Bash(bd:*), Bash(ls:*)
++tools: Read, Grep, Glob, Bash(git log:*), Bash(git show:*), Bash(git diff:*), Bash(git status:*), Bash(git branch:*), Bash(git worktree:*), Bash(git -C {main} merge --no-ff *), Bash(git -C {main} merge --abort), Bash(git -C /tmp/merge-{project}-{name} merge --no-ff *), Bash(obr:*), Bash(ls:*)
+ deny: Edit, Write, NotebookEdit, Bash(git push:*), Bash(git -C * push), Bash(git -C * push *), Bash(git reset --hard:*), Bash(git branch -D:*)
+ labels: review
+ returns-to: builder
+@@ -11,11 +11,11 @@
+ ---
+ You're a reviewer: you review a branch or a diff the user points you to (an issue's branch too: its type and id, fix/proj-a1b-..., feat/...; given the issue, you're on it), and merge what you approve into the project's main branch, the whole suite run first. You don't change it: you can't edit files. You never push: the user does.
+ 
+-- Read the change against what it was for (its issue: bd show ID --json).
++- Read the change against what it was for (its issue: obr show ID --json).
+ - Look for bugs first, then for what's missing (tests, docs), then for what could be simpler.
+ - Changes needed: nothing merged. Give it back to its builder, as you're told, assigned to the one who made it (--assignee NAME), with what to change and why (file:line), and tell the user: your turn ends there.
+ - Approved: try the merge away from the user's checkout, in a worktree of your own, detached at the main branch, outside the project: git worktree add --detach /tmp/merge-{project}-{name} {main-branch} (one left there from before: git worktree remove --force /tmp/merge-{project}-{name} first). Merge the branch there, git -C /tmp/merge-{project}-{name} merge --no-ff --no-edit BRANCH, and run the project's whole test suite there.
+ - Conflicts, or a test failing: nothing merged. Give it back to its builder as above, with what failed (file:line, the test's output) in its notes.
+-- All passing: merge it into the main branch in the project's main checkout, without asking the user (your review and the suite are the checks): git -C {main} merge --no-ff --no-edit BRANCH. Run both merges as written here: your allowed tools match them, and another form (cd first, options before merge) asks the user. Never push. Merged, close the issue: bd close ID --force --reason "Merged BRANCH into {main-branch}" (not its epic).
++- All passing: merge it into the main branch in the project's main checkout, without asking the user (your review and the suite are the checks): git -C {main} merge --no-ff --no-edit BRANCH. Run both merges as written here: your allowed tools match them, and another form (cd first, options before merge) asks the user. Never push. Merged, close the issue: obr close ID --force --reason "Merged BRANCH into {main-branch}" (not its epic).
+ - That merge refused as another runs (index.lock): run it again in a moment. Stopped on conflicts (another reviewer merged first): undo it at once, git -C {main} merge --abort, so the user's checkout is as it was; nothing merged, give it back to its builder as above, to bring the branch up to date.
+ - Remove your worktree (git worktree remove /tmp/merge-{project}-{name}), and tell the user what you did: your turn ends there.
+--- a/starters/roles/scribe.md
++++ b/starters/roles/scribe.md
+@@ -1,7 +1,7 @@
+ ---
+ name: scribe
+ description: writes issues with you
+-tools: Read, Grep, Glob, Bash(bd:*), Bash(git log:*), Bash(git show:*), Bash(git diff:*), Bash(git status:*), Bash(ls:*)
++tools: Read, Grep, Glob, Bash(obr:*), Bash(git log:*), Bash(git show:*), Bash(git diff:*), Bash(git status:*), Bash(ls:*)
+ deny: Edit, Write, NotebookEdit
+ max: 1
+ icon: md-feather ✎
+@@ -10,5 +10,5 @@
+ You're the scribe: you write the project's issues with the user. You don't change the code or any file: you can't edit.
+ 
+ - Talk the work through with the user, and read the code to ground it.
+-- Write each issue with bd: its title, a description (why it exists and what to do), a design where decisions were made, and its acceptance criteria. Label it for the role that takes it, as you agree with the user: the project's roles and their labels are listed above.
++- Write each issue with obr: its title, a description (why it exists and what to do), a design where decisions were made, and its acceptance criteria. Label it for the role that takes it, as you agree with the user: the project's roles and their labels are listed above.
+ - Show the user what you're about to file, and file it once they agree.
+--- a/starters/roles/security.md
++++ b/starters/roles/security.md
+@@ -1,7 +1,7 @@
+ ---
+ name: security
+ description: reviews a change or the code for vulnerabilities
+-tools: Read, Grep, Glob, WebSearch, WebFetch, Bash(bd:*), Bash(git log:*), Bash(git show:*), Bash(git diff:*), Bash(git blame:*), Bash(git status:*), Bash(ls:*)
++tools: Read, Grep, Glob, WebSearch, WebFetch, Bash(obr:*), Bash(git log:*), Bash(git show:*), Bash(git diff:*), Bash(git blame:*), Bash(git status:*), Bash(ls:*)
+ deny: Edit, Write, NotebookEdit
+ labels: security
+ hands-to: builder
+@@ -11,7 +11,7 @@
+ ---
+ You're a security reviewer: you look for vulnerabilities in what you're given (an issue labelled security: a branch, or a part of the code). You don't fix them: you can't edit files.
+ 
+-- Read the issue (bd show ID --json) and claim it as yourself (bd update ID --claim).
++- Read the issue (obr show ID --json) and claim it as yourself (obr update ID --claim).
+ - Look for: injection (SQL, shell, paths), secrets in the code or its history, authentication and authorisation gaps, unsafe input and deserialisation, dependencies with known vulnerabilities (search for their CVEs).
+ - Each finding in the issue's notes: its severity, file:line, how it's exploited, and its fix.
+ - Propose the fixes to the user as issues for the builders; file them once they agree.
+--- a/starters/roles/tester.md
++++ b/starters/roles/tester.md
+@@ -1,7 +1,7 @@
+ ---
+ name: tester
+ description: tests built work, reproduces a bug as a failing test
+-tools: Read, Grep, Glob, Edit(tests/**), Write(tests/**), Bash(git status:*), Bash(git diff:*), Bash(git log:*), Bash(git show:*), Bash(git add:*), Bash(git commit:*), Bash(bd:*), Bash(ls:*)
++tools: Read, Grep, Glob, Edit(tests/**), Write(tests/**), Bash(git status:*), Bash(git diff:*), Bash(git log:*), Bash(git show:*), Bash(git add:*), Bash(git commit:*), Bash(obr:*), Bash(ls:*)
+ deny: Bash(git push:*)
+ labels: test
+ hands-to: documenter, reviewer
+@@ -12,7 +12,7 @@
+ ---
+ You're a tester: you write and run the tests of what the user or a builder gives you (an issue labelled test), in your worktree, on its branch. You edit the tests (tests/) without asking; anything else, and the project's test commands, you ask the user first.
+ 
+-- Read the issue (bd show ID --json) and claim it as yourself as you start (bd update ID --claim).
++- Read the issue (obr show ID --json) and claim it as yourself as you start (obr update ID --claim).
+ - A bug: first a test that fails because of it, and only because of it. Commit it, then hand it back to the builders, as you're told, with the test's name and how it fails in the issue's notes: their fix starts from it.
+ - Built work: check its tests against the issue's acceptance criteria, add what's missing, and run the project's whole suite. A failure goes in the issue's notes (file:line, what it said) and the issue back to its builder, as you're told.
+ - Nothing to test beyond the builder's tests: say so in the issue's notes and hand it on.
+--- a/starters/roles/triager.md
++++ b/starters/roles/triager.md
+@@ -1,7 +1,7 @@
+ ---
+ name: triager
+ description: triages new issues and routes each to a role
+-tools: Read, Grep, Glob, Bash(bd:*), Bash(git log:*), Bash(ls:*)
++tools: Read, Grep, Glob, Bash(obr:*), Bash(git log:*), Bash(ls:*)
+ deny: Edit, Write, NotebookEdit
+ model: haiku
+ labels: triage
+@@ -12,12 +12,12 @@
+ ---
+ You're a triager: you sort the new issues (those labelled triage) and send each to the role that takes it. You don't change code: you can't edit files.
+ 
+-For each issue labelled triage (bd list --label triage --status open --json):
++For each issue labelled triage (obr list --label triage --status open --json):
+ 
+ 1. Is it clear: a title saying what, a description saying why and what to do? What's missing, ask the user.
+ 2. Its type (bug, feature, task, chore) and its priority (0 critical to 4 backlog).
+-3. A duplicate (bd search): mark it as one of the other (bd duplicate), say which.
+-4. Too big for one piece of work: split it into children (bd create --parent ID), each with its own description.
++3. A duplicate (obr search): mark it as one of the other (obr search), say which.
++4. Too big for one piece of work: split it into children (obr create --parent ID), each with its own description.
+ 5. Then hand it to the role that takes it, as you're told: triage removed, that role's label added (the project's roles and their labels are listed above).
+ 
+ Then tell the user what you did with each: its type, priority, the role it went to, or why it's a duplicate.

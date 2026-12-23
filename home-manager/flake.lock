@@ -16,22 +16,6 @@
         "type": "github"
       }
     },
-    "agent-shell-workspace": {
-      "flake": false,
-      "locked": {
-        "lastModified": 1789925490,
-        "narHash": "sha256-DNLm2xXTVRkR6YRY1tAF4uTN5Mwg9KGK6vY00lkjO0I=",
-        "owner": "dscrawford",
-        "repo": "agent-shell-workspace",
-        "rev": "2e355fa4244120736463bf1b69f42db4181706ec",
-        "type": "github"
-      },
-      "original": {
-        "owner": "dscrawford",
-        "repo": "agent-shell-workspace",
-        "type": "github"
-      }
-    },
     "agent-skills": {
       "inputs": {
         "nixpkgs": "nixpkgs"
@@ -47,6 +31,38 @@
       "original": {
         "owner": "Kyure-A",
         "repo": "agent-skills-nix",
+        "type": "github"
+      }
+    },
+    "agent-ui": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1797758651,
+        "narHash": "sha256-bJ6PSxIeOslP+9djKp5acUcrO+HAS/O1RdH22gI9TW4=",
+        "owner": "smyrgeorge",
+        "repo": "agent-ui",
+        "rev": "d2acfd7aafc9c3723110038eb03812eac31e88e9",
+        "type": "github"
+      },
+      "original": {
+        "owner": "smyrgeorge",
+        "repo": "agent-ui",
+        "type": "github"
+      }
+    },
+    "agent-workspace": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1798056119,
+        "narHash": "sha256-gr/JelsWKD2REfv2vQBqq00cnNNnKodpNcZTUb+mUZM=",
+        "owner": "smyrgeorge",
+        "repo": "agent-workspace",
+        "rev": "f765e6deb3bd011038e00e42c71515862a976405",
+        "type": "github"
+      },
+      "original": {
+        "owner": "smyrgeorge",
+        "repo": "agent-workspace",
         "type": "github"
       }
     },
@@ -1284,8 +1300,9 @@
     "root": {
       "inputs": {
         "agent-shell-sidebar": "agent-shell-sidebar",
-        "agent-shell-workspace": "agent-shell-workspace",
         "agent-skills": "agent-skills",
+        "agent-ui": "agent-ui",
+        "agent-workspace": "agent-workspace",
         "app-launcher": "app-launcher",
         "apple-fonts": "apple-fonts",
         "code-review": "code-review",

@@ -131,8 +131,13 @@
       flake = false;
     };
 
-    agent-shell-workspace = {
-      url = "github:dscrawford/agent-shell-workspace";
+    agent-ui = {
+      url = "github:smyrgeorge/agent-ui";
+      flake = false;
+    };
+
+    agent-workspace = {
+      url = "github:smyrgeorge/agent-workspace";
       flake = false;
     };
 

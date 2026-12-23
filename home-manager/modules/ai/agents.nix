@@ -6,7 +6,7 @@
       epkgs = pkgs.emacs.pkgs;
     in
     {
-      packages = {
+      packages = rec {
         agent-shell-sidebar = (
           epkgs.callPackage epkgs.trivialBuild rec {
             pname = "agent-shell-sidebar";
@@ -20,17 +20,47 @@
             buildInputs = propagatedUserEnvPkgs;
           }
         );
-        agent-shell-workspace = (
+        agent-ui = (
           epkgs.callPackage epkgs.trivialBuild rec {
-            pname = "agent-shell-workspace";
+            pname = "agent-ui";
             version = "current";
-            src = inputs.agent-shell-workspace;
+            src = inputs.agent-ui;
 
             propagatedUserEnvPkgs = with epkgs; [
               agent-shell
+              vui
             ];
 
             buildInputs = propagatedUserEnvPkgs;
+
+            postInstall = ''
+              cp -r bin skills assets $out/share/emacs/site-lisp/
+              chmod +x $out/share/emacs/site-lisp/bin/agent-ui
+            '';
+          }
+        );
+        agent-workspace = (
+          epkgs.callPackage epkgs.trivialBuild rec {
+            pname = "agent-workspace";
+            version = "current";
+            src = inputs.agent-workspace;
+
+            patches = [
+              ../../patches/agent-workspace-obr.patch
+              ../../patches/agent-workspace-jj.patch
+            ];
+
+            propagatedUserEnvPkgs = [
+              epkgs.agent-shell
+              agent-ui
+            ];
+
+            buildInputs = propagatedUserEnvPkgs;
+
+            postInstall = ''
+              cp -r bin starters $out/share/emacs/site-lisp/
+              chmod +x $out/share/emacs/site-lisp/bin/agent-workspace
+            '';
           }
         );
       };
@@ -143,12 +173,6 @@
             babel = "agent-shell";
           };
 
-          agent-shell-workspace = {
-            enable = true;
-            generalOne.project-prefix-map.A = "'agent-shell-workspace-toggle";
-            setopt.agent-shell-sidebar-minimum-width = ''"25%"'';
-          };
-
           agent-shell-sidebar = {
             enable = true;
             generalOne.project-prefix-map.a = "'agent-shell-sidebar-toggle";
@@ -180,7 +204,7 @@
           };
         };
     };
-    workAgents = {
+    workAgents = { pkgs, ... }: {
       imports = self.mkKeyedModules [ "agents" ];
       programs.emacs.init.usePackage = {
         agent-shell-sidebar.setopt.agent-shell-sidebar-default-config = "(agent-shell-cursor-make-agent-config)";
@@ -188,6 +212,26 @@
           ''"cursor-agent"''
           ''"acp"''
         ];
+
+        agent-ui = {
+          enable = true;
+          after = [ "agent-shell" ];
+          config = ''
+            (agent-ui-mode 1)
+              (with-eval-after-load 'evil
+                (evil-set-initial-state 'agent-ui-canvas-mode 'emacs))
+          '';
+        };
+
+        agent-workspace = {
+          enable = true;
+          extraPackages = [
+            pkgs.jujutsu
+            pkgs.obr
+          ];
+          setopt.agent-workspace-kind = "'cursor";
+          generalOne.global-leader."PA" = "'agent-workspace-open";
+        };
       };
     };
   };

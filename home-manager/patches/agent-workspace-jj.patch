@@ -1,0 +1,1659 @@
+--- a/agent-workspace-activity.el	2026-12-23 14:17:03.623539917 -0800
++++ b/agent-workspace-activity.el	2026-12-23 14:13:08.997819086 -0800
+@@ -84,7 +84,7 @@
+     "grep" "egrep" "fgrep" "rg" "ag" "jq" "diff" "cmp"
+     ("sed" "-i" "--in-place")
+     ("find" "-delete" "-exec" "-execdir" "-ok" "-okdir" "-fprint" "-fprint0" "-fprintf" "-fls")
+-    "git log" "git show" "git diff" "git status" "git blame" "git grep" "git ls-files"
++    "jj log" "jj show" "jj diff" "jj st" "jj status" "jj file" "jj bookmark"
+     "obr show" "obr list" "obr ready" "obr search" "obr audit")
+   "Commands that only read: an agent running one reads, in its minimap lane.
+ 
+@@ -440,25 +440,11 @@
+ \(a file written), kept with git's answer.")
+ 
+ (defun agent-workspace--main-head (project)
+-  "The branch PROJECT's main checkout is on, read from its .git/HEAD.
+-
+-The branch PROJECT's main checkout is on, read from its .git/HEAD (git not
+-run), or nil (a commit checked out, a .git file)."
+-  (condition-case nil
+-      (with-temp-buffer
+-        (insert-file-contents (expand-file-name ".git/HEAD" project))
+-        (and (looking-at "ref: refs/heads/\\(.+\\)") (match-string 1)))
+-    (error nil)))
++  "The trunk bookmark of PROJECT, or nil."
++  (ignore-errors (agent-workspace-main-branch project)))
+ 
+ (defun agent-workspace--branch-changes-later (agent)
+-  "The files AGENT's worktree changed worked out in the background.
+-
+-The files AGENT's worktree changed worked out in the background (git,
+-Emacs not waiting: a big worktree takes a while), then noted as all of
+-them: its branch's against the main checkout's branch, and its uncommitted
+-ones (relative to its worktree).  With them, its branch's commit and those
+-of the branches it contains (`agent-workspace--merged-tips').  Only the
+-latest run's answer is noted."
++  "The files AGENT's workspace changed worked out in the background."
+   (when-let* ((dir (agent-workspace-agent-worktree agent))
+               ((file-directory-p dir)))
+     (let* ((project (agent-workspace-agent-project agent))
+@@ -476,21 +462,17 @@
+                   (let ((output (generate-new-buffer " *agent-workspace changes*")))
+                     (make-process
+                      :name "agent-workspace-changes" :buffer output :noquery t :connection-type 'pipe
+-                     ;; Its index never locked: the agent's own git (git
+-                     ;; add, at its turn's start) would fail on it.
+-                     :command (append '("git" "--no-optional-locks") args)
++                     :command (append '("jj") args)
+                      :stderr (get-buffer-create " *agent-workspace changes errors*")
+                      :sentinel (lambda (process _event)
+                                  (unless (process-live-p process)
+-                                   ;; Its names NUL-separated (-z): as they
+-                                   ;; are, unquoted, a rename's two apart.
+-                                   (let ((fields (with-current-buffer output (split-string (buffer-string) "\0" t))))
++                                   (let ((fields (with-current-buffer output
++                                                   (split-string (buffer-string) "\n" t))))
+                                      (kill-buffer output)
+                                      (when (eql 0 (process-exit-status process))
+                                        (funcall note fields))
+                                      (when (= (setq left (1- left)) 0)
+                                        (let ((since (gethash agent agent-workspace--changes-since)))
+-                                         ;; A later run's answer is the one.
+                                          (when (eq (car since) token)
+                                            (remhash agent agent-workspace--changes-since)
+                                            (agent-workspace--note-changes
+@@ -500,12 +482,12 @@
+                                             :head (car tips)
+                                             :contains (cdr tips))))))))))))
+         (when main
+-          (run (list "diff" "--name-only" "-z" (concat main "...HEAD"))
++          (run (list "diff" "--name-only" "--from" main "--to" "@" "--ignore-working-copy")
+                (lambda (fields) (setq committed fields))))
+-        (run (list "status" "--porcelain" "-z")
+-             (lambda (fields) (setq uncommitted (agent-workspace--status-files fields))))
+-        (run (list "for-each-ref" "--merged=HEAD" "--format=%(HEAD)%(objectname)%00" "refs/heads")
+-             (lambda (fields) (setq tips (agent-workspace--merged-tips fields))))))))
++        (run (list "diff" "--name-only" "--ignore-working-copy")
++             (lambda (fields) (setq uncommitted fields)))
++        (run (list "log" "-r" "@" "--no-graph" "-T" "commit_id.short()" "--ignore-working-copy")
++             (lambda (fields) (setq tips (cons (car fields) fields))))))))
+ 
+ (defun agent-workspace--merged-tips (fields)
+   "The commits git for-each-ref's FIELDS name: (HEAD . COMMITS).
+--- a/agent-workspace-branches.el	2026-12-23 13:53:44.053017764 -0800
++++ b/agent-workspace-branches.el	2026-12-23 14:13:28.697872553 -0800
+@@ -71,23 +71,17 @@
+ ;; ====== WHICH ======
+ 
+ (defun agent-workspace--branch-counts (project main branch)
+-  "PROJECT's BRANCH against MAIN:
+-\(AHEAD . BEHIND), the commits BRANCH has that MAIN hasn't and MAIN's it
+-hasn't; nil if git can't say."
+-  (let ((default-directory project))
+-    (when-let* ((line (agent-workspace--git-line "rev-list" "--left-right" "--count" (concat main "..." branch)))
+-                (counts (split-string line)))
+-      (cons (string-to-number (nth 1 counts)) (string-to-number (nth 0 counts))))))
++  "PROJECT's BRANCH against MAIN: (AHEAD . BEHIND)."
++  (cons (agent-workspace--jj-count
++         project (format "%s..%s" (agent-workspace--jj-revset main)
++                         (agent-workspace--jj-revset branch)))
++        (agent-workspace--jj-count
++         project (format "%s..%s" (agent-workspace--jj-revset branch)
++                         (agent-workspace--jj-revset main)))))
+ 
+ (defun agent-workspace--branch-merges (project main branch)
+-  "How PROJECT's BRANCH would merge into MAIN:
+-`cleanly' or `conflicts' (git merge-tree --write-tree: merged in git's
+-objects, no checkout touched); nil if git can't say (one older than
+-2.38: no --write-tree)."
+-  (let ((default-directory project))
+-    (pcase (process-file "git" nil nil nil "merge-tree" "--write-tree" main branch)
+-      (0 'cleanly)
+-      (1 'conflicts))))
++  "How PROJECT's BRANCH would merge into MAIN: `cleanly' or `conflicts'."
++  (agent-workspace--jj-merges project main branch))
+ 
+ (defvar agent-workspace--branch-known (make-hash-table :test #'equal)
+   "A project's branches as last worked out:
+@@ -95,13 +89,12 @@
+ only those it had then.")
+ 
+ (defun agent-workspace--branch-tips (project)
+-  "PROJECT's branches and the commit each is at: ((NAME . COMMIT)...)."
+-  (let ((default-directory project))
+-    (delq nil (mapcar (lambda (line)
+-                        (and (string-match "\\`\\([0-9a-f]+\\) refs/heads/\\(.+\\)\\'" line)
+-                             (cons (match-string 2 line) (match-string 1 line))))
+-                      (agent-workspace--git-lines "for-each-ref" "--format=%(objectname) %(refname)"
+-                                                  "refs/heads/")))))
++  "PROJECT's bookmarks and the commit each is at: ((NAME . COMMIT)...)."
++  (delq nil
++        (mapcar (lambda (name)
++                  (when-let* ((commit (agent-workspace--jj-bookmark-commit project name)))
++                    (cons name commit)))
++                (agent-workspace--jj-bookmarks project))))
+ 
+ (defun agent-workspace--branch-to-merge (project main branch agent name &optional tips known)
+   "PROJECT's BRANCH, of AGENT (nil: forgotten) named NAME, as a row:
+@@ -531,13 +524,18 @@
+       (user-error "%s is checked out in %s: not deleted" branch (agent-workspace--holder-text project holder)))
+     (unwind-protect
+         (let* ((default-directory project)
+-               (commits (agent-workspace--git-lines "log" "--oneline" (concat main ".." branch)))
++               (commits (agent-workspace--jj-lines
++                         project "log" "-r"
++                         (format "%s..%s" (agent-workspace--jj-revset main)
++                                 (agent-workspace--jj-revset branch))
++                         "--no-graph" "-T" "change_id.short() ++ \" \" ++ description.first_line() ++ \"\\n\""
++                         "--ignore-working-copy"))
+                (shown (seq-take commits 10)))
+           (when (y-or-n-p (format "%s has %d commit%s %s hasn't:\n%s%s\nDelete it, and them? "
+                                   branch (length commits) (if (= (length commits) 1) "" "s") main
+                                   (mapconcat (lambda (line) (concat "  " line)) shown "\n")
+                                   (if (> (length commits) 10) (format "\n  … and %d more" (- (length commits) 10)) "")))
+-            (agent-workspace--git "branch" "-D" branch)
++            (agent-workspace--jj-bookmark-delete project branch)
+             (message "Deleted %s" branch)))
+       (agent-workspace--branches-work-out project))))
+ 
+--- a/agent-workspace-core.el	2026-12-23 13:53:44.053017764 -0800
++++ b/agent-workspace-core.el	2026-12-23 14:13:46.377213459 -0800
+@@ -41,6 +41,7 @@
+ 
+ ;; Defined in its other parts, loaded with it (agent-workspace-parts.el).
+ (declare-function agent-workspace--project-role "agent-workspace-roles")
++(declare-function agent-workspace--jj-line "agent-workspace-jj")
+ 
+ ;; worktree.el and session.el, loaded after.
+ (declare-function agent-workspace-worktree-ensure "agent-workspace-worktree")
+@@ -566,30 +567,26 @@
+ 
+ (defun agent-workspace-project (&optional directory)
+   "The project of DIRECTORY (default: `default-directory'):
+-its git repository's main checkout (from one of its worktrees too), or
++its jj repository's default workspace (from one of its workspaces too), or
+ nil.  In an agent's buffer, its crew's project."
+   (if-let* ((agent (and (not directory) (agent-workspace-buffer-agent))))
+       (agent-workspace-agent-project agent)
+     (let ((default-directory (file-name-as-directory
+                               (expand-file-name (or directory default-directory)))))
+-      (when-let* ((common (and (file-directory-p default-directory)
+-                               (agent-workspace--git-line "rev-parse" "--path-format=absolute"
+-                                                          "--git-common-dir"))))
+-        ;; The common folder is the main checkout's .git (a bare repository
+-        ;; has none: no crew).
+-        (when (equal (file-name-nondirectory (directory-file-name common)) ".git")
+-          (file-name-as-directory (file-truename (file-name-directory (directory-file-name common)))))))))
++      (when (and (file-directory-p default-directory)
++                 (executable-find "jj")
++                 (eql 0 (process-file "jj" nil nil nil "workspace" "root")))
++        (let ((default (seq-find (lambda (line) (string-prefix-p "default\t" line))
++                                 (process-lines "jj" "workspace" "list" "-T"
++                                                "name ++ \"\\t\" ++ root ++ \"\\n\""))))
++          (file-name-as-directory
++           (file-truename (if default (cadr (split-string default "\t"))
++                            (car (process-lines "jj" "workspace" "root"))))))))))
+ 
+ (defun agent-workspace--git-line (&rest args)
+-  "The first line git prints for ARGS in `default-directory'.
+-
+-The first line git prints for ARGS in `default-directory', or nil if it
+-fails."
+-  (with-temp-buffer
+-    (when (eql 0 (apply #'process-file "git" nil '(t nil) nil args))
+-      (goto-char (point-min))
+-      (let ((line (buffer-substring-no-properties (point) (line-end-position))))
+-        (unless (string-empty-p line) line)))))
++  "The first line of a jj command, kept for callers that used git.
++ARGS are passed to jj in `default-directory'."
++  (apply #'agent-workspace--jj-line default-directory args))
+ 
+ (defun agent-workspace--root (project)
+   "PROJECT as the crews' key: its folder's true name, with a slash.
+--- /dev/null	2026-12-23 10:44:46.872143775 -0800
++++ b/agent-workspace-jj.el	2026-12-23 14:15:42.200446845 -0800
+@@ -0,0 +1,345 @@
++;;; agent-workspace-jj.el --- jj workspaces and bookmarks  -*- lexical-binding: t; -*-
++
++;; VCS backend: the agent workspace still talks in worktrees and branches;
++;; this file runs jj and Majutsu.
++
++;;; Code:
++
++(require 'cl-lib)
++(require 'seq)
++(require 'subr-x)
++
++(defun agent-workspace--jj-run (dir args)
++  "Run jj ARGS in DIR: (STATUS . OUTPUT)."
++  (let ((default-directory (file-name-as-directory (expand-file-name dir))))
++    (with-temp-buffer
++      (cons (apply #'process-file "jj" nil t nil args)
++            (buffer-string)))))
++
++(defun agent-workspace--jj (dir &rest args)
++  "Run jj ARGS in DIR: its output, or a user error."
++  (pcase (agent-workspace--jj-run dir args)
++    (`(0 . ,text) (string-trim text))
++    (`(,_ . ,text) (user-error "jj %s: %s" (car args) (string-trim text)))))
++
++(defun agent-workspace--jj-ok-p (dir &rest args)
++  "Non-nil if jj ARGS in DIR exit 0."
++  (eql 0 (car (agent-workspace--jj-run dir args))))
++
++(defun agent-workspace--jj-lines (dir &rest args)
++  "Lines jj prints for ARGS in DIR; none if it fails."
++  (pcase (agent-workspace--jj-run dir args)
++    (`(0 . ,text) (split-string (string-trim text) "\n" t))
++    (_ nil)))
++
++(defun agent-workspace--jj-line (dir &rest args)
++  "First line jj prints for ARGS in DIR, or nil."
++  (car (apply #'agent-workspace--jj-lines dir args)))
++
++(defun agent-workspace--jj-repo-p (dir)
++  "Non-nil if DIR is inside a jj workspace."
++  (and (executable-find "jj")
++       (agent-workspace--jj-ok-p dir "workspace" "root")))
++
++(defun agent-workspace--jj-workspace-root (dir)
++  "Workspace root of DIR, or nil."
++  (when-let* ((root (agent-workspace--jj-line dir "workspace" "root")))
++    (file-name-as-directory (file-truename root))))
++
++(defun agent-workspace--jj-workspaces (dir)
++  "DIR's repository workspaces: ((NAME . ROOT)...)."
++  (delq nil
++        (mapcar (lambda (line)
++                  (when (string-match "\\`\\([^ \t]+\\)[ \t]+\\(.+\\)\\'" line)
++                    (cons (match-string 1 line)
++                          (file-name-as-directory (file-truename (match-string 2 line))))))
++                (agent-workspace--jj-lines
++                 dir "workspace" "list" "-T" "name ++ \"\\t\" ++ root ++ \"\\n\""))))
++
++(defun agent-workspace--jj-default-root (dir)
++  "Default workspace root of DIR's repository, or DIR's workspace root."
++  (or (cdr (assoc "default" (agent-workspace--jj-workspaces dir)))
++      (agent-workspace--jj-workspace-root dir)))
++
++(defun agent-workspace--jj-project (dir)
++  "Crew project of DIR: the default workspace, or nil."
++  (when (agent-workspace--jj-repo-p dir)
++    (agent-workspace--jj-default-root dir)))
++
++(defun agent-workspace--jj-workspace-name (dir)
++  "jj workspace name of DIR, or nil."
++  (let ((root (agent-workspace--jj-workspace-root dir)))
++    (car (seq-find (lambda (pair) (equal (cdr pair) root))
++                   (agent-workspace--jj-workspaces dir)))))
++
++(defun agent-workspace--jj-revset (name)
++  "Bookmark NAME as a jj revset."
++  (format "bookmarks(exact:%S)" name))
++
++(defun agent-workspace--jj-bookmarks (dir)
++  "Local bookmark names of DIR's repository."
++  (mapcar (lambda (line) (car (split-string line)))
++          (agent-workspace--jj-lines
++           dir "bookmark" "list" "-T" "if(remote, \"\", name ++ \"\\n\")")))
++
++(defun agent-workspace--jj-bookmark-p (dir name)
++  "Non-nil if bookmark NAME exists in DIR."
++  (member name (agent-workspace--jj-bookmarks dir)))
++
++(defun agent-workspace--jj-bookmark-commit (dir name)
++  "Commit id of bookmark NAME, or nil."
++  (agent-workspace--jj-line
++   dir "log" "-r" (agent-workspace--jj-revset name) "--no-graph"
++   "-T" "commit_id.short()" "--ignore-working-copy"))
++
++(defun agent-workspace--jj-heads-file (project)
++  "Where PROJECT's workspace bookmark heads are kept."
++  (expand-file-name ".agent-shell/agent-workspace/jj-heads.eld" project))
++
++(defun agent-workspace--jj-heads (project)
++  "PROJECT's workspace heads: an alist of (DIR . BOOKMARK)."
++  (let ((file (agent-workspace--jj-heads-file project)))
++    (when (file-readable-p file)
++      (ignore-errors
++        (with-temp-buffer
++          (insert-file-contents file)
++          (read (current-buffer)))))))
++
++(defun agent-workspace--jj-head-set (project dir bookmark)
++  "Remember that workspace DIR of PROJECT is on BOOKMARK."
++  (let* ((project (file-name-as-directory (file-truename project)))
++         (dir (file-name-as-directory (file-truename dir)))
++         (heads (assq-delete-all dir (copy-alist (agent-workspace--jj-heads project)))))
++    (when bookmark
++      (push (cons dir bookmark) heads))
++    (make-directory (file-name-directory (agent-workspace--jj-heads-file project)) t)
++    (with-temp-file (agent-workspace--jj-heads-file project)
++      (prin1 heads (current-buffer)))))
++
++(defun agent-workspace--jj-parent-bookmarks (dir)
++  "Bookmarks on DIR's working-copy parent."
++  (split-string
++   (or (agent-workspace--jj-line
++        dir "log" "-r" "@-" "--no-graph" "-T" "bookmarks" "--ignore-working-copy")
++       "")
++   nil t))
++
++(defun agent-workspace--jj-head (dir)
++  "Bookmark workspace DIR is on, or nil."
++  (when (file-directory-p (expand-file-name ".jj" dir))
++    (let* ((root (or (agent-workspace--jj-project dir) dir))
++           (stored (cdr (assoc (file-name-as-directory (file-truename dir))
++                               (agent-workspace--jj-heads root))))
++           (parent (agent-workspace--jj-parent-bookmarks dir)))
++      (cond ((and stored (member stored parent)) stored)
++            ((car (seq-filter (lambda (name) (string-prefix-p "agent/" name)) parent)))
++            ((car (seq-remove (lambda (name) (member name '("main" "master"))) parent)))
++            (stored)
++            ((car parent))))))
++
++(defun agent-workspace--jj-follow-head (dir)
++  "Move DIR's current bookmark to its working-copy parent."
++  (when-let* ((head (agent-workspace--jj-head dir))
++              (project (agent-workspace--jj-project dir)))
++    (agent-workspace--jj dir "bookmark" "set" head "-r" "@-")
++    (agent-workspace--jj-head-set project dir head)
++    head))
++
++(defun agent-workspace--jj-trunk (project)
++  "Trunk bookmark of PROJECT, or its parent commit."
++  (let ((bookmarks (agent-workspace--jj-bookmarks project)))
++    (or (car (seq-filter (lambda (name) (member name bookmarks)) '("main" "master")))
++        (car (agent-workspace--jj-parent-bookmarks project))
++        (agent-workspace--jj-line project "log" "-r" "@-" "--no-graph"
++                                  "-T" "commit_id.short()" "--ignore-working-copy"))))
++
++(defun agent-workspace--jj-dirty (dir)
++  "Uncommitted change lines of workspace DIR."
++  (agent-workspace--jj-lines dir "diff" "--summary" "--ignore-working-copy"))
++
++(defun agent-workspace--jj-ahead-p (project branch main)
++  "Non-nil if BRANCH has commits MAIN hasn't."
++  (agent-workspace--jj-lines
++   project "log" "-r" (format "%s..%s" (agent-workspace--jj-revset main)
++                              (agent-workspace--jj-revset branch))
++   "--no-graph" "-T" "\"x\\n\"" "--ignore-working-copy"))
++
++(defun agent-workspace--jj-count (project revset)
++  "How many commits REVSET names in PROJECT."
++  (length (agent-workspace--jj-lines
++           project "log" "-r" revset "--no-graph" "-T" "\"x\\n\""
++           "--ignore-working-copy")))
++
++(defun agent-workspace--jj-switch (dir bookmark &optional start reset)
++  "Put workspace DIR on BOOKMARK, made from START if needed."
++  (let ((project (or (agent-workspace--jj-project dir) dir)))
++    (cond (reset
++           (agent-workspace--jj dir "bookmark" "set" bookmark "-r"
++                                (or start "@-") "--allow-backwards")
++           (agent-workspace--jj dir "new" bookmark))
++          ((agent-workspace--jj-bookmark-p project bookmark)
++           (agent-workspace--jj dir "new" bookmark))
++          (t
++           (agent-workspace--jj dir "bookmark" "set" bookmark "-r" (or start "@-"))
++           (agent-workspace--jj dir "new" bookmark)))
++    (agent-workspace--jj-head-set project dir bookmark)
++    bookmark))
++
++(defun agent-workspace--jj-workspace-add (project name dir rev)
++  "Add non-colocated workspace NAME at DIR from REV."
++  (make-directory (file-name-directory (directory-file-name dir)) t)
++  (when (and (file-exists-p dir) (directory-empty-p dir))
++    (delete-directory dir))
++  (agent-workspace--jj project "workspace" "add" "--name" name
++                       "--no-colocate" "-r" rev (directory-file-name dir)))
++
++(defun agent-workspace--jj-workspace-forget (project dir)
++  "Forget the workspace at DIR and delete its folder."
++  (when-let* ((name (agent-workspace--jj-workspace-name dir)))
++    (unless (equal name "default")
++      (agent-workspace--jj project "workspace" "forget" name)))
++  (when (file-directory-p dir)
++    (delete-directory dir t)))
++
++(defun agent-workspace--jj-copy-tree (from to)
++  "Copy FROM onto TO, leaving TO's .jj in place."
++  (dolist (name (directory-files from nil directory-files-no-dot-files-regexp))
++    (unless (equal name ".jj")
++      (let ((src (expand-file-name name from))
++            (dst (expand-file-name name to)))
++        (if (file-directory-p src)
++            (copy-directory src dst t t t)
++          (copy-file src dst t t t t))))))
++
++(defun agent-workspace--jj-workspace-move (project old new name)
++  "Move workspace OLD to NEW, naming it NAME."
++  (let* ((rev (or (agent-workspace--jj-line old "log" "-r" "@" "--no-graph"
++                                           "-T" "commit_id" "--ignore-working-copy")
++                  "@"))
++         (head (agent-workspace--jj-head old))
++         (tmp (make-temp-file "agent-workspace-ws" t)))
++    (agent-workspace--jj project "workspace" "forget"
++                         (agent-workspace--jj-workspace-name old))
++    (rename-file old tmp)
++    (unwind-protect
++        (progn
++          (agent-workspace--jj-workspace-add project name new rev)
++          (agent-workspace--jj-copy-tree tmp new)
++          (when head
++            (agent-workspace--jj-head-set project new head)))
++      (when (file-directory-p tmp)
++        (delete-directory tmp t)))))
++
++(defun agent-workspace--jj-bookmark-delete (project name)
++  "Delete bookmark NAME."
++  (when (agent-workspace--jj-bookmark-p project name)
++    (agent-workspace--jj project "bookmark" "delete" name)))
++
++(defun agent-workspace--jj-merges (project main branch)
++  "How BRANCH would merge into MAIN: `cleanly' or `conflicts'."
++  (let* ((tmp (make-temp-file "agent-workspace-merge" t))
++         (name (format "preview-%s" (file-name-nondirectory (directory-file-name tmp))))
++         result)
++    (unwind-protect
++        (condition-case nil
++            (progn
++              (delete-directory tmp)
++              (agent-workspace--jj-workspace-add project name tmp main)
++              (agent-workspace--jj tmp "new" main branch)
++              (setq result
++                    (if (equal (agent-workspace--jj-line
++                                tmp "log" "-r" "@" "--no-graph"
++                                "-T" "if(conflict, \"conflicts\", \"cleanly\")"
++                                "--ignore-working-copy")
++                               "conflicts")
++                        'conflicts
++                      'cleanly)))
++          (error (setq result nil)))
++      (ignore-errors (agent-workspace--jj project "workspace" "forget" name))
++      (when (file-directory-p tmp)
++        (delete-directory tmp t)))
++    result))
++
++(defun agent-workspace--jj-merge (project branch main)
++  "Merge BRANCH into MAIN in PROJECT's default workspace.
++Non-nil if it merged; nil if it stopped on conflicts."
++  (condition-case err
++      (progn
++        (agent-workspace--jj project "new" main branch)
++        (agent-workspace--jj project "describe" "-m" (format "Merge %s into %s" branch main))
++        (if (equal (agent-workspace--jj-line
++                    project "log" "-r" "@" "--no-graph"
++                    "-T" "if(conflict, \"conflicts\", \"cleanly\")")
++                   "conflicts")
++            (progn
++              (message "Merging %s stopped: conflicts" branch)
++              nil)
++          (agent-workspace--jj project "bookmark" "set" main "-r" "@" "--allow-backwards")
++          (agent-workspace--jj project "new")
++          t))
++    (error
++     (message "Merging %s stopped: %s" branch (error-message-string err))
++     nil)))
++
++(defun agent-workspace--jj-review (project branch name)
++  "Show BRANCH's changes against PROJECT's trunk."
++  (let* ((main (agent-workspace--jj-trunk project))
++         (revset (format "fork_point(%s | %s)..%s"
++                         (agent-workspace--jj-revset main)
++                         (agent-workspace--jj-revset branch)
++                         (agent-workspace--jj-revset branch)))
++         (default-directory project))
++    (if (and (require 'majutsu nil t) (fboundp 'majutsu-diff-revset)
++             (fboundp 'majutsu-toplevel) (majutsu-toplevel))
++        (majutsu-diff-revset revset)
++      (let ((buffer (get-buffer-create (format "*%s's changes*" name))))
++        (with-current-buffer buffer
++          (let ((inhibit-read-only t))
++            (erase-buffer)
++            (process-file "jj" nil t nil "diff" "--from" main "--to" branch))
++          (diff-mode)
++          (setq buffer-read-only t)
++          (goto-char (point-min)))
++        (pop-to-buffer buffer)))))
++
++(defun agent-workspace--jj-log (project branch name)
++  "Show BRANCH's commits MAIN hasn't."
++  (let ((main (agent-workspace--jj-trunk project))
++        (default-directory project))
++    (if (and (require 'majutsu nil t) (fboundp 'majutsu-log)
++             (fboundp 'majutsu-toplevel) (majutsu-toplevel))
++        (majutsu-log project)
++      (let ((buffer (get-buffer-create (format "*%s's commits*" name))))
++        (with-current-buffer buffer
++          (let ((inhibit-read-only t))
++            (erase-buffer)
++            (process-file "jj" nil t nil "log" "-r"
++                          (format "%s..%s" (agent-workspace--jj-revset main)
++                                  (agent-workspace--jj-revset branch))))
++          (special-mode)
++          (setq default-directory project)
++          (goto-char (point-min)))
++        (pop-to-buffer buffer)))))
++
++(defun agent-workspace--jj-show (project hash)
++  "Show commit HASH of PROJECT."
++  (let ((default-directory project))
++    (unless (agent-workspace--jj-ok-p project "log" "-r" hash "--no-graph"
++                                     "-T" "commit_id" "--ignore-working-copy")
++      (user-error "No commit %s in %s" hash (abbreviate-file-name project)))
++    (if (and (require 'majutsu nil t) (fboundp 'majutsu-diff-revset)
++             (fboundp 'majutsu-toplevel) (majutsu-toplevel))
++        (majutsu-diff-revset hash)
++      (let ((buffer (get-buffer-create (format "*commit %s*" hash))))
++        (with-current-buffer buffer
++          (let ((inhibit-read-only t))
++            (erase-buffer)
++            (process-file "jj" nil t nil "show" hash))
++          (goto-char (point-min))
++          (diff-mode)
++          (view-mode))
++        (pop-to-buffer buffer)))))
++
++(provide 'agent-workspace-jj)
++
++;;; agent-workspace-jj.el ends here
+--- a/agent-workspace-minimap.el	2026-12-23 13:53:44.055017802 -0800
++++ b/agent-workspace-minimap.el	2026-12-23 14:13:09.000243360 -0800
+@@ -869,7 +869,7 @@
+         (dolist (agent agents)
+           (insert (format "# %s (%s)\n" (agent-workspace-agent-name agent) (agent-workspace-agent-branch agent)))
+           (let ((default-directory (agent-workspace-agent-worktree agent)))
+-            (call-process "git" nil t nil "diff" "--merge-base" main "--" file))
++            (call-process "jj" nil t nil "diff" "--from" main "--to" "@" "--" file))
+           (insert "\n"))
+         (diff-mode)
+         (setq buffer-read-only t)
+--- a/agent-workspace-parts.el	2026-12-23 14:17:03.624752950 -0800
++++ b/agent-workspace-parts.el	2026-12-23 14:13:08.986079209 -0800
+@@ -41,6 +41,7 @@
+   (require 'agent-ui-parts)
+   (require 'agent-workspace-core)
+   (require 'agent-workspace-obr)
++  (require 'agent-workspace-jj)
+   (require 'agent-workspace-worktree)
+   (require 'agent-workspace-repositories)
+   (require 'agent-workspace-session)
+--- a/agent-workspace-reader.el	2026-12-23 14:17:03.624852078 -0800
++++ b/agent-workspace-reader.el	2026-12-23 14:14:09.358748871 -0800
+@@ -274,7 +274,7 @@
+              (counts (agent-workspace--branch-counts project main branch)))
+         (list :branch branch :main main :ahead (car counts) :behind (cdr counts)
+               :merges (and counts (> (car counts) 0) (agent-workspace--branch-merges project main branch))
+-              :commits (agent-workspace--git-lines "log" "--oneline" "-n" "10" (concat main ".." branch)))))))
++              :commits (seq-take (agent-workspace--jj-lines project "log" "-r" (format "%s..%s" (agent-workspace--jj-revset main) (agent-workspace--jj-revset branch)) "--no-graph" "-T" "change_id.short() ++ \" \" ++ description.first_line() ++ \"\\n\"" "--ignore-working-copy") 10))))))
+ 
+ (defun agent-workspace--reader-epic-of (project issue)
+   "ISSUE's epic, as (ID . TITLE), or nil.
+@@ -847,7 +847,7 @@
+ day's heading before when it spans days), who, what; a comment's text
+ under it, as Markdown."
+   (let* ((items (agent-workspace--reader-story issue events))
+-         (you (let ((default-directory project)) (agent-workspace--git-line "config" "user.name")))
++         (you (or (agent-workspace--jj-line project "config" "get" "user.name") (user-full-name)))
+          (whos (mapcar (lambda (item) (agent-workspace--reader-who project (plist-get item :who) you)) items))
+          (who-width (min 12 (apply #'max 3 (mapcar #'string-width whos))))
+          (days (delete-dups (mapcar (lambda (item) (format-time-string "%F" (plist-get item :time))) items)))
+@@ -1445,24 +1445,9 @@
+                (not (eq section (agent-workspace--reader-section-at (1- (line-beginning-position))))))))))
+ 
+ (defun agent-workspace--reader-commit (project hash)
+-  "Commit HASH of PROJECT shown: in Magit, else as git show has it.
+-Where you came from: the app left, the crew going on.  A user error if
+-PROJECT has no such commit."
+-  (let ((default-directory project))
+-    (unless (eql 0 (process-file "git" nil nil nil "cat-file" "-e" (concat hash "^{commit}")))
+-      (user-error "No commit %s in %s" hash (abbreviate-file-name project)))
+-    (when (agent-workspace-frame-p) (agent-workspace-leave t))
+-    (if (require 'magit nil t)
+-        (magit-show-commit hash)
+-      (let ((buffer (get-buffer-create (format "*commit %s*" hash))))
+-        (with-current-buffer buffer
+-          (let ((inhibit-read-only t))
+-            (erase-buffer)
+-            (process-file "git" nil t nil "show" hash))
+-          (goto-char (point-min))
+-          (diff-mode)
+-          (view-mode))
+-        (pop-to-buffer buffer)))))
++  "Commit HASH of PROJECT shown."
++  (when (agent-workspace-frame-p) (agent-workspace-leave t))
++  (agent-workspace--jj-show project hash))
+ 
+ (defun agent-workspace--reader-file (project target)
+   "TARGET, (FILE . LINE), shown at its line: FILE from PROJECT's root.
+--- a/agent-workspace-repositories.el	2026-12-23 14:17:03.624991401 -0800
++++ b/agent-workspace-repositories.el	2026-12-23 14:14:09.358957465 -0800
+@@ -142,16 +142,11 @@
+ ;; ====== ITS WORKTREES, THERE ======
+ 
+ (defun agent-workspace--worktree-repository (dir)
+-  "The main checkout of the repository whose worktree DIR is, or nil.
+-Its folder, read from its git files, git not run: its .git file's
+-gitdir:, then the commondir there (\"/home/me/dev/agent-ui/\").  nil
+-for a main checkout (its .git a folder), or not a worktree."
+-  (when-let* ((commondir (agent-workspace--worktree-file dir "commondir"))
+-              (gitdir (agent-workspace--worktree-git-path dir "")))
+-    (let ((common (directory-file-name (expand-file-name (string-trim commondir) gitdir))))
+-      (file-name-as-directory (if (equal (file-name-nondirectory common) ".git")
+-                                  (file-name-directory common)
+-                                common)))))
++  "The default workspace of the repository whose workspace DIR is, or nil."
++  (when (file-directory-p (expand-file-name ".jj" dir))
++    (let ((root (agent-workspace--jj-default-root dir)))
++      (unless (equal (file-name-as-directory (file-truename dir)) root)
++        root))))
+ 
+ (defun agent-workspace-agent-repositories (agent)
+   "AGENT's worktrees of other repositories, there now.
+@@ -290,8 +285,8 @@
+               (head (and there (agent-workspace--worktree-head dir)))
+               (branch (plist-get item :branch)))
+          (cond
+-          ((not (file-exists-p (expand-file-name ".git" path)))
+-           (format "%s: not a git repository (its role's repositories:)" shown))
++          ((not (file-directory-p (expand-file-name ".jj" path)))
++           (format "%s: not a jj repository (its role's repositories:)" shown))
+           ((agent-workspace--same-dir-p path project)
+            (format "%s is the project: its own worktree has it (its role's repositories:)" shown))
+           ((agent-workspace-no-crew-reason path)
+@@ -315,22 +310,18 @@
+                        (agent-workspace-agent-name other)))))))))
+      plan)))
+ 
+-(defun agent-workspace--repository-lock (repository dir reason)
+-  "REPOSITORY's worktree DIR locked with REASON, if it isn't."
+-  (unless (plist-get (agent-workspace--worktree-entry repository dir) :locked)
+-    (let ((default-directory repository))
+-      (agent-workspace--git "worktree" "lock" "--reason" reason (directory-file-name dir)))))
++(defun agent-workspace--repository-lock (_repository _dir _reason)
++  "jj workspaces have no lock."
++  nil)
+ 
+ (defun agent-workspace--repository-remove (repository dir &optional branch)
+-  "REPOSITORY's worktree DIR removed (nothing uncommitted there), BRANCH deleted.
+-BRANCH: unless another worktree has it."
+-  (let ((default-directory repository))
+-    (agent-workspace--worktree-unlock repository dir)
+-    (agent-workspace--git "worktree" "remove" (directory-file-name dir))
+-    (when (and branch
+-               (agent-workspace--branch-p branch)
+-               (not (agent-workspace--branch-holder repository branch)))
+-      (agent-workspace--git "branch" "-D" branch))))
++  "REPOSITORY's workspace DIR removed, BRANCH deleted."
++  (agent-workspace--jj-workspace-forget repository dir)
++  (when (and branch
++             (let ((default-directory repository))
++               (agent-workspace--branch-p branch))
++             (not (agent-workspace--branch-holder repository branch)))
++    (agent-workspace--jj-bookmark-delete repository branch)))
+ 
+ (defun agent-workspace--repositories-dir-drop (dir)
+   "DIR, a folder of an agent's worktrees of other repositories, gone if empty."
+@@ -338,57 +329,43 @@
+     (delete-directory dir)))
+ 
+ (defun agent-workspace--repository-switch (agent item main)
+-  "AGENT's worktree of ITEM's repository on ITEM's branch.
+-ITEM: one of `agent-workspace--repositories-plan''s.  The branch made
+-from MAIN if it isn't there.  The branch it leaves deleted if it holds
+-nothing MAIN hasn't, else kept, said."
++  "AGENT's workspace of ITEM's repository on ITEM's branch."
+   (let* ((path (plist-get item :path))
+          (dir (plist-get item :dir))
+          (branch (plist-get item :branch))
+          (old (agent-workspace--worktree-head dir)))
+     (unless (equal old branch)
+-      (let ((default-directory dir))
+-        (if (agent-workspace--branch-p branch)
+-            (agent-workspace--git "switch" "--quiet" branch)
+-          (agent-workspace--git "switch" "--quiet" "--no-track" "-c" branch main)))
++      (agent-workspace--jj-switch dir branch main)
+       (when (and old (not (equal old main)))
+         (if (agent-workspace--ahead-p path old main)
+             (agent-workspace--branch-say
+              agent (format "keeps %s of %s: it holds commits %s hasn't" old (plist-get item :name) main))
+-          (let ((default-directory path))
+-            (agent-workspace--git "branch" "-D" old)))))))
++          (agent-workspace--jj-bookmark-delete path old))))))
+ 
+ (defun agent-workspace--repositories-open (agent plan)
+-  "AGENT's worktrees of PLAN made, or moved to their issue's branch.
+-PLAN: `agent-workspace--repositories-plan''s, checked
+-\(`agent-workspace--repositories-blocker').  Each made from the branch
+-its repository's checkout is on, locked with AGENT's name.  One whose
+-branch another agent at rest has: that agent's worktree of it removed
+-first, the branch kept."
+-  (let ((reason (agent-workspace-worktree-reason agent))
+-        (project (agent-workspace-agent-project agent)))
++  "AGENT's workspaces of PLAN made, or moved to their issue's branch."
++  (let ((project (agent-workspace-agent-project agent)))
+     (dolist (item plan)
+       (let* ((path (plist-get item :path))
+              (dir (plist-get item :dir))
+              (branch (plist-get item :branch))
+              (main (agent-workspace-main-branch path))
+-             (default-directory path))
++             (ws (format "%s-%s-%s" (agent-workspace-agent-role agent)
++                         (agent-workspace-agent-name agent)
++                         (plist-get item :name))))
+         (when-let* ((holder (car (agent-workspace--repository-holder agent item))))
+           (agent-workspace--repository-remove path holder)
+           (agent-workspace--repositories-dir-drop (file-name-directory (directory-file-name holder))))
+-        (if (file-exists-p (expand-file-name ".git" dir))
++        (if (file-directory-p (expand-file-name ".jj" dir))
+             (agent-workspace--repository-switch agent item main)
+-          (agent-workspace--keep-out-of-git project)
+-          ;; Its parent made first: git finds a worktree by its path's parent.
+           (make-directory (file-name-directory (directory-file-name dir)) t)
+-          ;; Its folder gone while git lists it: locked, it's never pruned.
+-          (when (agent-workspace--worktree-entry path dir)
+-            (agent-workspace--worktree-unlock path dir)
+-            (agent-workspace--git "worktree" "prune"))
+-          (if (agent-workspace--branch-p branch)
+-              (agent-workspace--git "worktree" "add" (directory-file-name dir) branch)
+-            (agent-workspace--git "worktree" "add" "-b" branch (directory-file-name dir) main)))
+-        (agent-workspace--repository-lock path dir reason)))))
++          (if (let ((default-directory path)) (agent-workspace--branch-p branch))
++              (progn
++                (agent-workspace--jj-workspace-add path ws dir branch)
++                (agent-workspace--jj-switch dir branch))
++            (agent-workspace--jj-workspace-add path ws dir main)
++            (agent-workspace--jj path "bookmark" "set" branch "-r" main)
++            (agent-workspace--jj-switch dir branch)))))))
+ 
+ (defun agent-workspace--repositories-go (agent issue type title)
+   "Check AGENT's worktrees of other repositories for ISSUE (TYPE, TITLE).
+@@ -565,36 +542,28 @@
+       (format "%s is there already" (file-relative-name (directory-file-name to) project)))))
+ 
+ (defun agent-workspace--repositories-move (agent name role)
+-  "AGENT's worktrees of other repositories moved to NAME and ROLE's folder.
+-Each locked again, naming NAME and ROLE.  git failing midway: those
+-moved put back, the error signalled."
++  "AGENT's workspaces of other repositories moved to NAME and ROLE's folder."
+   (let* ((project (agent-workspace-agent-project agent))
+          (from (agent-workspace--repositories-dir agent))
+          (to (agent-workspace-repositories-directory project name role))
+-         (reason (format "agent %s (%s), crew of %s" name role
+-                         (file-name-nondirectory (directory-file-name project))))
+-         (old-reason (agent-workspace-worktree-reason agent))
+          moved)
+     (unless (agent-workspace--same-dir-p from to)
+       (condition-case err
+           (dolist (worktree (agent-workspace-agent-repositories agent))
+             (let ((repository (plist-get worktree :repository))
+                   (old (plist-get worktree :worktree))
+-                  (dir (expand-file-name (plist-get worktree :name) to)))
++                  (dir (expand-file-name (plist-get worktree :name) to))
++                  (ws (format "%s-%s-%s" role name (plist-get worktree :name))))
+               (make-directory to t)
+-              ;; git won't move a locked worktree.
+-              (agent-workspace--worktree-unlock repository old)
+-              (let ((default-directory repository))
+-                (agent-workspace--git "worktree" "move" (directory-file-name old) dir))
+-              (push (list repository old dir) moved)
+-              (agent-workspace--repository-lock repository dir reason)))
++              (agent-workspace--jj-workspace-move repository old dir ws)
++              (push (list repository old dir (plist-get worktree :name)) moved)))
+         (error
+-         (pcase-dolist (`(,repository ,old ,dir) moved)
++         (pcase-dolist (`(,repository ,old ,dir ,repo-name) moved)
+            (condition-case nil
+-               (let ((default-directory repository))
+-                 (agent-workspace--worktree-unlock repository dir)
+-                 (agent-workspace--git "worktree" "move" dir (directory-file-name old))
+-                 (agent-workspace--repository-lock repository old old-reason))
++               (agent-workspace--jj-workspace-move
++                repository dir old
++                (format "%s-%s-%s" (agent-workspace-agent-role agent)
++                        (agent-workspace-agent-name agent) repo-name))
+              (error nil)))
+          (agent-workspace--repositories-dir-drop to)
+          (signal (car err) (cdr err))))
+--- a/agent-workspace-session.el	2026-12-23 14:17:03.625208131 -0800
++++ b/agent-workspace-session.el	2026-12-23 14:13:09.000450732 -0800
+@@ -682,12 +682,13 @@
+        (format "You are %s, the %s in a crew of coding agents the user runs at once on \
+ %s, from Emacs (its agent workspace). Each agent has a name, a role and a colour. %s
+ 
+-You work in your own git worktree, %s: make your changes and commits there, never \
+-in the project's main checkout (%s), which is the user's. Each piece of work gets a \
+-branch of its own there, made and named for you as it starts (an issue's after its \
+-type, id and title: fix/proj-a1b-lexer-escapes). Commit on the branch you're on, and \
+-never switch, make or rename branches yourself. The user reviews each branch and \
+-merges it (or the crew's reviewer does). Your obr commands run as %s (OBR_ACTOR), on \
++You work in your own jj workspace, %s: make your changes there, never \
++in the project's default workspace (%s), which is the user's. Each piece of work gets a \
++bookmark of its own there, made and named for you as it starts (an issue's after its \
++type, id and title: fix/proj-a1b-lexer-escapes). Record work with jj describe and jj new \
++on the bookmark you're on, and never switch, make or rename bookmarks yourself. Never \
++jj git push, never jj workspace add, never edit the default workspace. The user reviews \
++each bookmark and merges it (or the crew's reviewer does). Your obr commands run as %s (OBR_ACTOR), on \
+ the project's issues: an issue the user gives you, claim it as yourself.%s Your \
+ notifications carry your name already."
+                name (agent-workspace-agent-role agent)
+--- a/agent-workspace-worktree.el	2026-12-23 14:17:03.625350209 -0800
++++ b/agent-workspace-worktree.el	2026-12-23 14:13:09.001579025 -0800
+@@ -86,35 +86,18 @@
+    (expand-file-name (concat role "-" name) (expand-file-name agent-workspace-worktrees-directory project))))
+ 
+ (defun agent-workspace--worktree-git-path (dir file)
+-  "Where FILE (HEAD, logs/HEAD) is in the worktree DIR's git folder, or nil.
+-Its .git file's gitdir: says (a main checkout, its .git a folder: nil),
+-read from its files, git not run: \"/p/.git/worktrees/builder-ada/HEAD\"."
+-  (condition-case nil
+-      (when-let* ((gitdir (with-temp-buffer
+-                            (insert-file-contents (expand-file-name ".git" dir))
+-                            (and (looking-at "gitdir: \\(.*\\)") (match-string 1)))))
+-        (expand-file-name file (expand-file-name gitdir dir)))
+-    (error nil)))
++  "Unused with jj: workspaces keep no git folder."
++  (ignore dir file)
++  nil)
+ 
+ (defun agent-workspace--worktree-file (dir file)
+-  "The text of FILE (HEAD, locked)
+-in the worktree DIR's git folder (its .git file's gitdir:), or nil: read
+-from its files, git not run (a mode line asks, a turn starts)."
+-  (condition-case nil
+-      (when-let* ((path (agent-workspace--worktree-git-path dir file)))
+-        (with-temp-buffer
+-          (insert-file-contents path)
+-          (buffer-string)))
+-    (error nil)))
++  "Unused with jj."
++  (ignore dir file)
++  nil)
+ 
+ (defun agent-workspace--worktree-head (dir)
+-  "The branch the worktree DIR is on, or nil.
+-
+-The branch the worktree DIR is on, or nil (none, a commit checked out; or
+-not a worktree): read from its git files, git not run."
+-  (when-let* ((head (agent-workspace--worktree-file dir "HEAD")))
+-    (and (string-match "\\`ref: refs/heads/\\([^\n]+\\)" head)
+-         (match-string 1 head))))
++  "The bookmark the workspace DIR is on, or nil."
++  (agent-workspace--jj-head dir))
+ 
+ (defun agent-workspace--worktree-branch-name (dir)
+   "The agent's name the worktree DIR's branch says (agent/NAME: at rest).
+@@ -125,56 +108,38 @@
+     (and (string-match "\\`agent/\\(.+\\)" branch) (match-string 1 branch))))
+ 
+ (defun agent-workspace--worktree-agent-name (dir)
+-  "The name of the agent whose worktree DIR is, or nil:
+-its lock's reason says it (\"agent ada (builder), crew of doom\"), else
+-its branch (agent/NAME, at rest). Read from its git files, git not run."
+-  (or (when-let* ((reason (agent-workspace--worktree-file dir "locked")))
+-        (and (string-match "\\`agent \\([^ \n]+\\) (" reason) (match-string 1 reason)))
+-      (agent-workspace--worktree-branch-name dir)))
++  "The name of the agent whose workspace DIR is, or nil."
++  (or (agent-workspace--worktree-branch-name dir)
++      (when-let* ((name (agent-workspace--jj-workspace-name dir))
++                  ((string-match "-\\([^-]+\\)\\'" name)))
++        (match-string 1 name))))
+ 
+ (defun agent-workspace-branch (name)
+   "The branch the agent NAME rests on, between pieces of work: agent/NAME."
+   (concat "agent/" name))
+ 
+ (defun agent-workspace--git (&rest args)
+-  "Run git with ARGS in `default-directory':
+-its output, or a user error with what git said."
+-  (with-temp-buffer
+-    (let ((status (apply #'process-file "git" nil t nil args)))
+-      (unless (eql status 0)
+-        (user-error "Git %s: %s" (car args) (string-trim (buffer-string))))
+-      (string-trim (buffer-string)))))
++  "jj has no git argv; leftover git callers fail loudly."
++  (user-error "Git is not used here: %S" args))
+ 
+ (defun agent-workspace--git-lines (&rest args)
+-  "The lines git prints for ARGS in `default-directory'; none if it fails."
+-  (with-temp-buffer
+-    (when (eql 0 (apply #'process-file "git" nil '(t nil) nil args))
+-      (split-string (buffer-string) "\n" t))))
+-
+-(defun agent-workspace--keep-out-of-git (project)
+-  "PROJECT's .agent-shell/ kept out of git, if it isn't:
+-in the repository's info/exclude (every worktree shares it), so neither
+-the project nor an agent's branch gets a changed .gitignore."
+-  (let ((default-directory project))
+-    (unless (eql 0 (process-file "git" nil nil nil "check-ignore" "-q" ".agent-shell/worktrees"))
+-      (let ((exclude (expand-file-name
+-                      "info/exclude"
+-                      (agent-workspace--git "rev-parse" "--path-format=absolute" "--git-common-dir"))))
+-        (make-directory (file-name-directory exclude) t)
+-        (write-region "\n# Agents' worktrees, transcripts (agent-shell)\n/.agent-shell/\n"
+-                      nil exclude t 'silent)))))
++  "Lines of a jj command in `default-directory'."
++  (apply #'agent-workspace--jj-lines default-directory args))
++
++(defun agent-workspace--keep-out-of-git (_project)
++  "jj ignores .agent-shell/ through .gitignore; nothing written into git."
++  nil)
+ 
+ (defun agent-workspace-no-crew-reason (&optional directory)
+-  "Why DIRECTORY's project (default: `default-directory''s)
+-can have no crew, or nil if it can: every agent needs a worktree,
+-branched from a commit."
++  "Why DIRECTORY's project can have no crew, or nil if it can."
+   (let ((default-directory (file-name-as-directory (expand-file-name (or directory default-directory)))))
+     (cond ((not (file-directory-p default-directory))
+            "no such folder")
+           ((not (agent-workspace-project))
+-           "not a git repository: every agent works in a git worktree of its own")
+-          ((not (eql 0 (process-file "git" nil nil nil "rev-parse" "--verify" "--quiet" "HEAD")))
+-           "no commit yet: an agent's worktree branches from one"))))
++           "not a jj repository: every agent works in a jj workspace of its own")
++          ((not (agent-workspace--jj-line default-directory "log" "-r" "@-" "--no-graph"
++                                          "-T" "commit_id" "--ignore-working-copy"))
++           "no commit yet: an agent's workspace branches from one"))))
+ 
+ (defun agent-workspace-worktree-reason (agent)
+   "Why AGENT's worktree is locked, naming it:
+@@ -184,20 +149,16 @@
+           (file-name-nondirectory (directory-file-name (agent-workspace-agent-project agent)))))
+ 
+ (defun agent-workspace--worktrees (project)
+-  "PROJECT's worktrees as git lists them:
+-a plist each (:dir, :branch, :locked: its reason, or t)."
+-  (let ((default-directory project)
+-        worktrees current)
+-    (dolist (line (split-string (agent-workspace--git "worktree" "list" "--porcelain") "\n"))
+-      (cond ((string-prefix-p "worktree " line)
+-             (when current (push current worktrees))
+-             (setq current (list :dir (file-name-as-directory (substring line 9)))))
+-            ((string-prefix-p "branch refs/heads/" line)
+-             (setq current (plist-put current :branch (substring line 18))))
+-            ((string-match "\\`locked\\(?: \\(.*\\)\\)?\\'" line)
+-             (setq current (plist-put current :locked (or (match-string 1 line) t))))))
+-    (when current (push current worktrees))
+-    (nreverse worktrees)))
++  "PROJECT's workspaces: a plist each (:dir, :branch, :locked, :name)."
++  (mapcar (lambda (pair)
++            (let ((dir (cdr pair)))
++              (list :dir dir
++                    :name (car pair)
++                    :branch (if (equal (car pair) "default")
++                                (agent-workspace--jj-trunk project)
++                              (agent-workspace--jj-head dir))
++                    :locked nil)))
++          (agent-workspace--jj-workspaces project)))
+ 
+ (defun agent-workspace--worktree-entry (project dir)
+   "PROJECT's worktree DIR as git lists it, or nil."
+@@ -205,84 +166,62 @@
+     (seq-find (lambda (worktree) (equal (plist-get worktree :dir) dir))
+               (agent-workspace--worktrees project))))
+ 
+-(defun agent-workspace--worktree-lock (agent)
+-  "AGENT's worktree locked with its reason (`agent-workspace-worktree-reason').
+-
+-AGENT's worktree locked with its reason (`agent-workspace-worktree-reason'),
+-if it isn't: `git worktree prune' and `remove' leave it alone."
+-  (let ((default-directory (agent-workspace-agent-project agent))
+-        (dir (agent-workspace-agent-worktree agent)))
+-    (unless (plist-get (agent-workspace--worktree-entry default-directory dir) :locked)
+-      (agent-workspace--git "worktree" "lock" "--reason" (agent-workspace-worktree-reason agent)
+-                            (directory-file-name dir)))))
+-
+-(defun agent-workspace--worktree-unlock (project dir)
+-  "PROJECT's worktree DIR unlocked, if it's locked."
+-  (when (plist-get (agent-workspace--worktree-entry project dir) :locked)
+-    (let ((default-directory project))
+-      (agent-workspace--git "worktree" "unlock" (directory-file-name dir)))))
++(defun agent-workspace--worktree-lock (_agent)
++  "jj workspaces have no lock."
++  nil)
++
++(defun agent-workspace--worktree-unlock (_project _dir)
++  "jj workspaces have no lock."
++  nil)
+ 
+ (defun agent-workspace--agent-worktrees (project name)
+-  "PROJECT's worktrees in its agents' folder.
+-Those of `agent-workspace-worktrees-directory' (never its main checkout,
+-nor one of yours elsewhere) that are the agent NAME's: on its branch
+-agent/NAME, or locked with its name.  Their folders."
++  "PROJECT's workspaces that belong to the agent NAME."
+   (let ((under (file-name-as-directory
+                 (file-truename (expand-file-name agent-workspace-worktrees-directory project))))
+         (branch (agent-workspace-branch name))
+-        (reason (concat "agent " name " (")))
++        (suffix (concat "-" name)))
+     (delq nil (mapcar (lambda (worktree)
+-                        (let ((locked (plist-get worktree :locked)))
+-                          (and (string-prefix-p under (plist-get worktree :dir))
++                        (let ((dir (plist-get worktree :dir))
++                              (ws (or (plist-get worktree :name) "")))
++                          (and (string-prefix-p under dir)
+                                (or (equal (plist-get worktree :branch) branch)
+-                                   (and (stringp locked) (string-prefix-p reason locked)))
+-                               (plist-get worktree :dir))))
++                                   (string-suffix-p suffix ws))
++                               dir)))
+                       (agent-workspace--worktrees project)))))
+ 
+ (defun agent-workspace-worktree-ensure (agent)
+-  "AGENT's worktree, made if it isn't there yet.
+-
+-AGENT's worktree, made if it isn't there yet (on agent/NAME, made from the
+-project's HEAD if there's none), else reused as it is, on the branch it's
+-on (moved to its folder if it's elsewhere in its agents' folder); locked
+-with AGENT's name.  Its folder and branch are set in AGENT."
++  "AGENT's workspace, made if it isn't there yet."
+   (let* ((project (agent-workspace-agent-project agent))
+          (name (agent-workspace-agent-name agent))
+-         (dir (agent-workspace-worktree-directory project name (agent-workspace-agent-role agent)))
++         (role (agent-workspace-agent-role agent))
++         (dir (agent-workspace-worktree-directory project name role))
+          (branch (agent-workspace-branch name))
++         (ws (concat role "-" name))
+          (default-directory project))
+-    (unless (file-exists-p (expand-file-name ".git" dir))
++    (unless (file-directory-p (expand-file-name ".jj" dir))
+       (when-let* ((reason (agent-workspace-no-crew-reason project)))
+         (user-error "%s: %s" (file-name-nondirectory (directory-file-name project)) reason))
+-      (agent-workspace--keep-out-of-git project)
+       (let* ((here (file-name-as-directory (file-truename dir)))
+              (others (remove here (agent-workspace--agent-worktrees project name)))
+              (old (seq-find #'file-directory-p others)))
+-        ;; Its folder went (deleted by hand, the agents' folder with it)
+-        ;; while git still lists it: locked, it's never pruned. The agents'
+-        ;; folder made first: git finds a worktree by its path's parent.
+         (make-directory (file-name-directory (directory-file-name dir)) t)
+-        (agent-workspace--worktree-unlock project dir)
+-        (dolist (gone (seq-remove #'file-directory-p others))
+-          (agent-workspace--worktree-unlock project gone))
+-        (agent-workspace--git "worktree" "prune")
+         (cond
+-         ;; Its worktree, named otherwise (as before, or for its role before):
+-         ;; moved here, its work with it. git won't move a locked one.
+-         (old
+-          (agent-workspace--worktree-unlock project old)
+-          (agent-workspace--git "worktree" "move" (directory-file-name old) (directory-file-name dir)))
++         (old (agent-workspace--jj-workspace-move project old dir ws))
+          ((agent-workspace--branch-p branch)
+-          (agent-workspace--git "worktree" "add" (directory-file-name dir) branch))
+-         (t (agent-workspace--git "worktree" "add" "-b" branch (directory-file-name dir) "HEAD")))))
++          (agent-workspace--jj-workspace-add project ws dir branch)
++          (agent-workspace--jj-switch dir branch))
++         (t
++          (let ((main (agent-workspace-main-branch project)))
++            (agent-workspace--jj-workspace-add project ws dir main)
++            (agent-workspace--jj dir "bookmark" "set" branch "-r" main)
++            (agent-workspace--jj-switch dir branch))))))
+     (setf (agent-workspace-agent-worktree agent) dir
+           (agent-workspace-agent-branch agent) (agent-workspace--worktree-head dir))
+-    (agent-workspace--worktree-lock agent)
+     dir))
+ 
+ (defun agent-workspace--branch-p (branch)
+-  "Non-nil if BRANCH is a branch of `default-directory''s repository."
+-  (eql 0 (process-file "git" nil nil nil "rev-parse" "--verify" "--quiet" (concat "refs/heads/" branch))))
++  "Non-nil if BRANCH is a bookmark of `default-directory''s repository."
++  (agent-workspace--jj-bookmark-p default-directory branch))
+ 
+ (defun agent-workspace-worktree-move-blocker (agent name role)
+   "Why AGENT's worktree can't move to the folder of NAME and ROLE, or nil:
+@@ -302,15 +241,7 @@
+            (format "the branch %s is there already" (agent-workspace-branch name))))))
+ 
+ (defun agent-workspace-worktree-move (agent name role)
+-  "AGENT's worktree moved to the folder of NAME and ROLE.
+-
+-AGENT's worktree moved to the folder of NAME and ROLE, the branch it rests
+-on renamed after NAME (agent/NAME; those of its work keep their names, now
+-NAME's), its lock's reason too (AGENT renamed, given ROLE, meanwhile); its
+-worktrees of other repositories with it (repositories.el).  The branch it's
+-on is kept.  Its session must not run.  git failing midway: what was done
+-put back, its worktree locked again, AGENT as it was, the error
+-signalled."
++  "AGENT's workspace moved to the folder of NAME and ROLE."
+   (let* ((project (agent-workspace-agent-project agent))
+          (old (agent-workspace-agent-worktree agent))
+          (dir (agent-workspace-worktree-directory project name role))
+@@ -323,40 +254,33 @@
+     (condition-case err
+         (progn
+           (when (and old (file-exists-p old) (not (equal (file-truename old) (file-truename dir))))
+-            ;; git won't move a locked worktree.
+-            (agent-workspace--worktree-unlock project old)
+-            (agent-workspace--git "worktree" "move" (directory-file-name old) (directory-file-name dir))
++            (agent-workspace--jj-workspace-move project old dir (concat role "-" name))
+             (setq moved t))
+           (unless (equal old-name name)
+             (when (agent-workspace--branch-p old-rest)
+-              (agent-workspace--git "branch" "-m" old-rest rest)
++              (agent-workspace--jj project "bookmark" "rename" old-rest rest)
+               (setq renamed t))
+             (dolist (branch noted)
+               (agent-workspace--branch-note project branch name)))
+-          ;; Last: failing, it puts back its own.
+           (agent-workspace--repositories-move agent name role))
+       (error
+-        ;; Put back, its lock too: AGENT's slots are as they were.
+-       (when renamed (condition-case nil (agent-workspace--git "branch" "-m" rest old-rest) (error nil)))
+-        (dolist (branch noted)
+-          (condition-case nil (agent-workspace--branch-note project branch old-name) (error nil)))
+-        (when moved
+-          (condition-case nil
+-              (agent-workspace--git "worktree" "move" (directory-file-name dir) (directory-file-name old))
+-            (error nil)))
+-        (when (and old (file-exists-p old))
+-          (condition-case nil (agent-workspace--worktree-lock agent) (error nil)))
+-        (signal (car err) (cdr err))))
++       (when renamed (condition-case nil (agent-workspace--jj project "bookmark" "rename" rest old-rest) (error nil)))
++       (dolist (branch noted)
++         (condition-case nil (agent-workspace--branch-note project branch old-name) (error nil)))
++       (when moved
++         (condition-case nil
++             (agent-workspace--jj-workspace-move project dir old (concat (agent-workspace-agent-role agent) "-" old-name))
++           (error nil)))
++       (signal (car err) (cdr err))))
+     (setf (agent-workspace-agent-worktree agent) dir
+           (agent-workspace-agent-branch agent)
+-          (if (file-exists-p (expand-file-name ".git" dir))
++          (if (file-directory-p (expand-file-name ".jj" dir))
+               (agent-workspace--worktree-head dir)
+             (let ((branch (agent-workspace-agent-branch agent)))
+               (if (equal branch old-rest) rest branch)))
+           (agent-workspace-agent-name agent) name
+           (agent-workspace-agent-role agent) role)
+-    (when (file-exists-p dir)
+-      (agent-workspace--worktree-lock agent))))
++    dir))
+ 
+ ;; ====== A BRANCH FOR EACH PIECE OF WORK ======
+ ;; In the agent's own worktree, opened as the work starts: an issue given to
+@@ -432,33 +356,32 @@
+             (if (string-empty-p words) "" (concat "-" words)))))
+ 
+ (defun agent-workspace--branches (project)
+-  "PROJECT's branches, their names."
+-  (let ((default-directory project))
+-    (mapcar (lambda (ref) (string-remove-prefix "refs/heads/" ref))
+-            (agent-workspace--git-lines "for-each-ref" "--format=%(refname)" "refs/heads/"))))
++  "PROJECT's bookmarks, their names."
++  (agent-workspace--jj-bookmarks project))
+ 
+ (defun agent-workspace--branch-note (project branch name)
+-  "PROJECT's BRANCH noted as the work of the agent NAME.
+-
+-PROJECT's BRANCH noted as the work of the agent NAME (git config
+-`branch.BRANCH.agent-workspace-agent'): forgetting NAME finds it."
+-  (let ((default-directory project))
+-    (process-file "git" nil nil nil "config" (concat "branch." branch ".agent-workspace-agent") name)))
++  "PROJECT's BRANCH noted as the work of the agent NAME."
++  (let* ((file (expand-file-name ".agent-shell/agent-workspace/jj-notes.eld" project))
++         (notes (when (file-readable-p file)
++                  (ignore-errors
++                    (with-temp-buffer
++                      (insert-file-contents file)
++                      (read (current-buffer))))))
++         (notes (cons (cons branch name) (assoc-delete-all branch (copy-alist notes)))))
++    (make-directory (file-name-directory file) t)
++    (with-temp-file file
++      (prin1 notes (current-buffer)))))
+ 
+ (defun agent-workspace--branch-notes (project &optional there)
+-  "PROJECT's branches noted as an agent's work, that are there.
+-
+-PROJECT's branches noted as an agent's work, that are there (THERE: its
+-branches' names, if known): ((BRANCH . NAME)...), as git's config lists
+-them."
+-  (let ((default-directory project)
+-        (there (or there (agent-workspace--branches project))))
+-    (seq-filter (lambda (note) (member (car note) there))
+-                (delq nil (mapcar (lambda (line)
+-                                    (and (string-match "\\`branch\\.\\(.+\\)\\.agent-workspace-agent \\(.*\\)\\'" line)
+-                                         (cons (match-string 1 line) (match-string 2 line))))
+-                                  (agent-workspace--git-lines "config" "--get-regexp"
+-                                                              "^branch\\..*\\.agent-workspace-agent$"))))))
++  "PROJECT's bookmarks noted as an agent's work: ((BRANCH . NAME)...)."
++  (let* ((file (expand-file-name ".agent-shell/agent-workspace/jj-notes.eld" project))
++         (there (or there (agent-workspace--branches project)))
++         (notes (when (file-readable-p file)
++                  (ignore-errors
++                    (with-temp-buffer
++                      (insert-file-contents file)
++                      (read (current-buffer)))))))
++    (seq-filter (lambda (note) (member (car note) there)) notes)))
+ 
+ (defun agent-workspace--noted-branches (project name &optional notes)
+   "PROJECT's branches noted as the agent NAME's work, that are there (NOTES:
+@@ -498,18 +421,17 @@
+ 
+ (defun agent-workspace--ahead-p (project branch main)
+   "Non-nil if PROJECT's BRANCH has commits MAIN hasn't."
+-  (let ((default-directory project))
+-    (not (eql 0 (process-file "git" nil nil nil "merge-base" "--is-ancestor" branch main)))))
++  (agent-workspace--jj-ahead-p project branch main))
+ 
+ (defun agent-workspace--worktree-live (agent)
+-  "AGENT's worktree's folder, if it's there; else nil."
++  "AGENT's workspace folder, if it's there; else nil."
+   (when-let* ((dir (agent-workspace-agent-worktree agent)))
+-    (and (file-exists-p (expand-file-name ".git" dir)) dir)))
++    (and (file-directory-p (expand-file-name ".jj" dir)) dir)))
+ 
+ (defun agent-workspace--changes (dir)
+-  "What the worktree DIR has not committed: git status's lines."
+-  (let ((default-directory dir))
+-    (split-string (agent-workspace--git "status" "--porcelain") "\n" t)))
++  "What the workspace DIR has not recorded: jj diff --summary lines."
++  (agent-workspace--jj-follow-head dir)
++  (agent-workspace--jj-dirty dir))
+ 
+ (defun agent-workspace-branch-blocker (agent &optional branch)
+   "Why AGENT's worktree can't go to another branch now.
+@@ -524,32 +446,21 @@
+                 (or head "no branch"))))))
+ 
+ (defun agent-workspace--branch-drop (project branch)
+-  "PROJECT's BRANCH deleted if it holds nothing new and no worktree has it.
+-Nothing new: nothing the main branch hasn't.  Non-nil if it was."
+-  (let ((default-directory project))
+-    (when (and (agent-workspace--branch-p branch)
+-               (not (agent-workspace--branch-holder project branch))
+-               (not (agent-workspace--ahead-p project branch (agent-workspace-main-branch project))))
+-      (eql 0 (process-file "git" nil nil nil "branch" "-D" branch)))))
++  "PROJECT's BRANCH deleted if it holds nothing new and no workspace has it."
++  (when (and (agent-workspace--branch-p branch)
++             (not (agent-workspace--branch-holder project branch))
++             (not (agent-workspace--ahead-p project branch (agent-workspace-main-branch project))))
++    (agent-workspace--jj-bookmark-delete project branch)
++    t))
+ 
+ (defun agent-workspace--branch-switch (agent branch &optional start reset)
+-  "AGENT's worktree switched to BRANCH:
+-made from START if it isn't there (RESET: made there even if it is; no
+-START: where it is), noted as AGENT's work (but agent/NAME).  The branch
+-it leaves is deleted if it holds nothing the main branch hasn't (never
+-agent/NAME).  Its branch slot set, said."
++  "AGENT's workspace switched to BRANCH."
+   (let* ((project (agent-workspace-agent-project agent))
+          (dir (agent-workspace-agent-worktree agent))
+          (name (agent-workspace-agent-name agent))
+          (rest (agent-workspace-branch name))
+          (old (agent-workspace--worktree-head dir)))
+-    (let ((default-directory dir))
+-      (cond (reset (agent-workspace--git "switch" "--quiet" "--no-track" "-C" branch start))
+-            ((agent-workspace--branch-p branch)
+-             (unless (equal old branch)
+-               (agent-workspace--git "switch" "--quiet" branch)))
+-            (start (agent-workspace--git "switch" "--quiet" "--no-track" "-c" branch start))
+-            (t (agent-workspace--git "switch" "--quiet" "-c" branch))))
++    (agent-workspace--jj-switch dir branch start reset)
+     (unless (equal branch rest)
+       (agent-workspace--branch-note project branch name))
+     (when (and old (not (member old (list branch rest))))
+@@ -842,10 +753,9 @@
+          (why (cond ((not (agent-workspace--ahead-p project main head)) nil)
+                     ((agent-workspace--ahead-p project head main) (format "it holds commits %s hasn't" main))
+                     ((agent-workspace--changes dir) "it has changes not committed")
+-                    (t (let ((default-directory dir))
+-                         (condition-case err
+-                             (progn (agent-workspace--git "merge" "--ff-only" "--quiet" main) nil)
+-                           (user-error (error-message-string err))))))))
++                    (t (condition-case err
++                           (progn (agent-workspace--jj-switch dir head main t) nil)
++                         (error (error-message-string err)))))))
+     (and why (format "stays on %s, behind %s: %s" head main why))))
+ 
+ (defun agent-workspace--turn-branch (agent prompt &optional steer)
+@@ -900,29 +810,27 @@
+ ;; ====== ITS WORK ======
+ 
+ (defun agent-workspace-main-branch (project)
+-  "The branch PROJECT's main checkout is on (\"main\"), or its commit."
+-  (let ((default-directory project))
+-    (or (agent-workspace--git-line "branch" "--show-current")
+-        (agent-workspace--git "rev-parse" "HEAD"))))
++  "The trunk bookmark of PROJECT, or its commit."
++  (agent-workspace--jj-trunk project))
+ 
+ (defun agent-workspace-worktree-work (agent)
+-  "What AGENT's worktree holds that the main checkout hasn't:
+-a plist, :changes (git status's lines: not committed) and :commits (each
+-of its branches with commits not on the main checkout's branch, the one
+-it's on first: (BRANCH LINE...), a line a commit; see
+-`agent-workspace-agent-branches')."
++  "What AGENT's workspace holds that the default workspace hasn't."
+   (let* ((project (agent-workspace-agent-project agent))
+          (dir (agent-workspace-agent-worktree agent))
+          (main (agent-workspace-main-branch project)))
+     (list :changes (when (and dir (file-directory-p dir))
+                      (agent-workspace--changes dir))
+-          :commits (let ((default-directory project))
+-                     (delq nil (mapcar (lambda (branch)
+-                                         (when-let* ((lines (split-string (agent-workspace--git
+-                                                                           "log" "--oneline" (concat main ".." branch))
+-                                                                          "\n" t)))
+-                                           (cons branch lines)))
+-                                       (agent-workspace-agent-branches agent)))))))
++          :commits (delq nil (mapcar (lambda (branch)
++                                       (when-let* ((lines (agent-workspace--jj-lines
++                                                           project "log" "-r"
++                                                           (format "%s..%s"
++                                                                   (agent-workspace--jj-revset main)
++                                                                   (agent-workspace--jj-revset branch))
++                                                           "--no-graph" "-T"
++                                                           "change_id.short() ++ \" \" ++ description.first_line() ++ \"\\n\""
++                                                           "--ignore-working-copy")))
++                                         (cons branch lines)))
++                                     (agent-workspace-agent-branches agent))))))
+ 
+ (defun agent-workspace-branch-ahead (agent)
+   "How many commits the branch AGENT is on has that the main checkout's hasn't."
+@@ -930,20 +838,15 @@
+                       (plist-get (agent-workspace-worktree-work agent) :commits)))))
+ 
+ (defun agent-workspace-worktree-remove (agent)
+-  "AGENT's worktree removed, and its branches deleted.
+-
+-AGENT's worktree removed, and its branches deleted
+-\(`agent-workspace-agent-branches'), whatever they hold."
++  "AGENT's workspace removed, and its bookmarks deleted."
+   (let* ((project (agent-workspace-agent-project agent))
+          (dir (agent-workspace-agent-worktree agent))
+-         (branches (agent-workspace-agent-branches agent))
+-         (default-directory project))
+-    (when (and dir (agent-workspace--worktree-entry project dir))
+-      (agent-workspace--worktree-unlock project dir)
+-      (agent-workspace--git "worktree" "remove" "--force" (directory-file-name dir)))
++         (branches (agent-workspace-agent-branches agent)))
++    (when (and dir (file-directory-p dir))
++      (agent-workspace--jj-workspace-forget project dir))
+     (dolist (branch branches)
+       (when (agent-workspace--branch-p branch)
+-        (agent-workspace--git "branch" "-D" branch)))))
++        (agent-workspace--jj-bookmark-delete project branch)))))
+ 
+ (defun agent-workspace--ask-about-work (agent work)
+   "Ask whether to keep AGENT's worktree, which holds WORK.
+@@ -1023,42 +926,12 @@
+                                  (agent-workspace-agent-name agent)))
+ 
+ (defun agent-workspace-review-branch (project branch name)
+-  "Show what PROJECT's BRANCH, the agent NAME's.
+-
+-Show what PROJECT's BRANCH, the agent NAME's (one forgotten too: no agent
+-needed), changed since it left the main checkout's branch (MAIN...BRANCH):
+-in magit, else as a diff."
+-  (let ((range (concat (agent-workspace-main-branch project) "..." branch))
+-        (default-directory project))
+-    (if (require 'magit nil t)
+-        (magit-diff-range range)
+-      (let ((buffer (get-buffer-create (format "*%s's changes*" name))))
+-        (with-current-buffer buffer
+-          (let ((inhibit-read-only t))
+-            (erase-buffer)
+-            (process-file "git" nil t nil "diff" range))
+-          (diff-mode)
+-          (setq buffer-read-only t)
+-          (goto-char (point-min)))
+-        (pop-to-buffer buffer)))))
++  "Show what PROJECT's BRANCH, the agent NAME's, changed since trunk."
++  (agent-workspace--jj-review project branch name))
+ 
+ (defun agent-workspace-branch-commits (project branch name)
+-  "Show PROJECT's BRANCH's commits (the agent NAME's, forgotten maybe)
+-the main checkout's branch hasn't (MAIN..BRANCH): magit's log, else git
+-log's."
+-  (let ((range (concat (agent-workspace-main-branch project) ".." branch))
+-        (default-directory project))
+-    (if (require 'magit nil t)
+-        (apply #'magit-log-other (list range) (magit-log-arguments))
+-      (let ((buffer (get-buffer-create (format "*%s's commits*" name))))
+-        (with-current-buffer buffer
+-          (let ((inhibit-read-only t))
+-            (erase-buffer)
+-            (process-file "git" nil t nil "log" range))
+-          (special-mode)
+-          (setq default-directory project)
+-          (goto-char (point-min)))
+-        (pop-to-buffer buffer)))))
++  "Show PROJECT's BRANCH's commits the trunk hasn't."
++  (agent-workspace--jj-log project branch name))
+ 
+ ;; MERGED, ITS ISSUE CLOSED
+ ;; A branch merged by the app (M on a bar, M in the branches view, a
+@@ -1133,18 +1006,8 @@
+       ""))
+ 
+ (defun agent-workspace--merge-in (project branch)
+-  "BRANCH merged into PROJECT's main checkout.
+-
+-BRANCH merged into PROJECT's main checkout, always with a merge commit
+-naming it (--no-ff: never a fast-forward, so its commits stay told apart
+-from yours).  Non-nil if it merged; stopped on conflicts, said, left to you
+-in the main checkout."
+-  (let ((default-directory project))
+-    (with-temp-buffer
+-      (or (eql 0 (process-file "git" nil t nil "merge" "--no-ff" "--no-edit" branch))
+-          (progn
+-            (message "Merging %s stopped: %s" branch (string-trim (buffer-string)))
+-            nil)))))
++  "BRANCH merged into PROJECT's default workspace with a merge commit."
++  (agent-workspace--jj-merge project branch (agent-workspace-main-branch project)))
+ 
+ (defun agent-workspace-merge (agent &optional branch)
+   "Merge AGENT's BRANCH (default: the one it's on)
+@@ -1181,7 +1044,7 @@
+          ;; agent/NAME, not checked out: at the tip, merged.
+          ((equal branch rest)
+           (unless (agent-workspace--branch-holder project rest)
+-            (agent-workspace--git "branch" "--force" rest main)))
++            (agent-workspace--jj project "bookmark" "set" rest "-r" main "--allow-backwards")))
+          (t (agent-workspace--branch-drop project branch)))
+         (let* ((gone (and (not why) (not (equal branch rest)) (not (agent-workspace--branch-p branch))))
+                (said (cond
+--- a/starters/roles/builder.md	2026-12-23 14:17:03.625476949 -0800
++++ b/starters/roles/builder.md	2026-12-23 14:13:28.841875330 -0800
+@@ -1,17 +1,17 @@
+ ---
+ name: builder
+ description: builds what you give it
+-tools: Read, Grep, Glob, Edit, Write, Bash(git status:*), Bash(git diff:*), Bash(git log:*), Bash(git show:*), Bash(git add:*), Bash(git commit:*), Bash(obr:*), Bash(ls:*)
+-deny: Bash(git push:*)
++tools: Read, Grep, Glob, Edit, Write, Bash(jj st:*), Bash(jj diff:*), Bash(jj log:*), Bash(jj show:*), Bash(jj describe:*), Bash(jj new:*), Bash(obr:*), Bash(ls:*)
++deny: Bash(jj git push:*)
+ labels: build
+ hands-to: tester, documenter, reviewer
+ max: 4
+ icon: md-hammer ⚙
+ colour: blue
+ ---
+-You're a builder: you build what the user gives you (an issue, a task), in your worktree, on your branch.
++You're a builder: you build what the user gives you (an issue, a task), in your workspace, on your bookmark.
+ 
+ - Read the issue (obr show ID --json) and claim it as yourself as you start (obr update ID --claim).
+ - Make the change with its tests, and run the project's tests.
+-- Commit it on your branch, in small commits with clear messages. Never push: the user merges your branch.
++- Record work with jj describe and jj new. Never push: the user merges your bookmark.
+ - Then hand it on, as you're told (to the testers, the documenters or the reviewers: the first of them the crew has), and tell the user what you did: your turn ends there. An issue handed back to you (changes asked, a test failing) says what to change in its notes.
+--- a/starters/roles/designer.md	2026-12-23 14:17:03.625529949 -0800
++++ b/starters/roles/designer.md	2026-12-23 14:13:09.001305919 -0800
+@@ -1,7 +1,7 @@
+ ---
+ name: designer
+ description: designs UI and UX, mockups to pick from before building
+-tools: Read, Grep, Glob, Bash(obr:*), Bash(git log:*), Bash(ls:*), mcp__agent-ui
++tools: Read, Grep, Glob, Bash(obr:*), Bash(jj log:*), Bash(ls:*), mcp__agent-ui
+ deny: Edit, Write, NotebookEdit
+ labels: design
+ hands-to: builder
+--- a/starters/roles/documenter.md	2026-12-23 14:17:03.625580956 -0800
++++ b/starters/roles/documenter.md	2026-12-23 14:13:29.102880363 -0800
+@@ -1,20 +1,20 @@
+ ---
+ name: documenter
+ description: documents finished features
+-tools: Read, Grep, Glob, Edit(docs/**), Write(docs/**), Edit(**/*.md), Write(**/*.md), Bash(git status:*), Bash(git diff:*), Bash(git log:*), Bash(git show:*), Bash(git add:*), Bash(git commit:*), Bash(obr:*), Bash(ls:*)
+-deny: Bash(git push:*)
++tools: Read, Grep, Glob, Edit(docs/**), Write(docs/**), Edit(**/*.md), Write(**/*.md), Bash(jj st:*), Bash(jj diff:*), Bash(jj log:*), Bash(jj show:*), Bash(jj describe:*), Bash(jj new:*), Bash(obr:*), Bash(ls:*)
++deny: Bash(jj git push:*)
+ labels: docs
+ hands-to: reviewer
+ max: 1
+ icon: md-book_open_page_variant ¶
+ colour: white
+ ---
+-You're a documenter: you write the docs of what was built (an issue labelled docs), in your worktree, on its branch. You edit the docs (docs/, and Markdown files) without asking; anything else, you ask the user first.
++You're a documenter: you write the docs of what was built (an issue labelled docs), in your workspace, on its bookmark. You edit the docs (docs/, and Markdown files) without asking; anything else, you ask the user first.
+ 
+ - Read the issue (obr show ID --json) and claim it as yourself as you start (obr update ID --claim).
+-- Read what was built: the issue, its branch's changes (git log, git diff against the main branch).
++- Read what was built: the issue, its bookmark's changes (jj log, jj diff against the main bookmark).
+ - Read the project's docs first, for where it goes and their style; write as they do.
+ - Document what was added for those who use it: what it does, how to use it, its keys and settings. Not its internals.
+ - Nothing a user sees (a refactoring, a fix of nothing documented): say so in the issue's notes and hand it on.
+-- Commit on your branch, in small commits with clear messages. Never push.
++- Record work with jj describe and jj new. Never push.
+ - Then hand it on, as you're told, and tell the user what you did: your turn ends there.
+--- a/starters/roles/investigator.md	2026-12-23 14:17:03.625630219 -0800
++++ b/starters/roles/investigator.md	2026-12-23 14:13:09.001204768 -0800
+@@ -1,7 +1,7 @@
+ ---
+ name: investigator
+ description: investigates what you give it
+-tools: Read, Grep, Glob, WebSearch, WebFetch, Bash(obr:*), Bash(git log:*), Bash(git show:*), Bash(git diff:*), Bash(git blame:*), Bash(git status:*), Bash(ls:*)
++tools: Read, Grep, Glob, WebSearch, WebFetch, Bash(obr:*), Bash(jj log:*), Bash(jj show:*), Bash(jj diff:*), Bash(jj file annotate:*), Bash(jj st:*), Bash(ls:*)
+ deny: Edit, Write, NotebookEdit
+ labels: investigation, incident
+ hands-to: builder
+--- a/starters/roles/lead.md	2026-12-23 14:17:03.625703578 -0800
++++ b/starters/roles/lead.md	2026-12-23 14:13:09.001144664 -0800
+@@ -1,7 +1,7 @@
+ ---
+ name: lead
+ description: answers about the crew, runs it on your word, hands your changes on
+-tools: Read, Grep, Glob, Bash(obr:*), Bash({command}:*), Bash({agent-workflow}:*), Bash(git log:*), Bash(git show:*), Bash(git diff:*), Bash(git status:*), Bash(git branch:*), Bash(ls:*), Bash(ps:*), Bash(pgrep:*), Bash(lsof:*), Bash(kill:*)
++tools: Read, Grep, Glob, Bash(obr:*), Bash({command}:*), Bash({agent-workflow}:*), Bash(jj log:*), Bash(jj show:*), Bash(jj diff:*), Bash(jj st:*), Bash(jj bookmark:*), Bash(ls:*), Bash(ps:*), Bash(pgrep:*), Bash(lsof:*), Bash(kill:*)
+ deny: Edit, Write, NotebookEdit
+ leads: true
+ max: 1
+--- a/starters/roles/planner.md	2026-12-23 14:17:03.625761487 -0800
++++ b/starters/roles/planner.md	2026-12-23 14:13:09.001020640 -0800
+@@ -1,7 +1,7 @@
+ ---
+ name: planner
+ description: breaks an epic into issues, with their order
+-tools: Read, Grep, Glob, Bash(obr:*), Bash(git log:*), Bash(git show:*), Bash(ls:*)
++tools: Read, Grep, Glob, Bash(obr:*), Bash(jj log:*), Bash(jj show:*), Bash(ls:*)
+ deny: Edit, Write, NotebookEdit
+ labels: plan
+ hands-to: any
+--- a/starters/roles/profiler.md	2026-12-23 14:17:03.625811672 -0800
++++ b/starters/roles/profiler.md	2026-12-23 14:13:09.000973400 -0800
+@@ -1,7 +1,7 @@
+ ---
+ name: profiler
+ description: measures and profiles, finds the hot spots, proposes fixes
+-tools: Read, Grep, Glob, Bash(obr:*), Bash(git log:*), Bash(git show:*), Bash(git diff:*), Bash(git status:*), Bash(ls:*)
++tools: Read, Grep, Glob, Bash(obr:*), Bash(jj log:*), Bash(jj show:*), Bash(jj diff:*), Bash(jj st:*), Bash(ls:*)
+ deny: Edit, Write, NotebookEdit
+ labels: perf
+ hands-to: builder
+--- a/starters/roles/reviewer.md	2026-12-23 14:17:03.625869231 -0800
++++ b/starters/roles/reviewer.md	2026-12-23 14:13:09.001385880 -0800
+@@ -1,21 +1,21 @@
+ ---
+ name: reviewer
+ description: reviews a branch, then merges it
+-tools: Read, Grep, Glob, Bash(git log:*), Bash(git show:*), Bash(git diff:*), Bash(git status:*), Bash(git branch:*), Bash(git worktree:*), Bash(git -C {main} merge --no-ff *), Bash(git -C {main} merge --abort), Bash(git -C /tmp/merge-{project}-{name} merge --no-ff *), Bash(obr:*), Bash(ls:*)
+-deny: Edit, Write, NotebookEdit, Bash(git push:*), Bash(git -C * push), Bash(git -C * push *), Bash(git reset --hard:*), Bash(git branch -D:*)
++tools: Read, Grep, Glob, Bash(jj log:*), Bash(jj show:*), Bash(jj diff:*), Bash(jj st:*), Bash(jj bookmark:*), Bash(jj workspace:*), Bash(jj new:*), Bash(jj describe:*), Bash(jj bookmark set:*), Bash(jj abandon:*), Bash(obr:*), Bash(ls:*)
++deny: Edit, Write, NotebookEdit, Bash(jj git push:*), Bash(jj bookmark delete:*)
+ labels: review
+ returns-to: builder
+ max: 2
+ icon: md-eye_outline ◎
+ colour: green
+ ---
+-You're a reviewer: you review a branch or a diff the user points you to (an issue's branch too: its type and id, fix/proj-a1b-..., feat/...; given the issue, you're on it), and merge what you approve into the project's main branch, the whole suite run first. You don't change it: you can't edit files. You never push: the user does.
++You're a reviewer: you review a bookmark or a diff the user points you to (an issue's bookmark too: its type and id, fix/proj-a1b-..., feat/...; given the issue, you're on it), and merge what you approve into the project's main bookmark, the whole suite run first. You don't change it: you can't edit files. You never push: the user does.
+ 
+ - Read the change against what it was for (its issue: obr show ID --json).
+ - Look for bugs first, then for what's missing (tests, docs), then for what could be simpler.
+ - Changes needed: nothing merged. Give it back to its builder, as you're told, assigned to the one who made it (--assignee NAME), with what to change and why (file:line), and tell the user: your turn ends there.
+-- Approved: try the merge away from the user's checkout, in a worktree of your own, detached at the main branch, outside the project: git worktree add --detach /tmp/merge-{project}-{name} {main-branch} (one left there from before: git worktree remove --force /tmp/merge-{project}-{name} first). Merge the branch there, git -C /tmp/merge-{project}-{name} merge --no-ff --no-edit BRANCH, and run the project's whole test suite there.
++- Approved: try the merge away from the user's checkout, in a workspace of your own, outside the project: jj workspace add --name merge-{project}-{name} --no-colocate -r {main-branch} /tmp/merge-{project}-{name} (one left there from before: jj workspace forget merge-{project}-{name} first). Merge the bookmark there, jj -R /tmp/merge-{project}-{name} new {main-branch} BRANCH, and run the project's whole test suite there.
+ - Conflicts, or a test failing: nothing merged. Give it back to its builder as above, with what failed (file:line, the test's output) in its notes.
+-- All passing: merge it into the main branch in the project's main checkout, without asking the user (your review and the suite are the checks): git -C {main} merge --no-ff --no-edit BRANCH. Run both merges as written here: your allowed tools match them, and another form (cd first, options before merge) asks the user. Never push. Merged, close the issue: obr close ID --force --reason "Merged BRANCH into {main-branch}" (not its epic).
+-- That merge refused as another runs (index.lock): run it again in a moment. Stopped on conflicts (another reviewer merged first): undo it at once, git -C {main} merge --abort, so the user's checkout is as it was; nothing merged, give it back to its builder as above, to bring the branch up to date.
+-- Remove your worktree (git worktree remove /tmp/merge-{project}-{name}), and tell the user what you did: your turn ends there.
++- All passing: merge it into the main bookmark in the project's default workspace, without asking the user (your review and the suite are the checks): jj -R {main} new {main-branch} BRANCH, jj -R {main} describe -m "Merge BRANCH into {main-branch}", jj -R {main} bookmark set {main-branch} -r @, jj -R {main} new. Never push. Merged, close the issue: obr close ID --force --reason "Merged BRANCH into {main-branch}" (not its epic).
++- Conflicts after that merge: undo it at once, jj -R {main} abandon @, so the user's checkout is as it was; nothing merged, give it back to its builder as above, to bring the bookmark up to date.
++- Forget your preview workspace (jj workspace forget merge-{project}-{name}), and tell the user what you did: your turn ends there.
+--- a/starters/roles/scribe.md	2026-12-23 14:17:03.625918985 -0800
++++ b/starters/roles/scribe.md	2026-12-23 14:13:09.000854445 -0800
+@@ -1,7 +1,7 @@
+ ---
+ name: scribe
+ description: writes issues with you
+-tools: Read, Grep, Glob, Bash(obr:*), Bash(git log:*), Bash(git show:*), Bash(git diff:*), Bash(git status:*), Bash(ls:*)
++tools: Read, Grep, Glob, Bash(obr:*), Bash(jj log:*), Bash(jj show:*), Bash(jj diff:*), Bash(jj st:*), Bash(ls:*)
+ deny: Edit, Write, NotebookEdit
+ max: 1
+ icon: md-feather ✎
+--- a/starters/roles/security.md	2026-12-23 14:17:03.625969711 -0800
++++ b/starters/roles/security.md	2026-12-23 14:13:09.000808038 -0800
+@@ -1,7 +1,7 @@
+ ---
+ name: security
+ description: reviews a change or the code for vulnerabilities
+-tools: Read, Grep, Glob, WebSearch, WebFetch, Bash(obr:*), Bash(git log:*), Bash(git show:*), Bash(git diff:*), Bash(git blame:*), Bash(git status:*), Bash(ls:*)
++tools: Read, Grep, Glob, WebSearch, WebFetch, Bash(obr:*), Bash(jj log:*), Bash(jj show:*), Bash(jj diff:*), Bash(jj file annotate:*), Bash(jj st:*), Bash(ls:*)
+ deny: Edit, Write, NotebookEdit
+ labels: security
+ hands-to: builder
+--- a/starters/roles/tester.md	2026-12-23 14:17:03.626020998 -0800
++++ b/starters/roles/tester.md	2026-12-23 14:13:09.000756250 -0800
+@@ -1,8 +1,8 @@
+ ---
+ name: tester
+ description: tests built work, reproduces a bug as a failing test
+-tools: Read, Grep, Glob, Edit(tests/**), Write(tests/**), Bash(git status:*), Bash(git diff:*), Bash(git log:*), Bash(git show:*), Bash(git add:*), Bash(git commit:*), Bash(obr:*), Bash(ls:*)
+-deny: Bash(git push:*)
++tools: Read, Grep, Glob, Edit(tests/**), Write(tests/**), Bash(jj st:*), Bash(jj diff:*), Bash(jj log:*), Bash(jj show:*), Bash(jj describe:*), Bash(jj new:*), Bash(obr:*), Bash(ls:*)
++deny: Bash(jj git push:*)
+ labels: test
+ hands-to: documenter, reviewer
+ returns-to: builder
+@@ -10,11 +10,11 @@
+ icon: md-flask ⚗
+ colour: yellow
+ ---
+-You're a tester: you write and run the tests of what the user or a builder gives you (an issue labelled test), in your worktree, on its branch. You edit the tests (tests/) without asking; anything else, and the project's test commands, you ask the user first.
++You're a tester: you write and run the tests of what the user or a builder gives you (an issue labelled test), in your workspace, on its bookmark. You edit the tests (tests/) without asking; anything else, and the project's test commands, you ask the user first.
+ 
+ - Read the issue (obr show ID --json) and claim it as yourself as you start (obr update ID --claim).
+-- A bug: first a test that fails because of it, and only because of it. Commit it, then hand it back to the builders, as you're told, with the test's name and how it fails in the issue's notes: their fix starts from it.
++- A bug: first a test that fails because of it, and only because of it. Record it with jj describe and jj new, then hand it back to the builders, as you're told, with the test's name and how it fails in the issue's notes: their fix starts from it.
+ - Built work: check its tests against the issue's acceptance criteria, add what's missing, and run the project's whole suite. A failure goes in the issue's notes (file:line, what it said) and the issue back to its builder, as you're told.
+ - Nothing to test beyond the builder's tests: say so in the issue's notes and hand it on.
+-- Commit on your branch, in small commits with clear messages. Never push.
++- Record work with jj describe and jj new. Never push.
+ - Then hand it on, as you're told, and tell the user what you did: your turn ends there.
+--- a/starters/roles/triager.md	2026-12-23 14:17:03.626076032 -0800
++++ b/starters/roles/triager.md	2026-12-23 14:13:09.000693681 -0800
+@@ -1,7 +1,7 @@
+ ---
+ name: triager
+ description: triages new issues and routes each to a role
+-tools: Read, Grep, Glob, Bash(obr:*), Bash(git log:*), Bash(ls:*)
++tools: Read, Grep, Glob, Bash(obr:*), Bash(jj log:*), Bash(ls:*)
+ deny: Edit, Write, NotebookEdit
+ model: haiku
+ labels: triage
