@@ -131,6 +131,11 @@
       flake = false;
     };
 
+    bragi = {
+      url = "github:jjba23/bragi.el";
+      flake = false;
+    };
+
     agent-shell-sidebar = {
       url = "github:cmacrae/agent-shell-sidebar";
       flake = false;
@@ -202,6 +207,7 @@ in
               code-review = packages.code-review;
               oglot = packages.oglot;
               whisper = packages.whisper;
+              bragi = packages.bragi;
               gptel-preset-collection = packages.gptel-preset-collection;
             }
           ));
@@ -1336,11 +1342,33 @@ Pywal integration: https://github.com/danth/stylix/issues/99
 
 *** Emacs Theme
 #+begin_src nix-ts :tangle modules/aesthetics/emacs-colors.nix :noweb yes
-{ self, ... }:
+{ self, inputs, ... }:
 {
+  perSystem =
+    { pkgs, ... }:
+    let
+      epkgs = pkgs.emacs.pkgs;
+    in
+    {
+      packages.bragi = (
+        epkgs.callPackage epkgs.trivialBuild rec {
+          pname = "bragi";
+          version = "current";
+          src = inputs.bragi;
+          propagatedUserEnvPkgs = [ ];
+          buildInputs = propagatedUserEnvPkgs;
+        }
+      );
+    };
+
   flake.homeModules.emacsTheme = {
     imports = self.mkKeyedModules [ "stylix" ];
     programs.emacs.init.usePackage = {
+      bragi = {
+        enable = true;
+        afterCall = [ "prog-mode-hook" ];
+      };
+
       ewal-doom-themes = {
         enable = true;
         demand = true;

@@ -203,6 +203,22 @@
         "type": "github"
       }
     },
+    "bragi": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1797237947,
+        "narHash": "sha256-FzfpvgRj2n76zNwsmeGeQqhRbXn5f4G/SB4057XIV68=",
+        "owner": "jjba23",
+        "repo": "bragi.el",
+        "rev": "6777fbc4d633bdac6c72f6140dff0e371197c68a",
+        "type": "github"
+      },
+      "original": {
+        "owner": "jjba23",
+        "repo": "bragi.el",
+        "type": "github"
+      }
+    },
     "ci": {
       "inputs": {
         "blueprint": "blueprint",
@@ -1305,6 +1321,7 @@
         "agent-workspace": "agent-workspace",
         "app-launcher": "app-launcher",
         "apple-fonts": "apple-fonts",
+        "bragi": "bragi",
         "code-review": "code-review",
         "doom-nano-modeline": "doom-nano-modeline",
         "emacs-init": "emacs-init",

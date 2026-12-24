@@ -126,6 +126,11 @@
       flake = false;
     };
 
+    bragi = {
+      url = "github:jjba23/bragi.el";
+      flake = false;
+    };
+
     agent-shell-sidebar = {
       url = "github:cmacrae/agent-shell-sidebar";
       flake = false;

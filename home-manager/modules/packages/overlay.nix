@@ -43,6 +43,7 @@ in
               code-review = packages.code-review;
               oglot = packages.oglot;
               whisper = packages.whisper;
+              bragi = packages.bragi;
               gptel-preset-collection = packages.gptel-preset-collection;
             }
           ));

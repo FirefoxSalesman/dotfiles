@@ -1,8 +1,30 @@
-{ self, ... }:
+{ self, inputs, ... }:
 {
+  perSystem =
+    { pkgs, ... }:
+    let
+      epkgs = pkgs.emacs.pkgs;
+    in
+    {
+      packages.bragi = (
+        epkgs.callPackage epkgs.trivialBuild rec {
+          pname = "bragi";
+          version = "current";
+          src = inputs.bragi;
+          propagatedUserEnvPkgs = [ ];
+          buildInputs = propagatedUserEnvPkgs;
+        }
+      );
+    };
+
   flake.homeModules.emacsTheme = {
     imports = self.mkKeyedModules [ "stylix" ];
     programs.emacs.init.usePackage = {
+      bragi = {
+        enable = true;
+        afterCall = [ "prog-mode-hook" ];
+      };
+
       ewal-doom-themes = {
         enable = true;
         demand = true;
