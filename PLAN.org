@@ -68,6 +68,33 @@ From README Future Improvements:
 :ORIGINAL_SIZE: 0
 :END:
 
+* TODO [#C] Agent Tab Sucks
+:PROPERTIES:
+:OBR_SCHEMA_VERSION: 17
+:ID:       config-b29
+:LABELS:   []
+:ISSUE_TYPE: task
+:CREATED:  [2026-12-23 Wed 16:29]
+:MODIFIED: [2026-12-23 Wed 16:29]
+:CREATED_BY: holschcc
+:SOURCE_REPO: .config
+:SOURCE_REPO_PATH: /home/holschcc/.config
+:ORIGINAL_SIZE: 0
+:END:
++ A pertab layout would be better.
++ Base it on whatever we darn well please, as long as it's good for staring at many things at once (not scroll)
++ We may or may not need to invent inheritance for that
+  - An inheriting layout would grab the fields out of its parent & wrap them
+  - Maybe we just have a parent field & the inheritor uses or ignores the parent layout as it pleases
++ We need 2 tab-local variables
+  1. For agents (whether or not the current layout is only for agents)
+  2. Has sidebar (whether or not the non-agent layout has a sidebar that we need to tuck away)
++ We need to be able to constrain our buffer switching to just be agents that are in the current bufler workspace when for agents is true (this also applies to when we haven't constrained the workspace yet)
++ A bar is mostly unnecessary, other than to show agents that need attention
++ We should create a function that detects agents. We should have it be bound to a variable so that users can replace it
+  - At a minimum, it should support gptel & agent-shell
+  - If we're feeling ambitious, we can support emagent, egent, etc
+
 * TODO [#C] Try burnish
 :PROPERTIES:
 :OBR_SCHEMA_VERSION: 17
@@ -300,15 +327,17 @@ Attempt to set up the following:
 
 Theme prismlauncher [[man:home-configuration.nix][Manpage for home-configuration.nix]]
 
-* DOING [#C] Try agent workspace
+* DONE [#C] Try agent workspace
 :PROPERTIES:
 :OBR_SCHEMA_VERSION: 17
 :ID:       config-zng
 :LABELS:   []
 :ISSUE_TYPE: task
 :CREATED:  [2026-12-17 Thu 16:47]
-:MODIFIED: [2026-12-17 Thu 16:47]
+:MODIFIED: [2026-12-23 Wed 16:29]
 :CREATED_BY: holschcc
+:FINISHED: [2026-12-23 Wed 16:29]
+:CLOSE_REASON: done
 :SOURCE_REPO: .config
 :SOURCE_REPO_PATH: /home/holschcc/.config
 :ORIGINAL_SIZE: 0
