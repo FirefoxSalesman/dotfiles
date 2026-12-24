@@ -13,7 +13,7 @@
           hook = [
             {
               names = [ "minibuffer-setup" ];
-              actions = [ "'" ];
+              actions = [ "'consult-initial-narrow" ];
             }
           ];
           command = [

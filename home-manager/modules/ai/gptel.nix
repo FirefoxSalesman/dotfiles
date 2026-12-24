@@ -8,34 +8,23 @@
       config,
       ...
     }:
+    let
+      epkgs = pkgs.emacs.pkgs;
+    in
     {
-      overlayAttrs = { inherit (config.packages) startOllama; };
-      packages =
-        let
-          epkgs = pkgs.emacs.pkgs;
-        in
-        {
-          startOllama = pkgs.writeShellScriptBin "start-ollama" ''
-            if [[ "$(pidof ollama)" -gt 0 ]]; then
-                    echo "ollama already running"
-                  else
-                    ${lib.getExe pkgs.ollama} serve
-                  fi
-          '';
-          gptel-preset-collection = (
-            epkgs.callPackage epkgs.trivialBuild rec {
-              pname = "gptel-preset-collection";
-              version = "current";
-              src = inputs.gptel-preset-collection;
+      packages.gptel-preset-collection = (
+        epkgs.callPackage epkgs.trivialBuild rec {
+          pname = "gptel-preset-collection";
+          version = "current";
+          src = inputs.gptel-preset-collection;
 
-              propagatedUserEnvPkgs = with epkgs; [
-                gptel
-              ];
+          propagatedUserEnvPkgs = with epkgs; [
+            gptel
+          ];
 
-              buildInputs = propagatedUserEnvPkgs;
-            }
-          );
-        };
+          buildInputs = propagatedUserEnvPkgs;
+        }
+      );
     };
 
   flake.homeModules.gptel =
@@ -54,6 +43,8 @@
         pkgs.ollama
         pkgs.cursor-cli
       ];
+      services.ollama.enable = true;
+
       programs.emacs.init = {
         ai.gptel = {
           enable = true;
@@ -77,8 +68,6 @@
           in
           {
             gptel = {
-              command = [ "start-ollama" ];
-              generalOne.global-leader."gs" = '''("start" . start-ollama)'';
               setopt = {
                 gptel-max-tokens = 10000000;
                 gptel-prompt-prefix-alist = [
@@ -93,16 +82,9 @@
                 ];
                 gptel-use-tools = "'force";
               }
-              // mkOllama [ "nanbeige/Nanbeige4.3-3B:q4_k_m" "llama3.2:3b" "qwen2.5:3b" ] "";
+              // mkOllama [ "lfm2.5:8b" "nanbeige/Nanbeige4.3-3B:q4_k_m" "llama3.2:3b" "qwen2.5:3b" ] "";
               generalOne.global-leader."gi" = "'gptel-inline";
-              preface = ''
-                (defun start-ollama ()
-                  (interactive)
-                  (start-process-shell-command
-                   "startOllama" nil "${pkgs.startOllama}/bin/start-ollama"))
-              '';
               config = ''
-                (start-ollama)
                 (require 'gptel-agent)
                 (efs/evil-collection-remap
                  'evil-collection-gptel-setup
@@ -127,9 +109,9 @@
                  nil)
                 
                 (gptel-make-preset
-                 'translate
-                 :system "Translate to english."
-                 :model 'llama3.2:3b)
+                    'translate
+                  :system "Translate to english."
+                  :model 'llama3.2:3b)
                 
                 (defun efs/translate (foreign-text)
                   "Translates FOREIGN-TEXT to English & outputs it in an org buffer called Translation."
@@ -138,8 +120,8 @@
                     (org-mode)
                     (let ((gptel-model 'llama3.2:3b))
                       (gptel-request
-                       (concat
-                        foreign-text " Translate the following text to English.")))))
+                	  (concat
+                           foreign-text " Translate the following text to English.")))))
                 
                 (with-eval-after-load 'evil
                   (evil-ex-define-cmd
@@ -170,11 +152,11 @@
                 
                 
                 (gptel-make-preset
-                 'denote
-                 :system
-                 '(:append
-                   "Search the user's notes to learn about the relevant topic, then respond.")
-                 :tools '(:append ("Denote")))
+                    'denote
+                  :system
+                  '(:append
+                    "Search the user's notes to learn about the relevant topic, then respond.")
+                  :tools '(:append ("Denote")))
                 
                 (gptel-make-tool
                  :name "List Keywords"

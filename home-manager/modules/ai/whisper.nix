@@ -549,11 +549,6 @@
                               "--grammar-rule" "root"
                               "--grammar-penalty" "100"))
               command))
-          
-          (defmacro efs/jarvis (name pattern &rest rest)
-            "Define a phony command prefaced with `jarvis'."
-            `(phony-defun
-              ,name ,(mapcar (lambda (p) (concat "jarvis" p)) pattern) ,rest))
         '';
         setopt = {
           phony-export-function = "#'ignore";

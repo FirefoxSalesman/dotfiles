@@ -8,6 +8,7 @@
         sha256 = "sha256-CqsFGNtTz3PEEtx/MrvIUMqV6DnYkj0N5L/0LByRac4=";
         version = "580.196.07";
       };
+      hosts.keyboardName = "pci-0000:00:14.0-usbv2-0:1:1.0-event-kbd";
       imports = with inputs.self.homeModules; [
         personalMachine
         singleMonitorMachine
@@ -16,14 +17,14 @@
     };
     work-host = { pkgs, lib, ... }: {
       imports = with inputs.self.homeModules; [
-	c
+        c
         singleMonitorMachine
         minuet
         workAgents
         jinja
         jira
         python
-	docker
+        docker
         dataLangs
       ];
       home.packages = with pkgs; [
@@ -34,7 +35,7 @@
         firefox
       ];
       programs.emacs.init = {
-	ide.languages.rust.enable = true;
+        ide.languages.rust.enable = true;
         usePackage.ghostel.init = ''
           (defun efs/ghostel-command (command name) (require 'ghostel) (ghostel-shell-command command name))
           (defun efs/ghostel-docker-command (container) (efs/ghostel-command (concat "docker exec -it '" container "' bash -c '. /opt/tetramem/python_env/bin/activate; bash -i'") container))

@@ -90,13 +90,16 @@
                   id = "qwen2.5:3b";
                 }
                 {
+                  id = "lfm2.5:8b";
+                }
+                {
                   id = "nanbeige/Nanbeige4.3-3B:q4_k_m";
                 }
               ];
             };
           };
           settings = {
-            defaultModel = "nanbeige/Nanbeige4.3-3B:q4_k_m";
+            defaultModel = "lfm2.5:8b";
             defaultProvider = "ollama";
             compaction = {
               enabled = true;

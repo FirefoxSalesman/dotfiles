@@ -136,7 +136,7 @@
       flake = false;
     };
 
-    # jj with git.ignore-filters (LFS) from https://github.com/jj-vcs/jj/pull/9635
+        # jj with git.ignore-LFS) from https://github.com/jj-vcs/jj/pull/9635
     jujutsu-lfs.url = "github:jj-vcs/jj/d89dd9c4ddcc1452e8683301a8f5301697e8cf7c";
   };
 
@@ -506,6 +506,7 @@ in
         sha256 = "sha256-CqsFGNtTz3PEEtx/MrvIUMqV6DnYkj0N5L/0LByRac4=";
         version = "580.196.07";
       };
+      hosts.keyboardName = "pci-0000:00:14.0-usbv2-0:1:1.0-event-kbd";
       imports = with inputs.self.homeModules; [
         personalMachine
         singleMonitorMachine
@@ -514,14 +515,14 @@ in
     };
     work-host = { pkgs, lib, ... }: {
       imports = with inputs.self.homeModules; [
-	c
+        c
         singleMonitorMachine
         minuet
         workAgents
         jinja
         jira
         python
-	docker
+        docker
         dataLangs
       ];
       home.packages = with pkgs; [
@@ -532,7 +533,7 @@ in
         firefox
       ];
       programs.emacs.init = {
-	ide.languages.rust.enable = true;
+        ide.languages.rust.enable = true;
         usePackage.ghostel.init = ''
           (defun efs/ghostel-command (command name) (require 'ghostel) (ghostel-shell-command command name))
           (defun efs/ghostel-docker-command (container) (efs/ghostel-command (concat "docker exec -it '" container "' bash -c '. /opt/tetramem/python_env/bin/activate; bash -i'") container))
@@ -4337,7 +4338,7 @@ Evil integration is from noctuid & minad
           hook = [
             {
               names = [ "minibuffer-setup" ];
-              actions = [ "'" ];
+              actions = [ "'consult-initial-narrow" ];
             }
           ];
           command = [
@@ -6576,34 +6577,23 @@ https://sukany.cz/blog/2026-03-23-emacs-gptel-setup/
       config,
       ...
     }:
+    let
+      epkgs = pkgs.emacs.pkgs;
+    in
     {
-      overlayAttrs = { inherit (config.packages) startOllama; };
-      packages =
-        let
-          epkgs = pkgs.emacs.pkgs;
-        in
-        {
-          startOllama = pkgs.writeShellScriptBin "start-ollama" ''
-            if [[ "$(pidof ollama)" -gt 0 ]]; then
-                    echo "ollama already running"
-                  else
-                    ${lib.getExe pkgs.ollama} serve
-                  fi
-          '';
-          gptel-preset-collection = (
-            epkgs.callPackage epkgs.trivialBuild rec {
-              pname = "gptel-preset-collection";
-              version = "current";
-              src = inputs.gptel-preset-collection;
+      packages.gptel-preset-collection = (
+        epkgs.callPackage epkgs.trivialBuild rec {
+          pname = "gptel-preset-collection";
+          version = "current";
+          src = inputs.gptel-preset-collection;
 
-              propagatedUserEnvPkgs = with epkgs; [
-                gptel
-              ];
+          propagatedUserEnvPkgs = with epkgs; [
+            gptel
+          ];
 
-              buildInputs = propagatedUserEnvPkgs;
-            }
-          );
-        };
+          buildInputs = propagatedUserEnvPkgs;
+        }
+      );
     };
 
   flake.homeModules.gptel =
@@ -6622,6 +6612,8 @@ https://sukany.cz/blog/2026-03-23-emacs-gptel-setup/
         pkgs.ollama
         pkgs.cursor-cli
       ];
+      services.ollama.enable = true;
+
       programs.emacs.init = {
         ai.gptel = {
           enable = true;
@@ -6645,8 +6637,6 @@ https://sukany.cz/blog/2026-03-23-emacs-gptel-setup/
           in
           {
             gptel = {
-              command = [ "start-ollama" ];
-              generalOne.global-leader."gs" = '''("start" . start-ollama)'';
               setopt = {
                 gptel-max-tokens = 10000000;
                 gptel-prompt-prefix-alist = [
@@ -6661,11 +6651,8 @@ https://sukany.cz/blog/2026-03-23-emacs-gptel-setup/
                 ];
                 gptel-use-tools = "'force";
               }
-              // mkOllama [ "nanbeige/Nanbeige4.3-3B:q4_k_m" "llama3.2:3b" "qwen2.5:3b" ] "";
+              // mkOllama [ "lfm2.5:8b" "nanbeige/Nanbeige4.3-3B:q4_k_m" "llama3.2:3b" "qwen2.5:3b" ] "";
               generalOne.global-leader."gi" = "'gptel-inline";
-              preface = ''
-                <<Emacs Gptel Preface>>
-              '';
               config = ''
                 <<Emacs Gptel Config>>
               '';
@@ -6722,17 +6709,8 @@ https://sukany.cz/blog/2026-03-23-emacs-gptel-setup/
 }
 #+end_src
 
-#+NAME: Emacs Gptel Preface
-#+begin_src emacs-lisp
-(defun start-ollama ()
-  (interactive)
-  (start-process-shell-command
-   "startOllama" nil "${pkgs.startOllama}/bin/start-ollama"))
-#+end_src
-
 #+NAME: Emacs Gptel Config
 #+begin_src emacs-lisp
-(start-ollama)
 (require 'gptel-agent)
 (efs/evil-collection-remap
  'evil-collection-gptel-setup
@@ -6757,9 +6735,9 @@ https://sukany.cz/blog/2026-03-23-emacs-gptel-setup/
  nil)
 
 (gptel-make-preset
- 'translate
- :system "Translate to english."
- :model 'llama3.2:3b)
+    'translate
+  :system "Translate to english."
+  :model 'llama3.2:3b)
 
 (defun efs/translate (foreign-text)
   "Translates FOREIGN-TEXT to English & outputs it in an org buffer called Translation."
@@ -6768,8 +6746,8 @@ https://sukany.cz/blog/2026-03-23-emacs-gptel-setup/
     (org-mode)
     (let ((gptel-model 'llama3.2:3b))
       (gptel-request
-       (concat
-        foreign-text " Translate the following text to English.")))))
+	  (concat
+           foreign-text " Translate the following text to English.")))))
 
 (with-eval-after-load 'evil
   (evil-ex-define-cmd
@@ -6800,11 +6778,11 @@ https://sukany.cz/blog/2026-03-23-emacs-gptel-setup/
 
 
 (gptel-make-preset
- 'denote
- :system
- '(:append
-   "Search the user's notes to learn about the relevant topic, then respond.")
- :tools '(:append ("Denote")))
+    'denote
+  :system
+  '(:append
+    "Search the user's notes to learn about the relevant topic, then respond.")
+  :tools '(:append ("Denote")))
 
 (gptel-make-tool
  :name "List Keywords"
@@ -8191,13 +8169,16 @@ Return the original TEXT if no command matched."
                   id = "qwen2.5:3b";
                 }
                 {
+                  id = "lfm2.5:8b";
+                }
+                {
                   id = "nanbeige/Nanbeige4.3-3B:q4_k_m";
                 }
               ];
             };
           };
           settings = {
-            defaultModel = "nanbeige/Nanbeige4.3-3B:q4_k_m";
+            defaultModel = "lfm2.5:8b";
             defaultProvider = "ollama";
             compaction = {
               enabled = true;
@@ -8895,7 +8876,6 @@ Canary is my layout of choice.
 {
   perSystem =
     {
-      lib,
       pkgs,
       config,
       ...
@@ -8905,34 +8885,47 @@ Canary is my layout of choice.
       packages.kmonad = inputs.kmonad.packages.${pkgs.system}.default;
     };
   flake.homeModules.canary =
-    { pkgs, lib, ... }:
+    {
+      pkgs,
+      lib,
+      config,
+      ...
+    }:
 
     {
-      home.file = {
-        ".config/kmonad/kmonad.kbd".text = ''
-          <<Kmonad>>
-        '';
-
-        ".Xmodmap".text = ''
-          clear lock
-          clear mod3
-          clear mod4
-          keycode 66 = Hyper_R
-          keycode 105 = Caps_Lock
-          add mod3 = Hyper_L Hyper_R
-          add mod4 = Super_L Super_R
-        '';
+      options.hosts.keyboardName = lib.mkOption {
+        default = "platform-i8042-serio-0-event-kbd";
+        description = "Keyboard name";
+        type = lib.types.str;
       };
 
-      systemd.user = {
-        services.kmonad = {
-          Unit = lib.mkMerge [ { Description = "KMonad service"; } ];
-          Install = {
-            WantedBy = [ "default.target" ];
-          };
-          Service = {
-            Type = "simple";
-            ExecStart = "${pkgs.kmonad}/bin/kmonad %h/.config/kmonad/kmonad.kbd";
+      config = {
+        home.file = {
+          ".config/kmonad/kmonad.kbd".text = ''
+            <<Kmonad>>
+          '';
+
+          ".Xmodmap".text = ''
+            clear lock
+            clear mod3
+            clear mod4
+            keycode 66 = Hyper_R
+            keycode 105 = Caps_Lock
+            add mod3 = Hyper_L Hyper_R
+            add mod4 = Super_L Super_R
+          '';
+        };
+
+        systemd.user = {
+          services.kmonad = {
+            Unit = lib.mkMerge [ { Description = "KMonad service"; } ];
+            Install = {
+              WantedBy = [ "default.target" ];
+            };
+            Service = {
+              Type = "simple";
+              ExecStart = "${pkgs.kmonad}/bin/kmonad %h/.config/kmonad/kmonad.kbd";
+            };
           };
         };
       };
@@ -8944,7 +8937,7 @@ Canary is my layout of choice.
 #+begin_src lisp
 ;; ** For Linux **
 (defcfg
-    input  (device-file "/dev/input/by-path/platform-i8042-serio-0-event-kbd") ;; Change this line for your device
+    input  (device-file "/dev/input/by-path/${config.hosts.keyboardName}") ;; Change this line for your device
   output (uinput-sink "KMonad output")
 
   fallthrough true)

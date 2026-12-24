@@ -131,7 +131,7 @@
       flake = false;
     };
 
-    # jj with git.ignore-filters (LFS) from https://github.com/jj-vcs/jj/pull/9635
+        # jj with git.ignore-LFS) from https://github.com/jj-vcs/jj/pull/9635
     jujutsu-lfs.url = "github:jj-vcs/jj/d89dd9c4ddcc1452e8683301a8f5301697e8cf7c";
   };
 
