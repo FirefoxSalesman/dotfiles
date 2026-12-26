@@ -101,15 +101,6 @@
             '';
           };
 
-          biblio = {
-            enable = true;
-            generalOne.global-leader = {
-              "ob" = '''(:ignore t :which-key "biblio")'';
-              "obl" = "'biblio-lookup";
-              "obi" = "'biblio-doi-insert-bibtex";
-            };
-          };
-
           oglot = {
             enable = true;
             after = [ "org" ];

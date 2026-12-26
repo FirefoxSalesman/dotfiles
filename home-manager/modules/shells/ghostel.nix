@@ -1,12 +1,9 @@
-{ inputs, ... }:
+{ self, ... }:
 {
   flake.homeModules.ghostel = {
-    imports = with inputs.self.homeModules; [
-      {
-        key = "dash";
-        imports = [ dash ];
-      }
-      popper
+    imports = self.mkKeyedModules [
+      "dash"
+      "popper"
     ];
     programs.emacs.init.usePackage = {
       ghostel = {

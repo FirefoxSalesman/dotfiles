@@ -1,15 +1,10 @@
-{ inputs, ... }:
+{ self, ... }:
 {
   flake.homeModules.exwm =
     { config, pkgs, ... }:
 
     {
-      imports = [
-        {
-          key = "dash";
-          imports = [ inputs.self.homeModules.dash ];
-        }
-      ];
+      imports = self.mkKeyedModules [ "dash" ];
 
       hosts.xorg.enabled = true;
       home.file.".config/X11/xinitrc".text = ''

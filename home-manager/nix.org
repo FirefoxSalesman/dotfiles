@@ -419,43 +419,46 @@ in
       { lib, config, ... }:
 
       {
-        imports = with inputs; [
-          self.homeModules.reader
-          self.homeModules.eshell
-          self.homeModules.bash
-          self.homeModules.canary
-          self.homeModules.chat
-          self.homeModules.dashboard
-          self.homeModules.dashTemplate
-          self.homeModules.gptelVc
-          self.homeModules.mcp
-          self.homeModules.nix
-          self.homeModules.elisp
-          self.homeModules.emacs
-          self.homeModules.emacsTheme
-          self.homeModules.extraPackages
-          self.homeModules.exwm
-          # self.homeModules.ewm
-          self.homeModules.wm
-          self.homeModules.fileManager
-          self.homeModules.web
-          self.homeModules.qutebrowserTheme
-          self.homeModules.webAgent
-          self.homeModules.transparency
-          self.homeModules.posframes
-          self.homeModules.proced
-          self.homeModules.media
-          self.homeModules.notifications
-          self.homeModules.passwordManagement
-          # self.homeModules.sage
-          self.homeModules.shellConfig
-          self.homeModules.modeline
-          self.homeModules.denote
-          self.homeModules.spellcheck
-          emacs-init.homeModules.emacs-init
-          emacs-init.homeModules.emacs-presets
-          nur.modules.homeManager.default
-        ];
+        imports =
+          self.mkKeyedModules [
+            "reader"
+            "eshell"
+            "bash"
+            "canary"
+            "chat"
+            "dashboard"
+            "dashTemplate"
+            "gptelVc"
+            "mcp"
+            "nix"
+            "elisp"
+            "emacs"
+            "emacsTheme"
+            "extraPackages"
+            "exwm"
+            # "ewm"
+            "wm"
+            "fileManager"
+            "web"
+            "qutebrowserTheme"
+            "webAgent"
+            "transparency"
+            "posframes"
+            "proced"
+            "media"
+            "notifications"
+            "passwordManagement"
+            # "sage"
+            "shellConfig"
+            "modeline"
+            "denote"
+            "spellcheck"
+          ]
+          ++ (with inputs; [
+            emacs-init.homeModules.emacs-init
+            emacs-init.homeModules.emacs-presets
+            nur.modules.homeManager.default
+          ]);
 
         options.hosts = {
           xrandr-command = lib.mkOption {
@@ -502,7 +505,7 @@ in
 
 ** Host-Predicated Code
 #+begin_src nix-ts :tangle modules/hosts.nix
-{ inputs, ... }:
+{ self, ... }:
 
 {
   flake.homeModules = {
@@ -513,23 +516,23 @@ in
         version = "580.196.07";
       };
       hosts.keyboardName = "pci-0000:00:14.0-usbv2-0:1:1.0-event-kbd";
-      imports = with inputs.self.homeModules; [
-        personalMachine
-        singleMonitorMachine
-        voice
+      imports = self.mkKeyedModules [
+        "personalMachine"
+        "singleMonitorMachine"
+        "voice"
       ];
     };
     work-host = { pkgs, lib, ... }: {
-      imports = with inputs.self.homeModules; [
-        c
-        singleMonitorMachine
-        minuet
-        workAgents
-        jinja
-        jira
-        python
-        docker
-        dataLangs
+      imports = self.mkKeyedModules [
+        "c"
+        "singleMonitorMachine"
+        "minuet"
+        "workAgents"
+        "jinja"
+        "jira"
+        "python"
+        "docker"
+        "dataLangs"
       ];
       home.packages = with pkgs; [
         rustc
@@ -551,7 +554,7 @@ in
       };
     };
     monitors-host = {
-      imports = [ inputs.self.homeModules.personalMachine ];
+      imports = self.mkKeyedModules [ "personalMachine" ];
       hosts = {
         xrandr-command = ''
           xrandr --output DP-4 --primary --mode 1920x1080 --output DVI-I-1 --mode 1920x1200
@@ -575,16 +578,15 @@ in
         wantBattery = true;
       };
     };
-    personalMachine.imports = with inputs.self.homeModules; [
-      # copilot
-      minuet
-      gaming
-      ledger
-      webdev
-      personalAgents
-      gptelPersonal
-      minecraft
-      personalChat
+    personalMachine.imports = self.mkKeyedModules [
+      "minuet"
+      "gaming"
+      "ledger"
+      "webdev"
+      "personalAgents"
+      "gptelPersonal"
+      "minecraft"
+      "personalChat"
     ];
   };
 }
@@ -685,13 +687,13 @@ in
 *** fish
 This shell is mostly around for eshell to get completions from, but it can be used interactively, if need be
 #+begin_src nix-ts :tangle modules/shells/fish.nix
-{ inputs, ... }:
+{ self, ... }:
 
 {
   flake.homeModules.fish =
     { lib, pkgs, ... }:
     {
-      imports = [ inputs.self.homeModules.shellAliases ];
+      imports = self.mkKeyedModules [ "shellAliases" ];
 
       programs = {
         starship = {
@@ -718,13 +720,13 @@ This shell is mostly around for eshell to get completions from, but it can be us
 *** bash
 It's mostly here for eshell to get completions from, but it's a usable shell
 #+begin_src nix-ts :tangle modules/shells/bash.nix
-{ inputs, ... }:
+{ self, ... }:
 
 {
   flake.homeModules.bash =
     { pkgs, lib, ... }:
     {
-      imports = [ inputs.self.homeModules.shellAliases ];
+      imports = self.mkKeyedModules [ "shellAliases" ];
       programs = {
         direnv.enableBashIntegration = true;
 
@@ -744,7 +746,7 @@ It's mostly here for eshell to get completions from, but it's a usable shell
 
 *** eshell
 #+begin_src nix-ts :tangle modules/shells/eshell.nix :noweb yes
-{ inputs, ... }:
+{ self, ... }:
 {
   flake.homeModules.eshell =
     {
@@ -754,11 +756,11 @@ It's mostly here for eshell to get completions from, but it's a usable shell
       ...
     }:
     {
-      imports = with inputs.self.homeModules; [
-        popper
-        corfu
-	bash
-	fish
+      imports = self.mkKeyedModules [
+        "popper"
+        "corfu"
+	"bash"
+	"fish"
       ];
       programs.emacs.init = {
         completions.tempel.templates.eshell-mode.gbc = ''"(get-buffer-create \"" q "\")"'';
@@ -896,15 +898,12 @@ It's mostly here for eshell to get completions from, but it's a usable shell
 
 *** ghostel
 #+begin_src nix-ts :tangle modules/shells/ghostel.nix
-{ inputs, ... }:
+{ self, ... }:
 {
   flake.homeModules.ghostel = {
-    imports = with inputs.self.homeModules; [
-      {
-        key = "dash";
-        imports = [ dash ];
-      }
-      popper
+    imports = self.mkKeyedModules [
+      "dash"
+      "popper"
     ];
     programs.emacs.init.usePackage = {
       ghostel = {
@@ -1173,11 +1172,11 @@ aliasesStr = concatStringsSep "\n"
 ** Aesthetics
 *** Dashboard
 #+begin_src nix-ts :tangle modules/aesthetics/dashboard.nix :noweb yes
-{ inputs, ... }:
+{ self, ... }:
 
 {
   flake.homeModules.dashboard = {
-    imports = [ inputs.self.homeModules.icons ];
+    imports = self.mkKeyedModules [ "icons" ];
     programs.emacs.init = {
       aesthetics.dashboard.enable = true;
       usePackage.dashboard.setopt = {
@@ -1348,15 +1347,10 @@ Pywal integration: https://github.com/danth/stylix/issues/99
 
 *** Emacs Theme
 #+begin_src nix-ts :tangle modules/aesthetics/emacs-colors.nix :noweb yes
-{ inputs, ... }:
+{ self, ... }:
 {
   flake.homeModules.emacsTheme = {
-    imports = [
-      {
-        key = "stylix";
-        imports = [ inputs.self.homeModules.stylix ];
-      }
-    ];
+    imports = self.mkKeyedModules [ "stylix" ];
     programs.emacs.init.usePackage = {
       ewal-doom-themes = {
         enable = true;
@@ -1735,15 +1729,10 @@ This is just overriding a bunch of functions so that I can put all the info in t
 
 **** Tab Bar
 #+begin_src nix-ts :tangle modules/aesthetics/modeline/tab.nix
-{ inputs, ... }:
+{ self, ... }:
 {
   flake.homeModules.modeline = {
-    imports = [
-      {
-        key = "tabBar";
-        imports = [ inputs.self.homeModules.tabBar ];
-      }
-    ];
+    imports = self.mkKeyedModules [ "tabBar" ];
     programs.emacs.init.usePackage.tab-bar = {
       custom.tab-bar-format = [
         "'tab-bar-format-tabs-groups"
@@ -1808,13 +1797,13 @@ A great deal was borrowed from:
 + https://github.com/chenyanming/shrface/blob/master/config.el
 + https://github.com/Panadestein/emacsd/
 #+begin_src nix-ts :tangle modules/aesthetics/shrface.nix :noweb yes
-{ inputs, ... }:
+{ self, ... }:
 
 {
   flake.homeModules.reader = { lib, ... }: {
-    imports = with inputs.self.homeModules; [
-      eww
-      elfeed
+    imports = self.mkKeyedModules [
+      "eww"
+      "elfeed"
     ];
     programs.emacs.init = {
       tools.nov = true;
@@ -2009,12 +1998,12 @@ A great deal was borrowed from:
 *** Writeroom
 I couldn't get olivetti to work.
 #+begin_src nix-ts :tangle modules/aesthetics/writeroom.nix
-{ inputs, ... }:
+{ self, ... }:
 {
   flake.homeModules.reader = {
-    imports = with inputs.self.homeModules; [
-      help
-      org
+    imports = self.mkKeyedModules [
+      "help"
+      "org"
     ];
     programs.emacs.init.usePackage.writeroom-mode = {
       enable = true;
@@ -2048,18 +2037,12 @@ I couldn't get olivetti to work.
 
 *** Qutebrowser
 #+begin_src nix-ts :tangle modules/aesthetics/qutebrowser.nix
-{ inputs, ... }:
+{ self, ... }:
 {
   flake.homeModules.qutebrowserTheme = { lib, config, ... }: {
-    imports = with inputs.self.homeModules; [
-      {
-        key = "stylix";
-        imports = [ inputs.self.homeModules.stylix ];
-      }
-      {
-	key = "qutebrowser";
-	imports = [ inputs.self.homeModules.qutebrowser ];
-      }
+    imports = self.mkKeyedModules [
+      "stylix"
+      "qutebrowser"
     ];
     programs.qutebrowser.settings = {
       window.transparent = true;
@@ -2147,18 +2130,13 @@ I couldn't get olivetti to work.
 
 ** startx
 #+begin_src nix-ts :tangle modules/gui.nix :noweb yes
-{ inputs, ... }:
+{ self, ... }:
 {
   flake.homeModules.exwm =
     { config, pkgs, ... }:
 
     {
-      imports = [
-        {
-          key = "dash";
-          imports = [ inputs.self.homeModules.dash ];
-        }
-      ];
+      imports = self.mkKeyedModules [ "dash" ];
 
       hosts.xorg.enabled = true;
       home.file.".config/X11/xinitrc".text = ''
@@ -2207,7 +2185,7 @@ I think most of it was from the github page for lsp mode, but it's been a while,
 
 *** VC
 #+begin_src nix-ts :tangle modules/development/vc.nix :noweb yes
-{ inputs, ... }:
+{ self, inputs, ... }:
 {
   perSystem =
     { pkgs, system, ... }:
@@ -2239,9 +2217,9 @@ I think most of it was from the github page for lsp mode, but it's been a while,
   flake.homeModules.vc =
     { pkgs, lib, ... }:
     {
-      imports = with inputs.self.homeModules; [
-        ghostel
-        ediff
+      imports = self.mkKeyedModules [
+        "ghostel"
+        "ediff"
       ];
       programs.emacs.init = {
         ide = {
@@ -2343,10 +2321,10 @@ I think most of it was from the github page for lsp mode, but it's been a while,
 
 *** Debug
 #+begin_src nix-ts :tangle modules/development/debug.nix
-{ inputs, ... }:
+{ self, ... }:
 {
   flake.homeModules.debug = {
-    imports = [ inputs.self.homeModules.popper ];
+    imports = self.mkKeyedModules [ "popper" ];
     programs.emacs.init = {
       ide.dape.enable = true;
       usePackage.popper.setopt.popper-reference-buffers = [ "'dape-repl-mode" ];
@@ -2798,12 +2776,12 @@ https://gist.github.com/rosholger/e519c04243ae7ccb5bbf7ebef3f1cec2
 
 *** Elisp
 #+begin_src nix-ts :tangle modules/development/elisp.nix
-{ inputs, ... }:
+{ self, ... }:
 {
   flake.homeModules.elisp = {
-    imports = with inputs.self.homeModules; [
-      corfu
-      editorTools
+    imports = self.mkKeyedModules [
+      "corfu"
+      "editorTools"
     ];
     programs.emacs.init = {
       completions.tempel.templates.emacs-lisp-mode = {
@@ -3638,10 +3616,10 @@ My keybinds have been rearranged to work with Canary. Evil is used for the purpo
 Maybe try lasgun? https://github.com/aatmunbaxi/lasgun.el/blob/master/lasgun.el
 Cursors hydra: https://hungyi.net/posts/hydra-for-evil-mc/
 #+begin_src nix-ts :tangle modules/emacs/evil/multicursor.nix :noweb yes
-{ inputs, ... }:
+{ self, ... }:
 {
   flake.homeModules.emacs = {
-    imports = [ inputs.self.homeModules.hydra ];
+    imports = self.mkKeyedModules [ "hydra" ];
     programs.emacs.init.usePackage.evil-mc = {
       enable = true;
       defer = true;
@@ -5068,15 +5046,6 @@ How to add a latex package
             config = ''
               <<Emacs Org Config>>
             '';
-          };
-
-          biblio = {
-            enable = true;
-            generalOne.global-leader = {
-              "ob" = '''(:ignore t :which-key "biblio")'';
-              "obl" = "'biblio-lookup";
-              "obi" = "'biblio-doi-insert-bibtex";
-            };
           };
 
           oglot = {
@@ -8547,14 +8516,9 @@ The mpv package lets us start an mpv process & puppeteer it with emacs. I'm defi
     };
 
   flake.homeModules.mpv = { pkgs, config, ... }: {
-    imports = [
-      {
-        key = "stylix";
-        imports = self.mkKeyedModules [
-          "vertico"
-          "stylix"
-        ];
-      }
+    imports = self.mkKeyedModules [
+      "vertico"
+      "stylix"
     ];
     home.packages = [ pkgs.yt-dlp ];
     programs = {
@@ -9778,7 +9742,7 @@ You MUST run qutebrowser-close-tab on the most likely tab you find
 + Minecraft gets upset if the alsoftrc isn't just so.
 + Completions are for stonecutter
 #+begin_src nix-ts :tangle modules/gaming.nix :noweb yes
-{ inputs, ... }:
+{ self, ... }:
 {
   flake.homeModules = {
     gaming = { pkgs, ... }: {
@@ -9797,10 +9761,10 @@ You MUST run qutebrowser-close-tab on the most likely tab you find
     };
 
     minecraft = {
-      imports = with inputs.self.homeModules; [
-        javascript
-        dataLangs
-        java
+      imports = self.mkKeyedModules [
+        "javascript"
+        "dataLangs"
+        "java"
       ];
       home.file.".alsoftrc".text = ''
         [general]

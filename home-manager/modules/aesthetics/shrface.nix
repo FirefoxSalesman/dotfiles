@@ -1,10 +1,10 @@
-{ inputs, ... }:
+{ self, ... }:
 
 {
   flake.homeModules.reader = { lib, ... }: {
-    imports = with inputs.self.homeModules; [
-      eww
-      elfeed
+    imports = self.mkKeyedModules [
+      "eww"
+      "elfeed"
     ];
     programs.emacs.init = {
       tools.nov = true;

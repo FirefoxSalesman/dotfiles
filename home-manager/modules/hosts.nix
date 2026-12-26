@@ -1,4 +1,4 @@
-{ inputs, ... }:
+{ self, ... }:
 
 {
   flake.homeModules = {
@@ -9,23 +9,23 @@
         version = "580.196.07";
       };
       hosts.keyboardName = "pci-0000:00:14.0-usbv2-0:1:1.0-event-kbd";
-      imports = with inputs.self.homeModules; [
-        personalMachine
-        singleMonitorMachine
-        voice
+      imports = self.mkKeyedModules [
+        "personalMachine"
+        "singleMonitorMachine"
+        "voice"
       ];
     };
     work-host = { pkgs, lib, ... }: {
-      imports = with inputs.self.homeModules; [
-        c
-        singleMonitorMachine
-        minuet
-        workAgents
-        jinja
-        jira
-        python
-        docker
-        dataLangs
+      imports = self.mkKeyedModules [
+        "c"
+        "singleMonitorMachine"
+        "minuet"
+        "workAgents"
+        "jinja"
+        "jira"
+        "python"
+        "docker"
+        "dataLangs"
       ];
       home.packages = with pkgs; [
         rustc
@@ -47,7 +47,7 @@
       };
     };
     monitors-host = {
-      imports = [ inputs.self.homeModules.personalMachine ];
+      imports = self.mkKeyedModules [ "personalMachine" ];
       hosts = {
         xrandr-command = ''
           xrandr --output DP-4 --primary --mode 1920x1080 --output DVI-I-1 --mode 1920x1200
@@ -71,16 +71,15 @@
         wantBattery = true;
       };
     };
-    personalMachine.imports = with inputs.self.homeModules; [
-      # copilot
-      minuet
-      gaming
-      ledger
-      webdev
-      personalAgents
-      gptelPersonal
-      minecraft
-      personalChat
+    personalMachine.imports = self.mkKeyedModules [
+      "minuet"
+      "gaming"
+      "ledger"
+      "webdev"
+      "personalAgents"
+      "gptelPersonal"
+      "minecraft"
+      "personalChat"
     ];
   };
 }

@@ -28,14 +28,9 @@
     };
 
   flake.homeModules.mpv = { pkgs, config, ... }: {
-    imports = [
-      {
-        key = "stylix";
-        imports = self.mkKeyedModules [
-          "vertico"
-          "stylix"
-        ];
-      }
+    imports = self.mkKeyedModules [
+      "vertico"
+      "stylix"
     ];
     home.packages = [ pkgs.yt-dlp ];
     programs = {

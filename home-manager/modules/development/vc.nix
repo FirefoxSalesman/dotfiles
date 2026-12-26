@@ -1,4 +1,4 @@
-{ inputs, ... }:
+{ self, inputs, ... }:
 {
   perSystem =
     { pkgs, system, ... }:
@@ -30,9 +30,9 @@
   flake.homeModules.vc =
     { pkgs, lib, ... }:
     {
-      imports = with inputs.self.homeModules; [
-        ghostel
-        ediff
+      imports = self.mkKeyedModules [
+        "ghostel"
+        "ediff"
       ];
       programs.emacs.init = {
         ide = {

@@ -1,12 +1,7 @@
-{ inputs, ... }:
+{ self, ... }:
 {
   flake.homeModules.emacsTheme = {
-    imports = [
-      {
-        key = "stylix";
-        imports = [ inputs.self.homeModules.stylix ];
-      }
-    ];
+    imports = self.mkKeyedModules [ "stylix" ];
     programs.emacs.init.usePackage = {
       ewal-doom-themes = {
         enable = true;

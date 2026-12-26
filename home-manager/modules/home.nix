@@ -64,43 +64,46 @@ in
       { lib, config, ... }:
 
       {
-        imports = with inputs; [
-          self.homeModules.reader
-          self.homeModules.eshell
-          self.homeModules.bash
-          self.homeModules.canary
-          self.homeModules.chat
-          self.homeModules.dashboard
-          self.homeModules.dashTemplate
-          self.homeModules.gptelVc
-          self.homeModules.mcp
-          self.homeModules.nix
-          self.homeModules.elisp
-          self.homeModules.emacs
-          self.homeModules.emacsTheme
-          self.homeModules.extraPackages
-          self.homeModules.exwm
-          # self.homeModules.ewm
-          self.homeModules.wm
-          self.homeModules.fileManager
-          self.homeModules.web
-          self.homeModules.qutebrowserTheme
-          self.homeModules.webAgent
-          self.homeModules.transparency
-          self.homeModules.posframes
-          self.homeModules.proced
-          self.homeModules.media
-          self.homeModules.notifications
-          self.homeModules.passwordManagement
-          # self.homeModules.sage
-          self.homeModules.shellConfig
-          self.homeModules.modeline
-          self.homeModules.denote
-          self.homeModules.spellcheck
-          emacs-init.homeModules.emacs-init
-          emacs-init.homeModules.emacs-presets
-          nur.modules.homeManager.default
-        ];
+        imports =
+          self.mkKeyedModules [
+            "reader"
+            "eshell"
+            "bash"
+            "canary"
+            "chat"
+            "dashboard"
+            "dashTemplate"
+            "gptelVc"
+            "mcp"
+            "nix"
+            "elisp"
+            "emacs"
+            "emacsTheme"
+            "extraPackages"
+            "exwm"
+            # "ewm"
+            "wm"
+            "fileManager"
+            "web"
+            "qutebrowserTheme"
+            "webAgent"
+            "transparency"
+            "posframes"
+            "proced"
+            "media"
+            "notifications"
+            "passwordManagement"
+            # "sage"
+            "shellConfig"
+            "modeline"
+            "denote"
+            "spellcheck"
+          ]
+          ++ (with inputs; [
+            emacs-init.homeModules.emacs-init
+            emacs-init.homeModules.emacs-presets
+            nur.modules.homeManager.default
+          ]);
 
         options.hosts = {
           xrandr-command = lib.mkOption {

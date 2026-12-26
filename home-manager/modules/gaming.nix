@@ -1,4 +1,4 @@
-{ inputs, ... }:
+{ self, ... }:
 {
   flake.homeModules = {
     gaming = { pkgs, ... }: {
@@ -17,10 +17,10 @@
     };
 
     minecraft = {
-      imports = with inputs.self.homeModules; [
-        javascript
-        dataLangs
-        java
+      imports = self.mkKeyedModules [
+        "javascript"
+        "dataLangs"
+        "java"
       ];
       home.file.".alsoftrc".text = ''
         [general]

@@ -1,9 +1,9 @@
-{ inputs, ... }:
+{ self, ... }:
 {
   flake.homeModules.elisp = {
-    imports = with inputs.self.homeModules; [
-      corfu
-      editorTools
+    imports = self.mkKeyedModules [
+      "corfu"
+      "editorTools"
     ];
     programs.emacs.init = {
       completions.tempel.templates.emacs-lisp-mode = {

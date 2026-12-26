@@ -1,9 +1,9 @@
-{ inputs, ... }:
+{ self, ... }:
 {
   flake.homeModules.reader = {
-    imports = with inputs.self.homeModules; [
-      help
-      org
+    imports = self.mkKeyedModules [
+      "help"
+      "org"
     ];
     programs.emacs.init.usePackage.writeroom-mode = {
       enable = true;

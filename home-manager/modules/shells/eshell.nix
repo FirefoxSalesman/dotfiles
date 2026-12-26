@@ -1,4 +1,4 @@
-{ inputs, ... }:
+{ self, ... }:
 {
   flake.homeModules.eshell =
     {
@@ -8,11 +8,11 @@
       ...
     }:
     {
-      imports = with inputs.self.homeModules; [
-        popper
-        corfu
-	bash
-	fish
+      imports = self.mkKeyedModules [
+        "popper"
+        "corfu"
+	"bash"
+	"fish"
       ];
       programs.emacs.init = {
         completions.tempel.templates.eshell-mode.gbc = ''"(get-buffer-create \"" q "\")"'';
