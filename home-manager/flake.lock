@@ -1091,6 +1091,22 @@
         "type": "github"
       }
     },
+    "oglot": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1718606013,
+        "narHash": "sha256-7GzVVzpv1Y3s0zuAIyhUakrdnvPCycgCg9RhpBUbKx8=",
+        "owner": "gav451",
+        "repo": "oglot",
+        "rev": "771e266a2aae3cbf6dd8c32322ee581abcce7161",
+        "type": "github"
+      },
+      "original": {
+        "owner": "gav451",
+        "repo": "oglot",
+        "type": "github"
+      }
+    },
     "org-modern-indent": {
       "flake": false,
       "locked": {
@@ -1292,6 +1308,7 @@
         "nixpkgs-stable": "nixpkgs-stable_2",
         "nur": "nur",
         "obr": "obr",
+        "oglot": "oglot",
         "pertab": "pertab",
         "repeaters": "repeaters",
         "roll": "roll",

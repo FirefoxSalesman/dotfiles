@@ -40,6 +40,7 @@ in
               mcp-server = packages.emacs-mcp-server;
               embark = packages.embark;
               code-review = packages.code-review;
+              oglot = packages.oglot;
               whisper = packages.whisper;
               gptel-preset-collection = packages.gptel-preset-collection;
             }

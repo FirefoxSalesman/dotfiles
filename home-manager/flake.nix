@@ -116,6 +116,11 @@
       flake = false;
     };
 
+    oglot = {
+      url = "github:gav451/oglot";
+      flake = false;
+    };
+
     whisper = {
       url = "github:sachac/whisper.el";
       flake = false;

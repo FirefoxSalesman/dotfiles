@@ -1,5 +1,20 @@
-{ self, ... }:
+{ self, inputs, ... }:
 {
+  perSystem =
+    { pkgs, ... }:
+    let
+      epkgs = pkgs.emacs.pkgs;
+    in
+    {
+      packages.oglot = epkgs.callPackage epkgs.trivialBuild rec {
+        pname = "oglot";
+        version = "0.2";
+        src = inputs.oglot;
+        propagatedUserEnvPkgs = with epkgs; [ eglot ];
+        buildInputs = propagatedUserEnvPkgs;
+      };
+    };
+
   flake.homeModules.org =
     { config, pkgs, ... }:
 
@@ -93,6 +108,17 @@
               "obl" = "'biblio-lookup";
               "obi" = "'biblio-doi-insert-bibtex";
             };
+          };
+
+          oglot = {
+            enable = true;
+            after = [ "org" ];
+            setopt.oglot-maybe-ensure-modes = [ "'nix-ts-mode" ];
+            config = ''
+              (defun org-babel-edit-prep:nix-ts (info)
+                "Set up Nix source blocks for Eglot with oglot."
+                (oglot-org-babel-edit-prep info))
+            '';
           };
         };
       };

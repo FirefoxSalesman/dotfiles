@@ -121,6 +121,11 @@
       flake = false;
     };
 
+    oglot = {
+      url = "github:gav451/oglot";
+      flake = false;
+    };
+
     whisper = {
       url = "github:sachac/whisper.el";
       flake = false;
@@ -189,6 +194,7 @@ in
               mcp-server = packages.emacs-mcp-server;
               embark = packages.embark;
               code-review = packages.code-review;
+              oglot = packages.oglot;
               whisper = packages.whisper;
               gptel-preset-collection = packages.gptel-preset-collection;
             }
@@ -4981,8 +4987,23 @@ DEADLINE:<year-month-date>
 How to add a latex package
 : #+LATEX_HEADER: \usepackage{times}
 #+begin_src nix-ts :tangle modules/writing/org.nix :noweb yes
-{ self, ... }:
+{ self, inputs, ... }:
 {
+  perSystem =
+    { pkgs, ... }:
+    let
+      epkgs = pkgs.emacs.pkgs;
+    in
+    {
+      packages.oglot = epkgs.callPackage epkgs.trivialBuild rec {
+        pname = "oglot";
+        version = "0.2";
+        src = inputs.oglot;
+        propagatedUserEnvPkgs = with epkgs; [ eglot ];
+        buildInputs = propagatedUserEnvPkgs;
+      };
+    };
+
   flake.homeModules.org =
     { config, pkgs, ... }:
 
@@ -5057,6 +5078,17 @@ How to add a latex package
               "obi" = "'biblio-doi-insert-bibtex";
             };
           };
+
+          oglot = {
+            enable = true;
+            after = [ "org" ];
+            setopt.oglot-maybe-ensure-modes = [ "'nix-ts-mode" ];
+            config = ''
+              (defun org-babel-edit-prep:nix-ts (info)
+                "Set up Nix source blocks for Eglot with oglot."
+                (oglot-org-babel-edit-prep info))
+            '';
+          };
         };
       };
     };
@@ -5092,28 +5124,25 @@ How to add a latex package
 #+begin_src nix-ts :tangle modules/writing/citations.nix
 { self, ... }:
 {
-  flake.homeModules.citations =
-    { config, pkgs, ... }:
-
-    {
-      imports = self.mkKeyedModules [ "denote" ];
-      programs.emacs.init = {
-        writing.citar = true;
-        completions.tempel.templates.org-mode.ci =
-          ''"* Works Cited" n "#+cite_export: csl ~/.config/csl/ieee.csl" n "#+print_bibliography:" q'';
-        usePackage = {
-          biblio = {
-            enable = true;
-            generalOne.global-leader = {
-              "ob" = '''(:ignore t :which-key "biblio")'';
-              "obl" = "'biblio-lookup";
-              "obi" = "'biblio-doi-insert-bibtex";
-            };
+  flake.homeModules.citations = {
+    imports = self.mkKeyedModules [ "denote" ];
+    programs.emacs.init = {
+      writing.citar = true;
+      completions.tempel.templates.org-mode.ci =
+        ''"* Works Cited" n "#+cite_export: csl ~/.config/csl/ieee.csl" n "#+print_bibliography:" q'';
+      usePackage = {
+        biblio = {
+          enable = true;
+          generalOne.global-leader = {
+            "ob" = '''(:ignore t :which-key "biblio")'';
+            "obl" = "'biblio-lookup";
+            "obi" = "'biblio-doi-insert-bibtex";
           };
-          citar.setopt.citar-bibliography = [ ''"~/doc/uni.bib"'' ];
         };
+        citar.setopt.citar-bibliography = [ ''"~/doc/uni.bib"'' ];
       };
     };
+  };
 }
 #+end_src
 
