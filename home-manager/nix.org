@@ -513,13 +513,7 @@ in
         "docker"
         "dataLangs"
       ];
-      home.packages = with pkgs; [
-        rustc
-        cargo
-        uv
-        cmake
-        firefox
-      ];
+      home.packages = [ pkgs.firefox ];
       programs.emacs.init = {
         ide.languages.rust.enable = true;
         usePackage.ghostel.init = ''

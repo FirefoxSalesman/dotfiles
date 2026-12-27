@@ -207,7 +207,7 @@ Should resemble eat-eshell-mode
 + [X] Bash and fish get modules. They're pulled in by Eshell and ghostel.
 + [X] Create options for Bufler.
   - attr set of lists of strs
-+ [ ] Pull the remaining features out of the work module.
++ [X] Pull the remaining features out of the work module.
 + [ ] Figure out wrapper modules
 + [X] Make oglot nice
   - We make an option & it fills out the config & setopt sections
