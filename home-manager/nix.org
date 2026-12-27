@@ -2735,9 +2735,10 @@ https://gist.github.com/rosholger/e519c04243ae7ccb5bbf7ebef3f1cec2
 {
   flake.homeModules.nix = {
     imports = self.mkKeyedModules [
-      "lsp"
+      "org"
       "editorTools"
     ];
+    hosts.oglotModes = [ "nix-ts" ];
     programs.emacs.init = {
       ide.languages.nix.enable = true;
       # Yoinked from heks-emacs
@@ -4989,7 +4990,12 @@ How to add a latex package
     };
 
   flake.homeModules.org =
-    { config, pkgs, ... }:
+    {
+      config,
+      pkgs,
+      lib,
+      ...
+    }:
 
     {
       imports = self.mkKeyedModules [
@@ -4997,77 +5003,87 @@ How to add a latex package
         "latex"
         "markdown"
       ];
-      hosts.buflerGroups.Agenda = [
-        ''(name-match "tasks.org" (rx bos "tasks.org"))''
-        ''(mode-match "org-agenda-mode" (rx bos "org-agenda-"))''
-      ];
-      home.packages = with pkgs; [ libreoffice-fresh ];
+      options.hosts.oglotModes = lib.mkOption {
+        type = lib.types.listOf lib.types.str;
+        default = [ ];
+        description = "Major modes to support with oglot";
+      };
+      config = {
+        hosts.buflerGroups.Agenda = [
+          ''(name-match "tasks.org" (rx bos "tasks.org"))''
+          ''(mode-match "org-agenda-mode" (rx bos "org-agenda-"))''
+        ];
+        home.packages = with pkgs; [ libreoffice-fresh ];
 
-      programs.emacs.init = {
-        completions.tempel.templates.org-mode.exp = ''"#+export: " q'';
-        ide.languages.org = {
-          enable = true;
-          aesthetics = {
+        programs.emacs.init = {
+          completions.tempel.templates.org-mode.exp = ''"#+export: " q'';
+          ide.languages.org = {
             enable = true;
-            headerFont = config.stylix.fonts.sansSerif.name;
+            aesthetics = {
+              enable = true;
+              headerFont = config.stylix.fonts.sansSerif.name;
+            };
+            captureTemplates.enable = true;
           };
-          captureTemplates.enable = true;
-        };
 
-        usePackage = {
-          org = {
-            extraPackages = [ pkgs.xdo ];
-            hook = [
-              {
-                namesDeferred = [ "org-mode" ];
-                actions = [
-                  "'ispell-minor-mode"
-                  ''
-                    (local! completion-at-point-functions (list (cape-capf-super
-                                                                   #'tempel-complete
-                                    				   #'cape-file)
-                                                                #'pcomplete-completions-at-point
-                                    				#'ob-gptel-capf
-                                    				#'cape-tex
-                                    				#'cape-elisp-block
-                                    				#'cape-dict
-                                                                #'cape-dabbrev))''
-                ];
-              }
-            ];
-            custom.org-directory = ''"~/doc"'';
-            setopt = {
-              org-export-with-section-numbers = false;
-              org-export-with-toc = false;
-              org-capture-templates = [
-                '''("P" "Protocol")''
-                ''
-                  '("Pn" "Notes" entry (file org-default-notes-file)
-                                     "* %:annotation %(org-insert-time-stamp (org-read-date nil t \"\"))\n:%i\n  %a")''
-                ''
-                  '("Pd" "Denote" entry (file efs/get-denote-file)
-                                         "* %:annotation \n%i\n  %a")''
+          usePackage = {
+            org = {
+              extraPackages = [ pkgs.xdo ];
+              hook = [
+                {
+                  namesDeferred = [ "org-mode" ];
+                  actions = [
+                    "'ispell-minor-mode"
+                    ''
+                      (local! completion-at-point-functions (list (cape-capf-super
+                                                                     #'tempel-complete
+                                      				   #'cape-file)
+                                                                  #'pcomplete-completions-at-point
+                                      				#'ob-gptel-capf
+                                      				#'cape-tex
+                                      				#'cape-elisp-block
+                                      				#'cape-dict
+                                                                  #'cape-dabbrev))''
+                  ];
+                }
               ];
-            };
-            generalTwoConfig.local-leader.org-mode-map = {
-              "a" = '''("avy" . avy-org-goto-heading-timer)'';
-              "e" = "'smart-export";
+              custom.org-directory = ''"~/doc"'';
+              setopt = {
+                org-export-with-section-numbers = false;
+                org-export-with-toc = false;
+                org-capture-templates = [
+                  '''("P" "Protocol")''
+                  ''
+                    '("Pn" "Notes" entry (file org-default-notes-file)
+                                       "* %:annotation %(org-insert-time-stamp (org-read-date nil t \"\"))\n:%i\n  %a")''
+                  ''
+                    '("Pd" "Denote" entry (file efs/get-denote-file)
+                                           "* %:annotation \n%i\n  %a")''
+                ];
+              };
+              generalTwoConfig.local-leader.org-mode-map = {
+                "a" = '''("avy" . avy-org-goto-heading-timer)'';
+                "e" = "'smart-export";
+              };
+
+              config = ''
+                <<Emacs Org Config>>
+              '';
             };
 
-            config = ''
-              <<Emacs Org Config>>
-            '';
-          };
-
-          oglot = {
-            enable = true;
-            after = [ "org" ];
-            setopt.oglot-maybe-ensure-modes = [ "'nix-ts-mode" ];
-            config = ''
-              (defun org-babel-edit-prep:nix-ts (info)
-                "Set up Nix source blocks for Eglot with oglot."
-                (oglot-org-babel-edit-prep info))
-            '';
+            oglot = {
+              enable = true;
+              after = [ "org" ];
+              setopt.oglot-maybe-ensure-modes = lib.map (x: "'${x}-mode") config.hosts.oglotModes;
+              config = ''
+                (defmacro efs/mk-org-babel-edit-prep (kind)
+                   "Set up source blocks for KIND for Eglot with oglot."
+                 `(defun ,(intern (concat "org-babel-edit-prep:" kind)) (info)
+                           ,(concat "Set up" kind "source blocks for Eglot with oglot.")
+                	 (oglot-org-babel-edit-prep info)))
+                ${lib.concatMapStrings (x: ''(efs/mk-org-babel-edit-prep "${x}") '') config.hosts.oglotModes}
+              '';
+            };
           };
         };
       };

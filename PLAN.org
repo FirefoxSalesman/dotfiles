@@ -209,8 +209,8 @@ Should resemble eat-eshell-mode
   - attr set of lists of strs
 + [ ] Pull the remaining features out of the work module.
 + [ ] Figure out wrapper modules
-+ [ ] Make oglot nice
-  - [ ] We make an option & it fills out the config & setopt sections
++ [X] Make oglot nice
+  - We make an option & it fills out the config & setopt sections
 
 * TODO [#C] Evaluate hm-wrapper-modules
 :PROPERTIES:

@@ -3,9 +3,10 @@
 {
   flake.homeModules.nix = {
     imports = self.mkKeyedModules [
-      "lsp"
+      "org"
       "editorTools"
     ];
+    hosts.oglotModes = [ "nix-ts" ];
     programs.emacs.init = {
       ide.languages.nix.enable = true;
       # Yoinked from heks-emacs
