@@ -52,7 +52,7 @@
         xrandr-command = ''
           xrandr --output DP-4 --primary --mode 1920x1080 --output DVI-I-1 --mode 1920x1200
         '';
-        exwm-monitors = [
+        exwm.monitors = [
           ''0 "DP-4"''
           ''1 "DVI-I-1"''
         ];
@@ -67,7 +67,7 @@
           xrandr --auto
           xrandr --dpi 96
         '';
-        exwm-monitors = [ ''0 "eDP-1-1"'' ];
+        exwm.monitors = [ ''0 "eDP-1-1"'' ];
         wantBattery = true;
       };
     };

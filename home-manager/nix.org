@@ -416,8 +416,7 @@ in
       ];
     };
     homeModules.main =
-      { lib, config, ... }:
-
+      { config, ... }:
       {
         imports =
           self.mkKeyedModules [
@@ -460,44 +459,24 @@ in
             nur.modules.homeManager.default
           ]);
 
-        options.hosts = {
-          xrandr-command = lib.mkOption {
-            type = lib.types.str;
-            default = "";
-            description = "The xrandr command (or commands) to execute when running startx.";
-          };
-          exwm-monitors = lib.mkOption {
-            type = lib.types.listOf lib.types.str;
-            default = "";
-            description = "The value of exwm-randr-workspace-monitor-plist to use for the current host";
-          };
-          wantBattery = lib.mkOption {
-            type = lib.types.bool;
-            default = false;
-            description = "Enables the battery block in the status bar";
-          };
+        home = {
+          username = "holschcc";
+          homeDirectory = "/home/${config.home.username}";
+
+          # This value determines the Home Manager release that your configuration is
+          # compatible with. This helps avoid breakage when a new Home Manager release
+          # introduces backwards incompatible changes.
+          #
+          # You should not change this value, even if you update Home Manager. If you do
+          # want to update the value, then make sure to first check the Home Manager
+          # release notes.
+          stateVersion = "23.05"; # Please read the comment before changing.
         };
+        # Let Home Manager install and manage itself.
+        programs.home-manager.enable = true;
 
-        config = {
-          home = {
-            username = "holschcc";
-            homeDirectory = "/home/${config.home.username}";
-
-            # This value determines the Home Manager release that your configuration is
-            # compatible with. This helps avoid breakage when a new Home Manager release
-            # introduces backwards incompatible changes.
-            #
-            # You should not change this value, even if you update Home Manager. If you do
-            # want to update the value, then make sure to first check the Home Manager
-            # release notes.
-            stateVersion = "23.05"; # Please read the comment before changing.
-          };
-          # Let Home Manager install and manage itself.
-          programs.home-manager.enable = true;
-
-          nix.nixPath = [ "nixpkgs=${inputs.nixpkgs}" ];
-          targets.genericLinux.gpu.enable = true;
-        };
+        nix.nixPath = [ "nixpkgs=${inputs.nixpkgs}" ];
+        targets.genericLinux.gpu.enable = true;
       };
   };
 }
@@ -559,7 +538,7 @@ in
         xrandr-command = ''
           xrandr --output DP-4 --primary --mode 1920x1080 --output DVI-I-1 --mode 1920x1200
         '';
-        exwm-monitors = [
+        exwm.monitors = [
           ''0 "DP-4"''
           ''1 "DVI-I-1"''
         ];
@@ -574,7 +553,7 @@ in
           xrandr --auto
           xrandr --dpi 96
         '';
-        exwm-monitors = [ ''0 "eDP-1-1"'' ];
+        exwm.monitors = [ ''0 "eDP-1-1"'' ];
         wantBattery = true;
       };
     };
@@ -1399,7 +1378,13 @@ We use this to format the date, time, & battery percentage in our modeline.
       ...
     }:
     {
-      programs = {
+      options.hosts.wantBattery = lib.mkOption {
+        type = lib.types.bool;
+        default = false;
+        description = "Enables the battery block in the status bar";
+      };
+
+      config.programs = {
         i3status-rust = {
           enable = true;
           bars."default" = {
@@ -2133,15 +2118,27 @@ I couldn't get olivetti to work.
 { self, ... }:
 {
   flake.homeModules.exwm =
-    { config, pkgs, ... }:
+    {
+      config,
+      pkgs,
+      lib,
+      ...
+    }:
 
     {
       imports = self.mkKeyedModules [ "dash" ];
+      options.hosts.xrandr-command = lib.mkOption {
+        type = lib.types.str;
+        default = "";
+        description = "The xrandr command (or commands) to execute when running startx.";
+      };
 
-      hosts.xorg.enabled = true;
-      home.file.".config/X11/xinitrc".text = ''
-        <<xinitrc-config>>
-      '';
+      config = {
+        hosts.xorg.enabled = true;
+        home.file.".config/X11/xinitrc".text = ''
+          <<xinitrc-config>>
+        '';
+      };
     };
 }
 #+end_src
@@ -5554,9 +5551,9 @@ I borrowed pretty heavily from here: https://github.com/jamescherti/vim-tab-bar.
         };
       };
     };
-    wm = { lib, ... }: {
+    exwm = {
       imports = self.mkKeyedModules [ "tabBar" ];
-      programs.emacs.init.usePackage.exwm.custom.exwm-input-prefix-keys = lib.mkForce [
+      hosts.exwm.passthrough = [
         '''?\s-u''
         '''?\s->''
       ];
@@ -5701,9 +5698,9 @@ I borrowed pretty heavily from here: https://github.com/jamescherti/vim-tab-bar.
           };
       };
     };
-    exwm = { lib, ... }: {
+    exwm = {
       imports = self.mkKeyedModules [ "tabBar" ];
-      programs.emacs.init.usePackage.exwm.custom.exwm-input-prefix-keys = lib.mkForce [
+      hosts.exwm.passthrough = [
         '''?\s-o''
         '''?\s-c''
         '''?\s-n''
@@ -5778,9 +5775,9 @@ I borrowed pretty heavily from here: https://github.com/jamescherti/vim-tab-bar.
           };
         };
       };
-    exwm = { lib, ... }: {
+    exwm = {
       imports = self.mkKeyedModules [ "wm" ];
-      programs.emacs.init.usePackage.exwm.custom.exwm-input-prefix-keys = lib.mkForce [
+      hosts.exwm.passthrough = [
         '''?\s-1''
         '''?\s-2''
         '''?\s-3''
@@ -5872,9 +5869,9 @@ Bufler is the other half of tab bar. It lets us automatically narrow buffers dow
         };
       };
     };
-    exwm = { lib, ... }: {
+    exwm = {
       imports = self.mkKeyedModules [ "bufler" ];
-      programs.emacs.init.usePackage.exwm.custom.exwm-input-prefix-keys = lib.mkForce [
+      hosts.exwm.passthrough = [
         '''?\s-b''
         '''?\s-f''
         '''?\s-F''
@@ -6127,7 +6124,20 @@ Bufler is the other half of tab bar. It lets us automatically narrow buffers dow
     }:
 
     {
-      programs.emacs.init = {
+      options.hosts.exwm = {
+        monitors = lib.mkOption {
+          type = lib.types.listOf lib.types.str;
+          default = "";
+          description = "The value of exwm-randr-workspace-monitor-plist to use for the current host";
+        };
+        passthrough = lib.mkOption {
+          type = lib.types.listOf lib.types.str;
+          default = [ ];
+          description = "The keys to pass through to exwm";
+        };
+      };
+
+      config.programs.emacs.init = {
         tools.exwm = {
           enable = true;
           wantMouseWarping = true;
@@ -6185,29 +6195,32 @@ Bufler is the other half of tab bar. It lets us automatically narrow buffers dow
             exwm-manage-force-tiling = true;
             # Emacs everywhere
             exwm-input-simulation-keys = '''(([?\C-h] . [backspace]))'';
-            exwm-workspace-number = lib.lists.length config.hosts.exwm-monitors;
+            exwm-workspace-number = lib.lists.length config.hosts.exwm.monitors;
             # This will need to be updated to the name of a display!  You can find
             # the names of your displays by looking at arandr or the output of xrandr
-            exwm-randr-workspace-monitor-plist = config.hosts.exwm-monitors;
+            exwm-randr-workspace-monitor-plist = config.hosts.exwm.monitors;
             # Window focus should follow the mouse pointer
             mouse-autoselect-window = false;
             focus-follows-mouse = false;
             # These keys should always pass through to Emacs
-            exwm-input-prefix-keys = lib.mkForce [
-              '''?\M-`''
-              '''?\C-^''
-              '''?\M-&''
-              "?\\s-\\M-'"
-              '''?\M-u''
-              '''?\M-:''
-              '''?\s-/''
-              '''?\s-\ ''
-              '''?\s-v''
-              "'XF86AudioRaiseVolume"
-              "'XF86AudioLowerVolume"
-              "'XF86AudioMute"
-              '''?\M-\ ''
-            ];
+            exwm-input-prefix-keys = lib.mkForce (
+              config.hosts.exwm.passthrough
+              ++ [
+                '''?\M-`''
+                '''?\C-^''
+                '''?\M-&''
+                "?\\s-\\M-'"
+                '''?\M-u''
+                '''?\M-:''
+                '''?\s-/''
+                '''?\s-\ ''
+                '''?\s-v''
+                "'XF86AudioRaiseVolume"
+                "'XF86AudioLowerVolume"
+                "'XF86AudioMute"
+                '''?\M-\ ''
+              ]
+            );
           };
           init = ''
             <<Emacs Exwm Init>>
@@ -6395,9 +6408,9 @@ NEG subtracts if it is true."
         ];
       };
     };
-    exwm = { lib, ... }: {
+    exwm = {
       imports = self.mkKeyedModules [ "popper" ];
-      programs.emacs.init.usePackage.exwm.custom.exwm-input-prefix-keys = lib.mkForce [
+      hosts.exwm.passthrough = [
         "?\\s-'"
         '''?\s-\"''
       ];
@@ -6448,9 +6461,9 @@ NEG subtracts if it is true."
         '';
       };
     };
-    exwm = { lib, ... }: {
+    exwm = {
       imports = self.mkKeyedModules [ "wm" ];
-      programs.emacs.init.usePackage.exwm.custom.exwm-input-prefix-keys = lib.mkForce [
+      hosts.exwm.passthrough = [
         '''?\s-\H-i''
         '''?\s-\H-n''
         '''?\s-\H-e''

@@ -8,7 +8,20 @@
     }:
 
     {
-      programs.emacs.init = {
+      options.hosts.exwm = {
+        monitors = lib.mkOption {
+          type = lib.types.listOf lib.types.str;
+          default = "";
+          description = "The value of exwm-randr-workspace-monitor-plist to use for the current host";
+        };
+        passthrough = lib.mkOption {
+          type = lib.types.listOf lib.types.str;
+          default = [ ];
+          description = "The keys to pass through to exwm";
+        };
+      };
+
+      config.programs.emacs.init = {
         tools.exwm = {
           enable = true;
           wantMouseWarping = true;
@@ -66,29 +79,32 @@
             exwm-manage-force-tiling = true;
             # Emacs everywhere
             exwm-input-simulation-keys = '''(([?\C-h] . [backspace]))'';
-            exwm-workspace-number = lib.lists.length config.hosts.exwm-monitors;
+            exwm-workspace-number = lib.lists.length config.hosts.exwm.monitors;
             # This will need to be updated to the name of a display!  You can find
             # the names of your displays by looking at arandr or the output of xrandr
-            exwm-randr-workspace-monitor-plist = config.hosts.exwm-monitors;
+            exwm-randr-workspace-monitor-plist = config.hosts.exwm.monitors;
             # Window focus should follow the mouse pointer
             mouse-autoselect-window = false;
             focus-follows-mouse = false;
             # These keys should always pass through to Emacs
-            exwm-input-prefix-keys = lib.mkForce [
-              '''?\M-`''
-              '''?\C-^''
-              '''?\M-&''
-              "?\\s-\\M-'"
-              '''?\M-u''
-              '''?\M-:''
-              '''?\s-/''
-              '''?\s-\ ''
-              '''?\s-v''
-              "'XF86AudioRaiseVolume"
-              "'XF86AudioLowerVolume"
-              "'XF86AudioMute"
-              '''?\M-\ ''
-            ];
+            exwm-input-prefix-keys = lib.mkForce (
+              config.hosts.exwm.passthrough
+              ++ [
+                '''?\M-`''
+                '''?\C-^''
+                '''?\M-&''
+                "?\\s-\\M-'"
+                '''?\M-u''
+                '''?\M-:''
+                '''?\s-/''
+                '''?\s-\ ''
+                '''?\s-v''
+                "'XF86AudioRaiseVolume"
+                "'XF86AudioLowerVolume"
+                "'XF86AudioMute"
+                '''?\M-\ ''
+              ]
+            );
           };
           init = ''
             (defvar efs/monitor-brightness 27

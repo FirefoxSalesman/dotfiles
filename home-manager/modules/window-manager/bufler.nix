@@ -200,9 +200,9 @@
         };
       };
     };
-    exwm = { lib, ... }: {
+    exwm = {
       imports = self.mkKeyedModules [ "bufler" ];
-      programs.emacs.init.usePackage.exwm.custom.exwm-input-prefix-keys = lib.mkForce [
+      hosts.exwm.passthrough = [
         '''?\s-b''
         '''?\s-f''
         '''?\s-F''

@@ -117,9 +117,9 @@
           };
       };
     };
-    exwm = { lib, ... }: {
+    exwm = {
       imports = self.mkKeyedModules [ "tabBar" ];
-      programs.emacs.init.usePackage.exwm.custom.exwm-input-prefix-keys = lib.mkForce [
+      hosts.exwm.passthrough = [
         '''?\s-o''
         '''?\s-c''
         '''?\s-n''

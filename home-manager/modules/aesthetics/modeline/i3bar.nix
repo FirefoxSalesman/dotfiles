@@ -16,7 +16,13 @@
       ...
     }:
     {
-      programs = {
+      options.hosts.wantBattery = lib.mkOption {
+        type = lib.types.bool;
+        default = false;
+        description = "Enables the battery block in the status bar";
+      };
+
+      config.programs = {
         i3status-rust = {
           enable = true;
           bars."default" = {

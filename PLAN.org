@@ -205,7 +205,7 @@ Should resemble eat-eshell-mode
   - [ ] Should have the shape hydra = { pre post map = {group = { key = { function docs }}}}
 + [X] Shell aliases is a module.
 + [X] Bash and fish get modules. They're pulled in by Eshell and ghostel.
-+ [ ] Create options for Bufler, & EXWM.
++ [ ] Create options for Bufler.
 + [ ] Pull the remaining features out of the work module.
 + [ ] Figure out wrapper modules
 + [ ] Make oglot nice

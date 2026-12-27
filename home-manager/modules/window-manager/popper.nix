@@ -34,9 +34,9 @@
         ];
       };
     };
-    exwm = { lib, ... }: {
+    exwm = {
       imports = self.mkKeyedModules [ "popper" ];
-      programs.emacs.init.usePackage.exwm.custom.exwm-input-prefix-keys = lib.mkForce [
+      hosts.exwm.passthrough = [
         "?\\s-'"
         '''?\s-\"''
       ];

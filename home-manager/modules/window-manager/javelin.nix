@@ -30,9 +30,9 @@
           };
         };
       };
-    exwm = { lib, ... }: {
+    exwm = {
       imports = self.mkKeyedModules [ "wm" ];
-      programs.emacs.init.usePackage.exwm.custom.exwm-input-prefix-keys = lib.mkForce [
+      hosts.exwm.passthrough = [
         '''?\s-1''
         '''?\s-2''
         '''?\s-3''
