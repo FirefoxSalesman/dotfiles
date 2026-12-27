@@ -1,5 +1,16 @@
-# modules/system-manager.nix (auto-imported by import-tree)
-{ lib, flake-parts-lib, inputs, ... }:
+{
+  inputs,
+  lib,
+  flake-parts-lib,
+  ...
+}:
+let
+  hosts = [
+    "emacs"
+    "work"
+    "monitors"
+  ];
+in
 {
   options.flake = flake-parts-lib.mkSubmoduleOptions {
     systemConfigs = lib.mkOption {
@@ -12,6 +23,24 @@
       default = { };
       apply = lib.mapAttrs (_: v: { imports = [ v ]; });
       description = "Reusable system-manager modules.";
+    };
+  };
+
+  config = {
+    flake.systemManagerModules.core = {
+      nixpkgs.hostPlatform = "x86_64-linux";
+      system-manager.allowAnyDistro = true;
+    };
+
+    flake.systemConfigs = lib.genAttrs hosts (
+      _:
+      inputs.system-manager.lib.makeSystemConfig {
+        modules = [ inputs.self.systemManagerModules.core ];
+      }
+    );
+
+    perSystem = { system, ... }: {
+      packages.system-manager = inputs.system-manager.packages.${system}.default;
     };
   };
 }
