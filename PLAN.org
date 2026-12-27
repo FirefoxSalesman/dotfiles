@@ -185,7 +185,7 @@ https://github.com/yoshinari-nomura/efzf
 
 Should resemble eat-eshell-mode
 
-* TODO [#C] The great refactor
+* DOING [#C] The great refactor
 :PROPERTIES:
 :OBR_SCHEMA_VERSION: 17
 :ID:       config-great-refactor-qza
@@ -200,13 +200,16 @@ Should resemble eat-eshell-mode
 :END:
 
 + [X] dash only has the startx line if we use xorg (use an option)
-+ [ ] ollama module (for agents. Make it start with startx.)
++ [X] ollama module (for agents.)
 + [ ] Hydras should be built by a function, then pulled into the framework.
   - [ ] Should have the shape hydra = { pre post map = {group = { key = { function docs }}}}
 + [X] Shell aliases is a module.
 + [X] Bash and fish get modules. They're pulled in by Eshell and ghostel.
-+ [ ] Create options for Popper, Bufler, & EXWM.
++ [ ] Create options for Bufler, & EXWM.
 + [ ] Pull the remaining features out of the work module.
++ [ ] Figure out wrapper modules
++ [ ] Make oglot nice
+  - [ ] We make an option & it fills out the config & setopt sections
 
 * TODO [#C] Evaluate hm-wrapper-modules
 :PROPERTIES:

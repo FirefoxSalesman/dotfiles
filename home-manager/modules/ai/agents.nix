@@ -46,9 +46,13 @@
         ++ self.mkKeyedModules [
           "markdown"
           "vertico"
+          "ollama"
         ];
 
-      home.packages = [ pkgs.pi-acp ];
+      home.packages = [
+        pkgs.pi-acp
+        pkgs.cursor-cli
+      ];
       programs = {
         agent-skills = {
           enable = true;
@@ -86,15 +90,9 @@
               apiKey = "ollama";
               baseUrl = "http://localhost:11434/v1";
               models = [
-                {
-                  id = "qwen2.5:3b";
-                }
-                {
-                  id = "lfm2.5:8b";
-                }
-                {
-                  id = "nanbeige/Nanbeige4.3-3B:q4_k_m";
-                }
+                { id = "qwen2.5:3b"; }
+                { id = "lfm2.5:8b"; }
+                { id = "nanbeige/Nanbeige4.3-3B:q4_k_m"; }
               ];
             };
           };

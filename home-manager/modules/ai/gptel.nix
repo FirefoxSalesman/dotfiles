@@ -36,14 +36,10 @@
     }:
     {
       imports = self.mkKeyedModules [
+        "ollama"
         "org"
         "popper"
       ];
-      home.packages = [
-        pkgs.ollama
-        pkgs.cursor-cli
-      ];
-      services.ollama.enable = true;
 
       programs.emacs.init = {
         ai.gptel = {

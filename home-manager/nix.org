@@ -6517,6 +6517,16 @@ NEG subtracts if it is true."
 #+end_src
 
 ** AI
+*** Ollama
+#+begin_src nix-ts :tangle modules/ai/ollama.nix
+{
+  flake.homeModules.ollama = { pkgs, ... }: {
+    home.packages = [ pkgs.ollama ];
+    services.ollama.enable = true;
+  };
+}
+#+end_src
+
 *** Keys
 #+begin_src nix-ts :tangle modules/ai/keys.nix :noweb yes
 { self, ... }:
@@ -6561,7 +6571,6 @@ NEG subtracts if it is true."
    :model 'nvidia/nemotron-3.5-super-vl:free)
   (setopt gptel-agent-preset 'subagent))
 #+end_src
-
 *** Gptel
 https://sukany.cz/blog/2026-03-23-emacs-gptel-setup/
 #+begin_src nix-ts :tangle modules/ai/gptel.nix :noweb yes
@@ -6603,14 +6612,10 @@ https://sukany.cz/blog/2026-03-23-emacs-gptel-setup/
     }:
     {
       imports = self.mkKeyedModules [
+        "ollama"
         "org"
         "popper"
       ];
-      home.packages = [
-        pkgs.ollama
-        pkgs.cursor-cli
-      ];
-      services.ollama.enable = true;
 
       programs.emacs.init = {
         ai.gptel = {
@@ -8123,9 +8128,13 @@ Return the original TEXT if no command matched."
         ++ self.mkKeyedModules [
           "markdown"
           "vertico"
+          "ollama"
         ];
 
-      home.packages = [ pkgs.pi-acp ];
+      home.packages = [
+        pkgs.pi-acp
+        pkgs.cursor-cli
+      ];
       programs = {
         agent-skills = {
           enable = true;
@@ -8163,15 +8172,9 @@ Return the original TEXT if no command matched."
               apiKey = "ollama";
               baseUrl = "http://localhost:11434/v1";
               models = [
-                {
-                  id = "qwen2.5:3b";
-                }
-                {
-                  id = "lfm2.5:8b";
-                }
-                {
-                  id = "nanbeige/Nanbeige4.3-3B:q4_k_m";
-                }
+                { id = "qwen2.5:3b"; }
+                { id = "lfm2.5:8b"; }
+                { id = "nanbeige/Nanbeige4.3-3B:q4_k_m"; }
               ];
             };
           };
