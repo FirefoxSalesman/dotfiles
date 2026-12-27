@@ -1,13 +1,11 @@
-{ inputs, ... }:
+{ self, ... }:
 {
   flake.homeModules.extraPackages =
-    { config, pkgs, ... }:
+    { pkgs, ... }:
 
     {
       home.packages = with pkgs; [
-        gimp
         blockbench
-        tor-browser
         wget
         zbar
         obr

@@ -6,6 +6,9 @@
       "popper"
       "qutebrowser"
     ];
+    hosts.buflerGroups.Browsers = [
+      ''(name-match "qutebrowser-llm-response" (rx bos "qutebrowser-llm-response"))''
+    ];
     programs.emacs.init.usePackage = {
       gptel.config = ''
         (gptel-make-tool

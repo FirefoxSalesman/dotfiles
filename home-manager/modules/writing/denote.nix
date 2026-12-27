@@ -9,6 +9,7 @@
         "vertico"
       ];
 
+      hosts.buflerGroups.Notes = [ ''(dir "~/doc/denote/")'' ];
       programs.emacs.init = {
         writing.denote = {
           enable = true;

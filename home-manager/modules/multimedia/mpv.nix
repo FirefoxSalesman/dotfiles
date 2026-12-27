@@ -31,8 +31,10 @@
     imports = self.mkKeyedModules [
       "vertico"
       "stylix"
+      "bufler"
     ];
     home.packages = [ pkgs.yt-dlp ];
+    hosts.buflerGroups.Media = [ ''(name-match "mpv" (rx bos "Mpv"))'' ];
     programs = {
       emacs.init.usePackage.mpv = {
         enable = true;

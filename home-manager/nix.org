@@ -562,6 +562,7 @@ in
       "gaming"
       "ledger"
       "webdev"
+      "torBrowser"
       "personalAgents"
       "gptelPersonal"
       "minecraft"
@@ -2091,16 +2092,14 @@ I couldn't get olivetti to work.
 
 ** Extra Packages
 #+begin_src nix-ts :tangle modules/extra-packages.nix
-{ inputs, ... }:
+{ self, ... }:
 {
   flake.homeModules.extraPackages =
-    { config, pkgs, ... }:
+    { pkgs, ... }:
 
     {
       home.packages = with pkgs; [
-        gimp
         blockbench
-        tor-browser
         wget
         zbar
         obr
@@ -3115,6 +3114,11 @@ https://jointhefreeworld.org/blog/articles/emacs/emacs-eglot-scala-kotlin/index.
     imports = self.mkKeyedModules [
       "vertico"
       "corfu"
+      "bufler"
+    ];
+    hosts.buflerGroups.Ledger = [
+      ''(mode-match "ledger-mode" (rx bos "ledger-"))''
+      ''(mode-match "ledger-report-mode" (rx bos "ledger-"))''
     ];
     programs.emacs.init = {
       completions.tempel.templates.ledger-mode = {
@@ -4747,8 +4751,13 @@ Helpful gives more information, & which-key tells what keybinds you have availab
 
   flake.homeModules.help = { lib, pkgs, ... }: {
     imports = self.mkKeyedModules [
+      "bufler"
       "popper"
       "vertico"
+    ];
+    hosts.buflerGroups."Help/Info" = [
+      ''(mode-match "*Info*" (rx bos "info-"))''
+      ''(mode-match "Man-mode" (rx bos "Man-"))''
     ];
     programs.emacs.init = {
       keybinds.whichKey.enable = true;
@@ -4984,8 +4993,13 @@ How to add a latex package
 
     {
       imports = self.mkKeyedModules [
+        "bufler"
         "latex"
         "markdown"
+      ];
+      hosts.buflerGroups.Agenda = [
+        ''(name-match "tasks.org" (rx bos "tasks.org"))''
+        ''(mode-match "org-agenda-mode" (rx bos "org-agenda-"))''
       ];
       home.packages = with pkgs; [ libreoffice-fresh ];
 
@@ -5125,6 +5139,7 @@ How to add a latex package
         "vertico"
       ];
 
+      hosts.buflerGroups.Notes = [ ''(dir "~/doc/denote/")'' ];
       programs.emacs.init = {
         writing.denote = {
           enable = true;
@@ -5802,13 +5817,18 @@ Bufler is the other half of tab bar. It lets us automatically narrow buffers dow
 { self, ... }:
 {
   flake.homeModules = {
-    bufler = {
+    bufler = { lib, config, ... }: {
       imports = self.mkKeyedModules [
         "projectManagement"
         "hydra"
         "tabBar"
       ];
-      programs.emacs.init.usePackage = {
+      options.hosts.buflerGroups = lib.mkOption {
+        type = lib.types.attrsOf (lib.types.listOf lib.types.str);
+        default = { };
+        description = "Buffer groupings for bufler.";
+      };
+      config.programs.emacs.init.usePackage = {
         bufler = {
           enable = true;
           hook = [
@@ -5891,66 +5911,8 @@ Bufler is the other half of tab bar. It lets us automatically narrow buffers dow
  ;; Subgroup collecting tramp buffers
  (group (auto-tramp))
  ;; Grouping browser windows
- (group
-  (group-or
-   "Browsers"
-   (name-match "Qutebrowser" (rx bos "Qutebrowser"))
-   (name-match
-    "qutebrowser-llm-response" (rx bos "qutebrowser-llm-response"))
-   (name-match "Tor Browser" (rx bos "Tor Browser"))
-   (mode-match "eww-mode" (rx bos "eww-"))))
- (group
-  (group-or
-   "Chat"
-   (name-match "Thunderbird" (rx bos "Thunderbird"))
-   (name-match "teams-for-linux" (rx bos "teams-for-linux"))
-   (name-match "zoom" (rx bos "zoom"))
-   (mode-match "ement" (rx bos "ement-"))
-   (name-match "vesktop" (rx bos "vesktop"))))
- (group
-  (group-or
-   "Media"
-   (name-match "mpv" (rx bos "Mpv"))
-   (mode-match "elfeed-search-mode" (rx bos "elfeed-"))
-   (mode-match "elfeed-show-mode" (rx bos "elfeed-"))
-   (mode-match "yeetube-mode" (rx bos "yeetube-"))))
- (group
-  (group-or
-   "Agenda"
-   (name-match "tasks.org" (rx bos "tasks.org"))
-   (mode-match "org-agenda-mode" (rx bos "org-agenda-"))))
- (group
-  (group-or
-   "Ledger"
-   (mode-match "ledger-mode" (rx bos "ledger-"))
-   (mode-match "ledger-report-mode" (rx bos "ledger-"))))
- (group (group-or "Notes" (dir "~/doc/denote/")))
- (group
-  (group-or
-   "AV"
-   (name-match "lmms" (rx bos "lmms"))
-   (name-match "Gimp" (rx bos "Gimp"))
-   (name-match "Audacity" (rx bos "Audacity"))
-   (name-match "kdenlive" (rx bos "kdenlive"))))
- (group
-  (group-or
-   "Minecraft"
-   (dir "~/.local/PrismLauncher/")
-   (name-match "Minecraft" (rx bos "Minecraft"))
-   (name-match "PrismLauncher" (rx bos "PrismLauncher"))))
- (group
-  (group-or
-   "Games"
-   (dir "~/game")
-   (name-match "retroarch" (rx bos "retroarch"))
-   (name-match "PPSSPPSDL" (rx bos "PPSSPPSDL"))
-   (name-match "net.lutris.Lutris" (rx bos "net.lutris.Lutris"))))
- (group
-  ;; Subgroup collecting all `help-mode' and `info-mode' buffers.
-  (group-or
-   "Help/Info"
-   (mode-match "*Info*" (rx bos "info-"))
-   (mode-match "Man-mode" (rx bos "Man-"))))
+ ${lib.concatMapStrings (x: "${x} ") (lib.mapAttrsToList (n: v: ''(group (group-or
+								      "${n}" ${lib.concatMapStrings (x: "${x} ") v}))'') config.hosts.buflerGroups)}
  (group
   ;; Subgroup collecting all special buffers (i.e. ones that are not
   ;; file-backed), except `magit-status-mode' buffers (which are allowed to fall
@@ -8374,12 +8336,22 @@ MCP resources include `obr://project/info`, `obr://issues/{id}`, `obr://schema`,
       '';
     };
 
-  flake.homeModules.media = { pkgs, config, ... }: {
-    imports = self.mkKeyedModules [ "stylix" ];
+  flake.homeModules.media = { pkgs, ... }: {
+    imports = self.mkKeyedModules [
+      "bufler"
+      "stylix"
+    ];
+    hosts.buflerGroups.AV = [
+      ''(name-match "lmms" (rx bos "lmms"))''
+      ''(name-match "Audacity" (rx bos "Audacity"))''
+      ''(name-match "Gimp" (rx bos "Gimp"))''
+      ''(name-match "kdenlive" (rx bos "kdenlive"))''
+    ];
     home.packages = with pkgs; [
       obs-studio
       kdePackages.kdenlive
       audacity
+      gimp
       doomer
     ];
   };
@@ -8535,8 +8507,10 @@ The mpv package lets us start an mpv process & puppeteer it with emacs. I'm defi
     imports = self.mkKeyedModules [
       "vertico"
       "stylix"
+      "bufler"
     ];
     home.packages = [ pkgs.yt-dlp ];
+    hosts.buflerGroups.Media = [ ''(name-match "mpv" (rx bos "Mpv"))'' ];
     programs = {
       emacs.init.usePackage.mpv = {
         enable = true;
@@ -9058,34 +9032,38 @@ You need regexes to do this, & you can build them easily using =rx=
   };
 }
 #+end_src
-
 *** EWW
 It's a simple text based web browser. I use it for short web searches
 #+begin_src nix-ts :tangle modules/web/eww.nix :noweb yes
+{ self, ... }:
 {
-  flake.homeModules.eww.programs.emacs.init.usePackage.eww = {
-    enable = true;
-    setopt = {
-      eww-header-line-format = false;
-      eww-desktop-remove-duplicates = true;
-      eww-download-directory = ''(expand-file-name "~/dwn")'';
-      eww-history-limit = 10;
-      # External Browser
-      eww-use-external-browser-for-content-type = ''"\\`\\(video/\\|audio\\)"''; # On GNU/Linux check your mimeapps.list
-      eww-browse-url-new-windowis-tab = false;
-      eww-form-checkbox-selected-symbol = ''"[X]"'';
-      eww-form-checkbox-symbol = ''"[ ]"'';
-      eww-auto-rename-buffer = "'title";
+  flake.homeModules.eww = {
+    imports = self.mkKeyedModules [ "bufler" ];
+    hosts.buflerGroups.Browsers = [ ''(mode-match "eww-mode" (rx bos "eww-"))'' ];
+    programs.emacs.init.usePackage.eww = {
+      enable = true;
+      setopt = {
+        eww-header-line-format = false;
+        eww-desktop-remove-duplicates = true;
+        eww-download-directory = ''(expand-file-name "~/dwn")'';
+        eww-history-limit = 10;
+        # External Browser
+        eww-use-external-browser-for-content-type = ''"\\`\\(video/\\|audio\\)"''; # On GNU/Linux check your mimeapps.list
+        eww-browse-url-new-windowis-tab = false;
+        eww-form-checkbox-selected-symbol = ''"[X]"'';
+        eww-form-checkbox-symbol = ''"[ ]"'';
+        eww-auto-rename-buffer = "'title";
+      };
+      generalTwoConfig.":n".eww-mode-map = {
+        "N" = "#'eww-back-url";
+        "I" = "#'eww-forward-url";
+        "P" = "#'eww-copy-page-url";
+        "R" = "'eww-readable";
+      };
+      init = ''
+        <<Emacs Internet Eww Config>>
+      '';
     };
-    generalTwoConfig.":n".eww-mode-map = {
-      "N" = "#'eww-back-url";
-      "I" = "#'eww-forward-url";
-      "P" = "#'eww-copy-page-url";
-      "R" = "'eww-readable";
-    };
-    init = ''
-      <<Emacs Internet Eww Config>>
-    '';
   };
 }
 #+end_src
@@ -9108,8 +9086,9 @@ It's a simple text based web browser. I use it for short web searches
 { self, ... }:
 
 {
-  flake.homeModules.web = { pkgs, ... }: {
+  flake.homeModules.web = {
     imports = self.mkKeyedModules [ "mpv" ];
+    hosts.buflerGroups.Media = [ ''(mode-match "yeetube-mode" (rx bos "yeetube-"))'' ];
     programs.emacs.init.usePackage.yeetube = {
       enable = true;
       setopt.yeetube-play-function = "'mpv-play-url";
@@ -9188,25 +9167,33 @@ NAME is the term to search for."
 
 *** Elfeed
 #+begin_src nix-ts :tangle modules/web/elfeed.nix
+{ self, ... }:
 {
-  flake.homeModules.elfeed.programs.emacs.init.usePackage.elfeed = {
-    enable = true;
-    defer = true;
-    setopt.elfeed-feeds = [
-      ''"https://youtube.com/feeds/videos.xml?channel_id=UCSJPFQdZwrOutnmSFYtbstA"''
-      ''"https://planet.emacslife.com/atom.xml"''
-      ''"https://rss2.flightcast.com/pmgqiszts7kfhopzaq8el6yw.xml"''
-      ''"https://youtube.com/feeds/videos.xml?channel_id=UC_GQ4mac4oN3wl1UdbFuTEA"''
-      ''"https://youtube.com/feeds/videos.xml?channel_id=UC6UBbvEA8uh6Ulc6ax1Zs0g"''
-      ''"https://youtube.com/feeds/videos.xml?channel_id=UCNzZD3otfZVlIdvYYRRqNSw"''
-      ''"https://youtube.com/feeds/videos.xml?channel_id=UCnnkTXnyn0uZzmArZO99Klg"''
-      ''"https://youtube.com/feeds/videos.xml?channel_id=UCq-VIBjS6Ia1r1IR_j-7NUw"''
-      ''"https://youtube.com/feeds/videos.xml?channel_id=UC0E_vIe1e1lVeojYOgVg_5Q"''
-      ''"https://youtube.com/feeds/videos.xml?channel_id=UCUQs6rEz6lRGHn6DWqss0hA"''
-      ''"https://youtube.com/feeds/videos.xml?channel_id=UC_zBdZ0_H_jn41FDRG7q4Tw"''
-      ''"https://notrelated.xyz/rss"''
+  flake.homeModules.elfeed = {
+    imports = self.mkKeyedModules [ "bufler" ];
+    hosts.buflerGroups.Media = [
+      ''(mode-match "elfeed-search-mode" (rx bos "elfeed-"))''
+      ''(mode-match "elfeed-show-mode" (rx bos "elfeed-"))''
     ];
-    generalOne.global-leader."r" = ''`("elfeed" . ,(cmd! (elfeed) (elfeed-update)))'';
+    programs.emacs.init.usePackage.elfeed = {
+      enable = true;
+      defer = true;
+      setopt.elfeed-feeds = [
+        ''"https://youtube.com/feeds/videos.xml?channel_id=UCSJPFQdZwrOutnmSFYtbstA"''
+        ''"https://planet.emacslife.com/atom.xml"''
+        ''"https://rss2.flightcast.com/pmgqiszts7kfhopzaq8el6yw.xml"''
+        ''"https://youtube.com/feeds/videos.xml?channel_id=UC_GQ4mac4oN3wl1UdbFuTEA"''
+        ''"https://youtube.com/feeds/videos.xml?channel_id=UC6UBbvEA8uh6Ulc6ax1Zs0g"''
+        ''"https://youtube.com/feeds/videos.xml?channel_id=UCNzZD3otfZVlIdvYYRRqNSw"''
+        ''"https://youtube.com/feeds/videos.xml?channel_id=UCnnkTXnyn0uZzmArZO99Klg"''
+        ''"https://youtube.com/feeds/videos.xml?channel_id=UCq-VIBjS6Ia1r1IR_j-7NUw"''
+        ''"https://youtube.com/feeds/videos.xml?channel_id=UC0E_vIe1e1lVeojYOgVg_5Q"''
+        ''"https://youtube.com/feeds/videos.xml?channel_id=UCUQs6rEz6lRGHn6DWqss0hA"''
+        ''"https://youtube.com/feeds/videos.xml?channel_id=UC_zBdZ0_H_jn41FDRG7q4Tw"''
+        ''"https://notrelated.xyz/rss"''
+      ];
+      generalOne.global-leader."r" = ''`("elfeed" . ,(cmd! (elfeed) (elfeed-update)))'';
+    };
   };
 }
 #+end_src
@@ -9426,7 +9413,11 @@ https://redlib.northboot.xyz/r/qutebrowser/comments/eh10i7/config_share_qute_wit
     };
 
   flake.homeModules.qutebrowser = {
-    imports = self.mkKeyedModules [ "vertico" ];
+    imports = self.mkKeyedModules [
+      "vertico"
+      "bufler"
+    ];
+    hosts.buflerGroups.Browsers = [ ''(name-match "Qutebrowser" (rx bos "Qutebrowser"))'' ];
     programs = {
       emacs.init.usePackage = {
         gptel.generalOneConfig.global-leader.gw = "'efs/qutebrowser-chat";
@@ -9551,6 +9542,9 @@ https://redlib.northboot.xyz/r/qutebrowser/comments/eh10i7/config_share_qute_wit
       "gptel"
       "popper"
       "qutebrowser"
+    ];
+    hosts.buflerGroups.Browsers = [
+      ''(name-match "qutebrowser-llm-response" (rx bos "qutebrowser-llm-response"))''
     ];
     programs.emacs.init.usePackage = {
       gptel.config = ''
@@ -9689,32 +9683,50 @@ You MUST run qutebrowser-close-tab on the most likely tab you find
     (current-buffer)))
 #+end_src
 
+*** Tor Browser
+For when you don't want the feds to know that you've been downloading Dr. Peterson's podcast.
+#+begin_src nix-ts :tangle modules/web/tor-browser.nix
+{ self, ... }:
+{
+  flake.homeModules.torBrowser = { pkgs, ... }: {
+    imports = self.mkKeyedModules [ "bufler" ];
+    hosts.buflerGroups.Browsers = [ ''(name-match "Tor Browser" (rx bos "Tor Browser"))'' ];
+    home.packages = [ pkgs.tor-browser ];
+  };
+}
+#+end_src
+
 ** Chat
 #+begin_src nix-ts :tangle modules/chat.nix
+{ self, ... }:
 {
   flake.homeModules = {
-    chat =
-      { pkgs, ... }:
-      {
-        home.packages = [ pkgs.thunderbird ];
-      };
-    personalChat.programs.vesktop = {
-      enable = true;
-      settings = {
-        minimizeToTray = false;
-        tray = false;
-        hardwareAcceleration = true;
-      };
-      vencord.settings = {
-        autoUpdate = false;
-        autoUpdateNotification = false;
-        plugins = {
-          FakeNitro.enabled = true;
-          AnonymizeFileNames.enabled = true;
-          BetterSettings.enabled = true;
-          FixYoutubeEmbeds.enabled = true;
-          ImageZoom.enabled = true;
-          YoutubeAdblock.enabled = true;
+    chat = { pkgs, ... }: {
+      imports = self.mkKeyedModules [ "bufler" ];
+      hosts.buflerGroups.Chat = [ ''(name-match "Thunderbird" (rx bos "Thunderbird"))'' ];
+      home.packages = [ pkgs.thunderbird ];
+    };
+    personalChat = {
+      imports = self.mkKeyedModules [ "bufler" ];
+      hosts.buflerGroups.Chat = [ ''(name-match "vesktop" (rx bos "vesktop"))'' ];
+      programs.vesktop = {
+        enable = true;
+        settings = {
+          minimizeToTray = false;
+          tray = false;
+          hardwareAcceleration = true;
+        };
+        vencord.settings = {
+          autoUpdate = false;
+          autoUpdateNotification = false;
+          plugins = {
+            FakeNitro.enabled = true;
+            AnonymizeFileNames.enabled = true;
+            BetterSettings.enabled = true;
+            FixYoutubeEmbeds.enabled = true;
+            ImageZoom.enabled = true;
+            YoutubeAdblock.enabled = true;
+          };
         };
       };
     };
@@ -9762,6 +9774,12 @@ You MUST run qutebrowser-close-tab on the most likely tab you find
 {
   flake.homeModules = {
     gaming = { pkgs, ... }: {
+      hosts.buflerGroups.Games = [
+        ''(dir "~/game")''
+        ''(name-match "retroarch" (rx bos "retroarch"))''
+        ''(name-match "PPSSPPSDL" (rx bos "PPSSPPSDL"))''
+        ''(name-match "net.lutris.Lutris" (rx bos "net.lutris.Lutris"))''
+      ];
       home.packages = with pkgs; [
         # steam
         # gamemode
@@ -9781,13 +9799,21 @@ You MUST run qutebrowser-close-tab on the most likely tab you find
         "javascript"
         "dataLangs"
         "java"
+        "bufler"
       ];
       home.file.".alsoftrc".text = ''
         [general]
         drivers=pulse
         hrtf=true
       '';
-      hosts.eglot-capfs = [ "#'efs/mixin-completion-at-point" ];
+      hosts = {
+        buflerGroups.Minecraft = [
+          ''(dir "~/.local/PrismLauncher/")''
+          ''(name-match "Minecraft" (rx bos "Minecraft"))''
+          ''(name-match "PrismLauncher" (rx bos "PrismLauncher"))''
+        ];
+        eglot-capfs = [ "#'efs/mixin-completion-at-point" ];
+      };
       programs = {
         emacs.init = {
           completions.tempel.templates.java-ts-mode = {

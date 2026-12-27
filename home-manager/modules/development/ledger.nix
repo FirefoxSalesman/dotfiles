@@ -5,6 +5,11 @@
     imports = self.mkKeyedModules [
       "vertico"
       "corfu"
+      "bufler"
+    ];
+    hosts.buflerGroups.Ledger = [
+      ''(mode-match "ledger-mode" (rx bos "ledger-"))''
+      ''(mode-match "ledger-report-mode" (rx bos "ledger-"))''
     ];
     programs.emacs.init = {
       completions.tempel.templates.ledger-mode = {

@@ -1,8 +1,9 @@
 { self, ... }:
 
 {
-  flake.homeModules.web = { pkgs, ... }: {
+  flake.homeModules.web = {
     imports = self.mkKeyedModules [ "mpv" ];
+    hosts.buflerGroups.Media = [ ''(mode-match "yeetube-mode" (rx bos "yeetube-"))'' ];
     programs.emacs.init.usePackage.yeetube = {
       enable = true;
       setopt.yeetube-play-function = "'mpv-play-url";

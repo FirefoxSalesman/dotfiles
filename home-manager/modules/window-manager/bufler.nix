@@ -1,13 +1,18 @@
 { self, ... }:
 {
   flake.homeModules = {
-    bufler = {
+    bufler = { lib, config, ... }: {
       imports = self.mkKeyedModules [
         "projectManagement"
         "hydra"
         "tabBar"
       ];
-      programs.emacs.init.usePackage = {
+      options.hosts.buflerGroups = lib.mkOption {
+        type = lib.types.attrsOf (lib.types.listOf lib.types.str);
+        default = { };
+        description = "Buffer groupings for bufler.";
+      };
+      config.programs.emacs.init.usePackage = {
         bufler = {
           enable = true;
           hook = [
@@ -34,66 +39,8 @@
              ;; Subgroup collecting tramp buffers
              (group (auto-tramp))
              ;; Grouping browser windows
-             (group
-              (group-or
-               "Browsers"
-               (name-match "Qutebrowser" (rx bos "Qutebrowser"))
-               (name-match
-                "qutebrowser-llm-response" (rx bos "qutebrowser-llm-response"))
-               (name-match "Tor Browser" (rx bos "Tor Browser"))
-               (mode-match "eww-mode" (rx bos "eww-"))))
-             (group
-              (group-or
-               "Chat"
-               (name-match "Thunderbird" (rx bos "Thunderbird"))
-               (name-match "teams-for-linux" (rx bos "teams-for-linux"))
-               (name-match "zoom" (rx bos "zoom"))
-               (mode-match "ement" (rx bos "ement-"))
-               (name-match "vesktop" (rx bos "vesktop"))))
-             (group
-              (group-or
-               "Media"
-               (name-match "mpv" (rx bos "Mpv"))
-               (mode-match "elfeed-search-mode" (rx bos "elfeed-"))
-               (mode-match "elfeed-show-mode" (rx bos "elfeed-"))
-               (mode-match "yeetube-mode" (rx bos "yeetube-"))))
-             (group
-              (group-or
-               "Agenda"
-               (name-match "tasks.org" (rx bos "tasks.org"))
-               (mode-match "org-agenda-mode" (rx bos "org-agenda-"))))
-             (group
-              (group-or
-               "Ledger"
-               (mode-match "ledger-mode" (rx bos "ledger-"))
-               (mode-match "ledger-report-mode" (rx bos "ledger-"))))
-             (group (group-or "Notes" (dir "~/doc/denote/")))
-             (group
-              (group-or
-               "AV"
-               (name-match "lmms" (rx bos "lmms"))
-               (name-match "Gimp" (rx bos "Gimp"))
-               (name-match "Audacity" (rx bos "Audacity"))
-               (name-match "kdenlive" (rx bos "kdenlive"))))
-             (group
-              (group-or
-               "Minecraft"
-               (dir "~/.local/PrismLauncher/")
-               (name-match "Minecraft" (rx bos "Minecraft"))
-               (name-match "PrismLauncher" (rx bos "PrismLauncher"))))
-             (group
-              (group-or
-               "Games"
-               (dir "~/game")
-               (name-match "retroarch" (rx bos "retroarch"))
-               (name-match "PPSSPPSDL" (rx bos "PPSSPPSDL"))
-               (name-match "net.lutris.Lutris" (rx bos "net.lutris.Lutris"))))
-             (group
-              ;; Subgroup collecting all `help-mode' and `info-mode' buffers.
-              (group-or
-               "Help/Info"
-               (mode-match "*Info*" (rx bos "info-"))
-               (mode-match "Man-mode" (rx bos "Man-"))))
+             ${lib.concatMapStrings (x: "${x} ") (lib.mapAttrsToList (n: v: ''(group (group-or
+            								      "${n}" ${lib.concatMapStrings (x: "${x} ") v}))'') config.hosts.buflerGroups)}
              (group
               ;; Subgroup collecting all special buffers (i.e. ones that are not
               ;; file-backed), except `magit-status-mode' buffers (which are allowed to fall

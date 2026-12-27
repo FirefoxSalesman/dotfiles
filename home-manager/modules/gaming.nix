@@ -2,6 +2,12 @@
 {
   flake.homeModules = {
     gaming = { pkgs, ... }: {
+      hosts.buflerGroups.Games = [
+        ''(dir "~/game")''
+        ''(name-match "retroarch" (rx bos "retroarch"))''
+        ''(name-match "PPSSPPSDL" (rx bos "PPSSPPSDL"))''
+        ''(name-match "net.lutris.Lutris" (rx bos "net.lutris.Lutris"))''
+      ];
       home.packages = with pkgs; [
         # steam
         # gamemode
@@ -21,13 +27,21 @@
         "javascript"
         "dataLangs"
         "java"
+        "bufler"
       ];
       home.file.".alsoftrc".text = ''
         [general]
         drivers=pulse
         hrtf=true
       '';
-      hosts.eglot-capfs = [ "#'efs/mixin-completion-at-point" ];
+      hosts = {
+        buflerGroups.Minecraft = [
+          ''(dir "~/.local/PrismLauncher/")''
+          ''(name-match "Minecraft" (rx bos "Minecraft"))''
+          ''(name-match "PrismLauncher" (rx bos "PrismLauncher"))''
+        ];
+        eglot-capfs = [ "#'efs/mixin-completion-at-point" ];
+      };
       programs = {
         emacs.init = {
           completions.tempel.templates.java-ts-mode = {

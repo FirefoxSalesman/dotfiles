@@ -10,12 +10,22 @@
       '';
     };
 
-  flake.homeModules.media = { pkgs, config, ... }: {
-    imports = self.mkKeyedModules [ "stylix" ];
+  flake.homeModules.media = { pkgs, ... }: {
+    imports = self.mkKeyedModules [
+      "bufler"
+      "stylix"
+    ];
+    hosts.buflerGroups.AV = [
+      ''(name-match "lmms" (rx bos "lmms"))''
+      ''(name-match "Audacity" (rx bos "Audacity"))''
+      ''(name-match "Gimp" (rx bos "Gimp"))''
+      ''(name-match "kdenlive" (rx bos "kdenlive"))''
+    ];
     home.packages = with pkgs; [
       obs-studio
       kdePackages.kdenlive
       audacity
+      gimp
       doomer
     ];
   };

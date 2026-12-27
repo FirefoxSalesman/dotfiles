@@ -29,7 +29,11 @@
     };
 
   flake.homeModules.qutebrowser = {
-    imports = self.mkKeyedModules [ "vertico" ];
+    imports = self.mkKeyedModules [
+      "vertico"
+      "bufler"
+    ];
+    hosts.buflerGroups.Browsers = [ ''(name-match "Qutebrowser" (rx bos "Qutebrowser"))'' ];
     programs = {
       emacs.init.usePackage = {
         gptel.generalOneConfig.global-leader.gw = "'efs/qutebrowser-chat";

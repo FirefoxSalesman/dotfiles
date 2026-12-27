@@ -20,8 +20,13 @@
 
     {
       imports = self.mkKeyedModules [
+        "bufler"
         "latex"
         "markdown"
+      ];
+      hosts.buflerGroups.Agenda = [
+        ''(name-match "tasks.org" (rx bos "tasks.org"))''
+        ''(mode-match "org-agenda-mode" (rx bos "org-agenda-"))''
       ];
       home.packages = with pkgs; [ libreoffice-fresh ];
 

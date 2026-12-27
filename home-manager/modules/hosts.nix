@@ -76,6 +76,7 @@
       "gaming"
       "ledger"
       "webdev"
+      "torBrowser"
       "personalAgents"
       "gptelPersonal"
       "minecraft"

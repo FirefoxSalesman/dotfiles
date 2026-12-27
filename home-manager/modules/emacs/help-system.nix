@@ -26,8 +26,13 @@
 
   flake.homeModules.help = { lib, pkgs, ... }: {
     imports = self.mkKeyedModules [
+      "bufler"
       "popper"
       "vertico"
+    ];
+    hosts.buflerGroups."Help/Info" = [
+      ''(mode-match "*Info*" (rx bos "info-"))''
+      ''(mode-match "Man-mode" (rx bos "Man-"))''
     ];
     programs.emacs.init = {
       keybinds.whichKey.enable = true;
