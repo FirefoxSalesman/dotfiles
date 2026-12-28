@@ -81,6 +81,7 @@ From README Future Improvements:
 :SOURCE_REPO_PATH: /home/holschcc/.config
 :ORIGINAL_SIZE: 0
 :END:
+
 + A pertab layout would be better.
 + Base it on whatever we darn well please, as long as it's good for staring at many things at once (not scroll)
 + We may or may not need to invent inheritance for that
@@ -185,7 +186,7 @@ https://github.com/yoshinari-nomura/efzf
 
 Should resemble eat-eshell-mode
 
-* DOING [#C] The great refactor
+* TODO [#C] The great refactor
 :PROPERTIES:
 :OBR_SCHEMA_VERSION: 17
 :ID:       config-great-refactor-qza
@@ -200,17 +201,13 @@ Should resemble eat-eshell-mode
 :END:
 
 + [X] dash only has the startx line if we use xorg (use an option)
-+ [X] ollama module (for agents.)
++ [ ] ollama module (for agents. Make it start with startx.)
 + [ ] Hydras should be built by a function, then pulled into the framework.
   - [ ] Should have the shape hydra = { pre post map = {group = { key = { function docs }}}}
 + [X] Shell aliases is a module.
 + [X] Bash and fish get modules. They're pulled in by Eshell and ghostel.
-+ [X] Create options for Bufler.
-  - attr set of lists of strs
-+ [X] Pull the remaining features out of the work module.
-+ [ ] Figure out wrapper modules
-+ [X] Make oglot nice
-  - We make an option & it fills out the config & setopt sections
++ [ ] Create options for Popper, Bufler, & EXWM.
++ [ ] Pull the remaining features out of the work module.
 
 * TODO [#C] Evaluate hm-wrapper-modules
 :PROPERTIES:
@@ -228,6 +225,25 @@ Should resemble eat-eshell-mode
 
 https://github.com/sini/hm-wrapper-modules
 Technically works, actually unpleasant & profoundly buggy
+
+* TODO [#C] Agent workspace improvements
+:PROPERTIES:
+:OBR_SCHEMA_VERSION: 17
+:ID:       config-i00
+:LABELS:   []
+:ISSUE_TYPE: task
+:CREATED:  [2026-12-28 Mon 12:49]
+:MODIFIED: [2026-12-28 Mon 12:49]
+:CREATED_BY: holschcc
+:SOURCE_REPO: .config
+:SOURCE_REPO_PATH: /home/holschcc/.config
+:ORIGINAL_SIZE: 0
+:END:
++ [ ] We should enter manual layout when entering the agent workspace, & return to the previous layout when exiting it.
+  - [ ] This implies a tab-local variable
++ [ ] Entering/exiting the workspace should be toggled on the same key.
+  - [ ] This implies a tab-local variable
++ [ ] Workspace should never raise itself. That is for the user to do.
 
 * DONE [#C] Improve pkg (for agents)
 :PROPERTIES:
@@ -260,7 +276,6 @@ Technically works, actually unpleasant & profoundly buggy
 :SOURCE_REPO_PATH: /home/holschcc/.config
 :ORIGINAL_SIZE: 0
 :END:
-
 
 * DOING [#C] Port mcdev
 :PROPERTIES:

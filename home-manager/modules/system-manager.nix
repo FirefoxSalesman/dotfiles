@@ -33,9 +33,14 @@ in
     };
 
     flake.systemConfigs = lib.genAttrs hosts (
-      _:
+      host:
       inputs.system-manager.lib.makeSystemConfig {
-        modules = [ inputs.self.systemManagerModules.core ];
+        modules = [
+          inputs.self.systemManagerModules.core
+        ]
+        ++ lib.optionals (host == "work") [
+          inputs.self.systemManagerModules.docker
+        ];
       }
     );
 

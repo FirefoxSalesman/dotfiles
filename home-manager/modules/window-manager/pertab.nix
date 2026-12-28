@@ -54,6 +54,7 @@
                   ratio = hook: sign: {
                     namesDeferred = [
                       "pertab-follow-${hook}"
+                      "pertab-manual-${hook}"
                       "pertab-scroll-${hook}"
                     ];
                     actions = [ "(lambda () (golden-ratio-mode ${sign}1))" ];

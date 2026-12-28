@@ -1157,7 +1157,7 @@ aliasesStr = concatStringsSep "\n"
     GTK2_RC_FILES = "/home/holschcc/.gtkrc-2.0";
     SSH_AUTH_SOCK = "$(gpgconf --list-dirs agent-ssh-socket)";
     _JAVA_AWT_WM_NONREPARENTING = "1";
-    PATH = "/usr/local/sbin:/usr/local/bin:/usr/bin:/usr/bin/site_perl:/usr/bin/vendor_perl:/usr/bin/core_perl:/home/holschcc/.local/bin:/home/holschcc/.nix-profile/bin";
+    PATH = "/usr/local/sbin:/usr/local/bin:/usr/bin:/usr/bin/site_perl:/usr/bin/vendor_perl:/usr/bin/core_perl:/run/system-manager/sw/bin:/home/holschcc/.local/bin:/home/holschcc/.nix-profile/bin";
     OLLAMA_API_BASE = "http://127.0.0.1:11434";
     GEMINI_API_KEY = "TERM"; # This makes minuet happy
   };
@@ -3140,6 +3140,56 @@ https://jointhefreeworld.org/blog/articles/emacs/emacs-eglot-scala-kotlin/index.
       };
     };
   };
+
+  flake.systemManagerModules.docker =
+    { lib, nixosModulesPath, ... }:
+    {
+      imports = [
+        (nixosModulesPath + "/virtualisation/podman")
+        (nixosModulesPath + "/virtualisation/containers.nix")
+      ];
+
+      # System-manager does not ship these NixOS options, but the Podman
+      # module reads them during evaluation.
+      options = {
+        virtualisation.docker.enable = lib.mkOption {
+          type = lib.types.bool;
+          default = false;
+        };
+        networking.proxy.envVars = lib.mkOption {
+          type = lib.types.attrsOf lib.types.str;
+          default = { };
+        };
+        networking.firewall.backend = lib.mkOption {
+          type = lib.types.str;
+          default = "iptables";
+        };
+        systemd.user.sockets = lib.mkOption {
+          type = lib.types.attrs;
+          default = { };
+        };
+        services.ghostunnel = lib.mkOption {
+          type = lib.types.raw;
+          default = { };
+        };
+      };
+
+      config = {
+        boot = lib.mkDefault { };
+        virtualisation = {
+	  containers.storage.rootless.settings.storage.graphroot = "$HOME/.local/containers/storage";
+          podman = {
+            enable = true;
+            dockerCompat = true;
+            # System-manager does not manage host firewall rules.
+            dns.openFirewall = false;
+          };
+        };
+        # Ubuntu already ships this file.
+        environment.etc."containers/policy.json".replaceExisting = true;
+        users.groups.podman.members = [ "holschcc" ];
+      };
+    };
 }
 #+end_src
 
@@ -5708,6 +5758,7 @@ I borrowed pretty heavily from here: https://github.com/jamescherti/vim-tab-bar.
                   ratio = hook: sign: {
                     namesDeferred = [
                       "pertab-follow-${hook}"
+                      "pertab-manual-${hook}"
                       "pertab-scroll-${hook}"
                     ];
                     actions = [ "(lambda () (golden-ratio-mode ${sign}1))" ];
@@ -10136,9 +10187,14 @@ in
     };
 
     flake.systemConfigs = lib.genAttrs hosts (
-      _:
+      host:
       inputs.system-manager.lib.makeSystemConfig {
-        modules = [ inputs.self.systemManagerModules.core ];
+        modules = [
+          inputs.self.systemManagerModules.core
+        ]
+        ++ lib.optionals (host == "work") [
+          inputs.self.systemManagerModules.docker
+        ];
       }
     );
 
