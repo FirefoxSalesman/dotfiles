@@ -36,8 +36,13 @@
               dbus-update-activation-environment DISPLAY XAUTHORITY
           fi
           
-          # exec dbus-launch --exit-with-session emacsclient -c
-          exec dbus-launch --exit-with-session emacs -mm --debug-init
+          if test -z "$DBUS_SESSION_BUS_ADDRESS" && test -S "$XDG_RUNTIME_DIR/bus"; then
+              export DBUS_SESSION_BUS_ADDRESS="unix:path=$XDG_RUNTIME_DIR/bus"
+          fi
+          dbus-update-activation-environment --systemd DISPLAY XAUTHORITY
+          
+          # exec dbus-launch --exit-with-session emacs -mm --debug-init
+          exec emacs -mm --debug-init
         '';
       };
     };
