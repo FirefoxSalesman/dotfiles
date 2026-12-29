@@ -1,5 +1,6 @@
 {
   flake.homeModules.main = { lib, config, ... }: {
+    xdg.dataHome = "${config.home.homeDirectory}/.local";
     home.sessionVariables = {
         XDG_DATA_HOME = "$HOME/.local";
         XDG_STATE_HOME = "$HOME/.local/state";
