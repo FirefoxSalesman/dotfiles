@@ -317,9 +317,9 @@ Technically works, actually unpleasant & profoundly buggy
 :END:
 
 Attempt to set up the following:
-+ [ ] doas
-+ [ ] podman (for work)
-+ [ ] kmonad
++ [ ] doas (just the config file)
++ [X] podman (for work)
++ [X] kmonad
 
 * TODO [#C] finish super-project functions
 :PROPERTIES:

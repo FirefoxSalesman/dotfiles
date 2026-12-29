@@ -37,10 +37,15 @@ in
       inputs.system-manager.lib.makeSystemConfig {
         modules = [
           inputs.self.systemManagerModules.core
+          inputs.self.systemManagerModules.keyboard
+        ]
+        ++ lib.optionals (host == "emacs") [
+          { hosts.keyboardName = "pci-0000:00:14.0-usbv2-0:1:1.0-event-kbd"; }
         ]
         ++ lib.optionals (host == "work") [
           inputs.self.systemManagerModules.docker
         ];
+        overlays = [ inputs.self.overlays.default ];
       }
     );
 

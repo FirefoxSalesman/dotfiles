@@ -215,6 +215,7 @@ in
   };
 }
 #+end_src
+
 ** Obr
 Org-mode issue tracker built from its flake (needs its pinned Rust nightly).
 
@@ -515,7 +516,6 @@ in
         sha256 = "sha256-CqsFGNtTz3PEEtx/MrvIUMqV6DnYkj0N5L/0LByRac4=";
         version = "580.196.07";
       };
-      hosts.keyboardName = "pci-0000:00:14.0-usbv2-0:1:1.0-event-kbd";
       imports = self.mkKeyedModules [
         "personalMachine"
         "singleMonitorMachine"
@@ -9001,7 +9001,7 @@ def pnormal(x, mu, sigma):
 ** Keyboard
 I use kmonad to manage my keybinds.
 Canary is my layout of choice.
-*Important*: Add your user to the input & uinput groups
+Kmonad runs as a system-manager system service with its config in =/etc/kmonad/kmonad.kbd=.
 #+begin_src nix-ts :tangle modules/keyboard.nix :noweb yes
 { inputs, ... }:
 
@@ -9016,7 +9016,7 @@ Canary is my layout of choice.
       overlayAttrs = { inherit (config.packages) kmonad; };
       packages.kmonad = inputs.kmonad.packages.${pkgs.system}.default;
     };
-  flake.homeModules.canary =
+  flake.systemManagerModules.keyboard =
     {
       pkgs,
       lib,
@@ -9032,34 +9032,41 @@ Canary is my layout of choice.
       };
 
       config = {
-        home.file = {
-          ".config/kmonad/kmonad.kbd".text = ''
-            <<Kmonad>>
-          '';
+        environment.etc."kmonad/kmonad.kbd".text = ''
+          <<Kmonad>>
+        '';
 
-          ".Xmodmap".text = ''
-            clear lock
-            clear mod3
-            clear mod4
-            keycode 66 = Hyper_R
-            keycode 105 = Caps_Lock
-            add mod3 = Hyper_L Hyper_R
-            add mod4 = Super_L Super_R
-          '';
-        };
-
-        systemd.user = {
-          services.kmonad = {
-            Unit = lib.mkMerge [ { Description = "KMonad service"; } ];
-            Install = {
-              WantedBy = [ "default.target" ];
-            };
-            Service = {
-              Type = "simple";
-              ExecStart = "${pkgs.kmonad}/bin/kmonad %h/.config/kmonad/kmonad.kbd";
-            };
+        systemd.services.kmonad = {
+          description = "KMonad service";
+          wantedBy = [ "multi-user.target" ];
+          startLimitBurst = 5;
+          startLimitIntervalSec = 10;
+          serviceConfig = {
+            Type = "simple";
+            ExecStart = "${pkgs.kmonad}/bin/kmonad /etc/kmonad/kmonad.kbd";
+            Restart = "on-failure";
+            RestartSec = 2;
           };
         };
+      };
+    };
+
+  flake.homeModules.canary =
+    {
+      ...
+    }:
+
+    {
+      config = {
+        home.file.".Xmodmap".text = ''
+          clear lock
+          clear mod3
+          clear mod4
+          keycode 66 = Hyper_R
+          keycode 105 = Caps_Lock
+          add mod3 = Hyper_L Hyper_R
+          add mod4 = Super_L Super_R
+        '';
       };
     };
 }
@@ -10192,10 +10199,15 @@ in
       inputs.system-manager.lib.makeSystemConfig {
         modules = [
           inputs.self.systemManagerModules.core
+          inputs.self.systemManagerModules.keyboard
+        ]
+        ++ lib.optionals (host == "emacs") [
+          { hosts.keyboardName = "pci-0000:00:14.0-usbv2-0:1:1.0-event-kbd"; }
         ]
         ++ lib.optionals (host == "work") [
           inputs.self.systemManagerModules.docker
         ];
+        overlays = [ inputs.self.overlays.default ];
       }
     );
 

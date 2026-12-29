@@ -8,7 +8,6 @@
         sha256 = "sha256-CqsFGNtTz3PEEtx/MrvIUMqV6DnYkj0N5L/0LByRac4=";
         version = "580.196.07";
       };
-      hosts.keyboardName = "pci-0000:00:14.0-usbv2-0:1:1.0-event-kbd";
       imports = self.mkKeyedModules [
         "personalMachine"
         "singleMonitorMachine"
