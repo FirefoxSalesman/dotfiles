@@ -34,6 +34,10 @@
         "ghostel"
         "ediff"
       ];
+      programs.git = {
+        enable = true;
+        settings.github.user = "firefoxsalesman";
+      };
       programs.emacs.init = {
         ide = {
           magit = {

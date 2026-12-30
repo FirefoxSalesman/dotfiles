@@ -2259,6 +2259,10 @@ I think most of it was from the github page for lsp mode, but it's been a while,
         "ghostel"
         "ediff"
       ];
+      programs.git = {
+        enable = true;
+        settings.github.user = "firefoxsalesman";
+      };
       programs.emacs.init = {
         ide = {
           magit = {
