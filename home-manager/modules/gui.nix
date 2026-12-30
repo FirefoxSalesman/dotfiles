@@ -41,7 +41,6 @@
           fi
           dbus-update-activation-environment --systemd DISPLAY XAUTHORITY
           
-          # exec dbus-launch --exit-with-session emacs -mm --debug-init
           exec emacs -mm --debug-init
         '';
       };

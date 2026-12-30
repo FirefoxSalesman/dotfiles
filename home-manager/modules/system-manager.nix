@@ -38,9 +38,15 @@ in
         modules = [
           inputs.self.systemManagerModules.core
           inputs.self.systemManagerModules.keyboard
+          inputs.self.systemManagerModules.ollama
         ]
         ++ lib.optionals (host == "emacs") [
-          { hosts.keyboardName = "pci-0000:00:14.0-usbv2-0:1:1.0-event-kbd"; }
+          {
+            systemd.tmpfiles.packages = [
+              inputs.self.homeConfigurations."holschcc@emacs".config.targets.genericLinux.gpu.setupPackage
+            ];
+            hosts.keyboardName = "pci-0000:00:14.0-usbv2-0:1:1.0-event-kbd";
+          }
         ]
         ++ lib.optionals (host == "work") [
           inputs.self.systemManagerModules.docker

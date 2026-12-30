@@ -51,7 +51,7 @@
           # Refresh gpg-agent tty in case user switches into an X session
           gpg-connect-agent updatestartuptty /bye >/dev/null
           
-          # ${if config.hosts.xorg.enabled then ''[ "$(tty)" = "/dev/tty1" ] && ! pidof -s Xorg >/dev/null 2>&1 && exec startx'' else ""}
+          ${if config.hosts.xorg.enabled then ''[ "$(tty)" = "/dev/tty1" ] && ! pidof -s Xorg >/dev/null 2>&1 && exec startx'' else ""}
         '';
       };
     };

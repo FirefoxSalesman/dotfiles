@@ -76,7 +76,6 @@
         ++ self.mkKeyedModules [
           "markdown"
           "vertico"
-          "ollama"
         ];
 
       home.packages = [

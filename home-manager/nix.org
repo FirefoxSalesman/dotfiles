@@ -6608,10 +6608,16 @@ NEG subtracts if it is true."
 *** Ollama
 #+begin_src nix-ts :tangle modules/ai/ollama.nix
 {
-  flake.homeModules.ollama = { pkgs, ... }: {
-    home.packages = [ pkgs.ollama ];
-    services.ollama.enable = true;
-  };
+  flake.systemManagerModules.ollama =
+    { nixosModulesPath, pkgs, ... }:
+    {
+      imports = [
+        (nixosModulesPath + "/services/misc/ollama.nix")
+      ];
+      environment.systemPackages = [ pkgs.ollama ];
+
+      services.ollama.enable = true;
+    };
 }
 #+end_src
 
@@ -6700,7 +6706,6 @@ https://sukany.cz/blog/2026-03-23-emacs-gptel-setup/
     }:
     {
       imports = self.mkKeyedModules [
-        "ollama"
         "org"
         "popper"
       ];
@@ -8246,7 +8251,6 @@ Return the original TEXT if no command matched."
         ++ self.mkKeyedModules [
           "markdown"
           "vertico"
-          "ollama"
         ];
 
       home.packages = [
@@ -10208,9 +10212,15 @@ in
         modules = [
           inputs.self.systemManagerModules.core
           inputs.self.systemManagerModules.keyboard
+          inputs.self.systemManagerModules.ollama
         ]
         ++ lib.optionals (host == "emacs") [
-          { hosts.keyboardName = "pci-0000:00:14.0-usbv2-0:1:1.0-event-kbd"; }
+          {
+            systemd.tmpfiles.packages = [
+              inputs.self.homeConfigurations."holschcc@emacs".config.targets.genericLinux.gpu.setupPackage
+            ];
+            hosts.keyboardName = "pci-0000:00:14.0-usbv2-0:1:1.0-event-kbd";
+          }
         ]
         ++ lib.optionals (host == "work") [
           inputs.self.systemManagerModules.docker

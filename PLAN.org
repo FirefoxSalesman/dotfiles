@@ -18,6 +18,23 @@
 :ORIGINAL_SIZE: 0
 :END:
 
+* TODO [#C] Try some consult extensions
+:PROPERTIES:
+:OBR_SCHEMA_VERSION: 17
+:ID:       config-61t
+:LABELS:   []
+:ISSUE_TYPE: task
+:CREATED:  [2026-12-29 Tue 21:37]
+:MODIFIED: [2026-12-29 Tue 21:37]
+:CREATED_BY: holschcc
+:SOURCE_REPO: .config
+:SOURCE_REPO_PATH: /home/holschcc/.config
+:ORIGINAL_SIZE: 0
+:END:
++ [ ] https://github.com/danielfleischer/consult-symbol
++ [ ] https://github.com/lanceberge/consult-jj
++ [ ] https://github.com/agzam/consult-zoxide.el
+
 * TODO [#C] minecraft modding skill
 :PROPERTIES:
 :OBR_SCHEMA_VERSION: 17
@@ -243,6 +260,7 @@ Technically works, actually unpleasant & profoundly buggy
 :SOURCE_REPO_PATH: /home/holschcc/.config
 :ORIGINAL_SIZE: 0
 :END:
+
 + [ ] We should enter manual layout when entering the agent workspace, & return to the previous layout when exiting it.
   - [ ] This implies a tab-local variable
 + [ ] Entering/exiting the workspace should be toggled on the same key.
@@ -317,9 +335,14 @@ Technically works, actually unpleasant & profoundly buggy
 :END:
 
 Attempt to set up the following:
-+ [ ] doas (just the config file)
++ [X] ollama
++ [ ] mpd (maybe)
++ [X] gpu
++ [ ] sops (maybe)
++ [ ] doas (maybe)
 + [X] podman (for work)
-+ [X] kmonad
++ [ ] kmonad
+  - [ ] Udev rules
 
 * TODO [#C] finish super-project functions
 :PROPERTIES:
@@ -383,4 +406,3 @@ Theme prismlauncher [[man:home-configuration.nix][Manpage for home-configuration
 :SOURCE_REPO_PATH: /home/holschcc/.config
 :ORIGINAL_SIZE: 0
 :END:
-

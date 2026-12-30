@@ -36,7 +36,6 @@
     }:
     {
       imports = self.mkKeyedModules [
-        "ollama"
         "org"
         "popper"
       ];
