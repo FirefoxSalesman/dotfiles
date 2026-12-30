@@ -9083,6 +9083,17 @@ Kmonad runs as a system-manager system service with its config in =/etc/kmonad/k
             RestartSec = 2;
           };
         };
+
+        users.groups =
+          let
+            members = {
+              members = [ "holschcc" ];
+            };
+          in
+          {
+            input = members;
+            uinput = members;
+          };
       };
     };
 

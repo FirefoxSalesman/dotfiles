@@ -128,6 +128,17 @@
             RestartSec = 2;
           };
         };
+
+        users.groups =
+          let
+            members = {
+              members = [ "holschcc" ];
+            };
+          in
+          {
+            input = members;
+            uinput = members;
+          };
       };
     };
 
