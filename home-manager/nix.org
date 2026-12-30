@@ -9044,10 +9044,12 @@ Kmonad runs as a system-manager system service with its config in =/etc/kmonad/k
       };
 
       config = {
-        environment.etc."kmonad/kmonad.kbd".text = ''
-          <<Kmonad>>
-        '';
-
+        environment.etc = {
+          "kmonad/kmonad.kbd".text = ''
+            <<Kmonad>>
+          '';
+	  "udev/rules.d/kmonad.rules".text = ''KERNEL=="uinput", MODE="0660", GROUP="uinput", OPTIONS+="static_node=uinput"'';
+        };
         systemd.services.kmonad = {
           description = "KMonad service";
           wantedBy = [ "multi-user.target" ];

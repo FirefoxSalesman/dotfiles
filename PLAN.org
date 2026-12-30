@@ -341,8 +341,8 @@ Attempt to set up the following:
 + [ ] sops (maybe)
 + [ ] doas (maybe)
 + [X] podman (for work)
-+ [ ] kmonad
-  - [ ] Udev rules
++ [X] kmonad
+  - [X] Udev rules
 
 * TODO [#C] finish super-project functions
 :PROPERTIES:
