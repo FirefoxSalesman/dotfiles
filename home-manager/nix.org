@@ -2226,29 +2226,50 @@ I think most of it was from the github page for lsp mode, but it's been a while,
 { self, inputs, ... }:
 {
   perSystem =
-    { pkgs, system, ... }:
+    {
+      pkgs,
+      lib,
+      system,
+      config,
+      ...
+    }:
     let
       epkgs = pkgs.emacs.pkgs;
     in
     {
-      overlayAttrs = { inherit (inputs.jujutsu-lfs.packages.${system}) jujutsu; };
-      packages.code-review = epkgs.callPackage epkgs.trivialBuild rec {
-        pname = "code-review";
-        version = "pinned";
-        src = inputs.code-review;
-        propagatedUserEnvPkgs = with epkgs; [
-          closql
-          magit
-          transient
-          a
-          ghub
-          uuidgen
-          deferred
-          markdown-mode
-          forge
-          emojify
-        ];
-        buildInputs = propagatedUserEnvPkgs;
+      overlayAttrs = {
+        inherit (inputs.jujutsu-lfs.packages.${system}) jujutsu;
+        # gitWrapped = config.packages.git;
+      };
+      packages = {
+        # git = inputs.wrapper-modules.wrappers.git.wrap {
+        #   pkgs = pkgs;
+        #   settings = {
+        #     github.user = "firefoxsalesman";
+        #     gpg = {
+        #       format = "openpgp";
+        #       openpgp.program = lib.getExe pkgs.gnupg;
+        #     };
+        #   };
+        # };
+        code-review = epkgs.callPackage epkgs.trivialBuild rec {
+          pname = "code-review";
+          version = "pinned";
+          src = inputs.code-review;
+          propagatedUserEnvPkgs = with epkgs; [
+            closql
+            magit
+            transient
+            a
+            ghub
+            uuidgen
+            deferred
+            markdown-mode
+            forge
+            emojify
+          ];
+          buildInputs = propagatedUserEnvPkgs;
+        };
       };
     };
 
