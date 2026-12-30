@@ -2,11 +2,12 @@
 
 {
   perSystem =
-    { pkgs, ... }:
+    { pkgs, config, ... }:
     let
       epkgs = pkgs.emacs.pkgs;
     in
     {
+      emacsOverlayAttrs.embark = config.packages.embark;
       packages.embark = epkgs.callPackage (
         {
           org,

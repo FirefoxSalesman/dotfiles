@@ -2,7 +2,7 @@
 
 {
   perSystem =
-    { pkgs, ... }:
+    { config, pkgs, ... }:
     let
       epkgs = pkgs.emacs.pkgs;
       roll = (
@@ -14,6 +14,11 @@
       );
     in
     {
+
+      emacsOverlayAttrs = {
+        roll = config.packages.roll;
+        pertab = config.packages.pertab;
+      };
       packages = {
         roll = roll;
         pertab = (

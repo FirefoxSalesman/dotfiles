@@ -1,11 +1,16 @@
 { inputs, self, ... }:
 {
   perSystem =
-    { pkgs, ... }:
+    { config, pkgs, ... }:
     let
       epkgs = pkgs.emacs.pkgs;
     in
     {
+      emacsOverlayAttrs = {
+        agent-shell-sidebar = config.packages.agent-shell-sidebar;
+        agent-ui = config.packages.agent-ui;
+        agent-workspace = config.packages.agent-workspace;
+      };
       packages = rec {
         agent-shell-sidebar = (
           epkgs.callPackage epkgs.trivialBuild rec {

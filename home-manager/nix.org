@@ -162,55 +162,43 @@
 * Packages
 ** Overlay
 #+begin_src nix-ts :tangle modules/packages/overlay.nix
-{ inputs, self, ... }:
-
-let
-  system = "x86_64-linux";
-in
 {
-  flake = {
-    pkgs-stable = import inputs.nixpkgs-stable let {
-      inherit system;
-      config = {
-        allowUnfree = true;
-        nvidia.acceptLicense = true;
-        permittedInsecurePackages = [
-          "qutebrowser-3.7.0"
-        ];
-      };
+  lib,
+  flake-parts-lib,
+  inputs,
+  ...
+}:
+
+{
+  options.perSystem = flake-parts-lib.mkPerSystemOption {
+    options.emacsOverlayAttrs = lib.mkOption {
+      type = lib.types.lazyAttrsOf lib.types.raw;
+      default = { };
+      description = "Emacs packages to add via emacsPackagesFor.overrideScope.";
+    };
+  };
+
+  config = {
+    perSystem = { pkgs, config, ... }: {
+      overlayAttrs.emacsPackagesFor =
+        emacs: (pkgs.emacsPackagesFor emacs).overrideScope (_nfinal: _nprev: config.emacsOverlayAttrs);
     };
 
-    overlay =
-      final: prev: pkgs: inputs:
+    flake =
       let
-        packages = self.packages.${pkgs.system};
+        system = "x86_64-linux";
       in
       {
-        emacsPackagesFor =
-          emacs:
-
-          ((prev.emacsPackagesFor emacs).overrideScope (
-            nfinal: nprev: {
-              qutebrowser = packages.qutebrowser-emacs;
-              doom-nano-modeline = packages.doom-nano-modeline;
-              repeaters = packages.repeaters;
-              app-launcher = packages.app-launcher;
-              ezf = packages.emacs-ezf;
-              mpc-wrapper = packages.mpc-wrapper;
-              roll = packages.roll;
-              pertab = packages.pertab;
-              agent-shell-sidebar = packages.agent-shell-sidebar;
-              agent-ui = packages.agent-ui;
-              agent-workspace = packages.agent-workspace;
-              mcp-server = packages.emacs-mcp-server;
-              embark = packages.embark;
-              code-review = packages.code-review;
-              oglot = packages.oglot;
-              whisper = packages.whisper;
-              bragi = packages.bragi;
-              gptel-preset-collection = packages.gptel-preset-collection;
-            }
-          ));
+        pkgs-stable = import inputs.nixpkgs-stable {
+          inherit system;
+          config = {
+            allowUnfree = true;
+            nvidia.acceptLicense = true;
+            permittedInsecurePackages = [
+              "qutebrowser-3.7.0"
+            ];
+          };
+        };
       };
   };
 }
@@ -397,7 +385,6 @@ let
       inputs.emacs-overlay.overlay
       inputs.emacs-init.overlay
       self.overlays.default
-      (final: prev: self.overlay final prev pkgs inputs)
       # inputs.ewm.overlays.default
     ];
   };
@@ -1347,11 +1334,12 @@ Pywal integration: https://github.com/danth/stylix/issues/99
 { self, inputs, ... }:
 {
   perSystem =
-    { pkgs, ... }:
+    { pkgs, config, ... }:
     let
       epkgs = pkgs.emacs.pkgs;
     in
     {
+      emacsOverlayAttrs.bragi = config.packages.bragi;
       packages.bragi = (
         epkgs.callPackage epkgs.trivialBuild rec {
           pname = "bragi";
@@ -1485,11 +1473,12 @@ The powerline separators were borrowed from punchline, because I think they look
 
 {
   perSystem =
-    { pkgs, ... }:
+    { config, pkgs, ... }:
     let
       epkgs = pkgs.emacs.pkgs;
     in
     {
+      emacsOverlayAttrs.doom-nano-modeline = config.packages.doom-nano-modeline;
       packages.doom-nano-modeline = (
         epkgs.callPackage epkgs.trivialBuild rec {
           pname = "doom-nano-modeline";
@@ -2242,6 +2231,7 @@ I think most of it was from the github page for lsp mode, but it's been a while,
         inherit (inputs.jujutsu-lfs.packages.${system}) jujutsu;
         gitWrapped = config.packages.git;
       };
+      emacsOverlayAttrs.code-review = config.packages.code-review;
       packages.code-review = epkgs.callPackage epkgs.trivialBuild rec {
         pname = "code-review";
         version = "pinned";
@@ -4585,11 +4575,12 @@ https://blog.fidelramos.net/software/embark-custom-actions
 
 {
   perSystem =
-    { pkgs, ... }:
+    { pkgs, config, ... }:
     let
       epkgs = pkgs.emacs.pkgs;
     in
     {
+      emacsOverlayAttrs.embark = config.packages.embark;
       packages.embark = epkgs.callPackage (
         {
           org,
@@ -4721,11 +4712,12 @@ Diagnostic (%s): %s\n\nCode:\n%s"
 
 {
   perSystem =
-    { pkgs, ... }:
+    { pkgs, config, ... }:
     let
       epkgs = pkgs.emacs.pkgs;
     in
     {
+      emacsOverlayAttrs.app-launcher = config.packages.app-launcher;
       packages.app-launcher = (
         epkgs.callPackage epkgs.trivialBuild rec {
           pname = "app-launcher";
@@ -4790,6 +4782,7 @@ An alternative to fzf.
       epkgs = pkgs.emacs.pkgs;
     in
     {
+      emacsOverlayAttrs.ezf = config.packages.ezf;
       overlayAttrs = { inherit (config.packages) ezf; };
       packages = {
         emacs-ezf = (
@@ -4981,11 +4974,13 @@ All of this config was origally stolen from Karthinks. I don't think any of the 
 { inputs, ... }:
 {
   perSystem =
-    { pkgs, ... }:
+    { pkgs, config, ... }:
     let
       epkgs = pkgs.emacs.pkgs;
     in
     {
+      emacsOverlayAttrs.repeaters = config.packages.repeaters;
+
       packages.repeaters = (
         epkgs.callPackage epkgs.trivialBuild rec {
           pname = "repeaters";
@@ -5098,11 +5093,12 @@ How to add a latex package
 { self, inputs, ... }:
 {
   perSystem =
-    { pkgs, ... }:
+    { config, pkgs, ... }:
     let
       epkgs = pkgs.emacs.pkgs;
     in
     {
+      emacsOverlayAttrs.oglot = config.packages.oglot;
       packages.oglot = epkgs.callPackage epkgs.trivialBuild rec {
         pname = "oglot";
         version = "0.2";
@@ -5742,7 +5738,7 @@ I borrowed pretty heavily from here: https://github.com/jamescherti/vim-tab-bar.
 
 {
   perSystem =
-    { pkgs, ... }:
+    { config, pkgs, ... }:
     let
       epkgs = pkgs.emacs.pkgs;
       roll = (
@@ -5754,6 +5750,11 @@ I borrowed pretty heavily from here: https://github.com/jamescherti/vim-tab-bar.
       );
     in
     {
+
+      emacsOverlayAttrs = {
+        roll = config.packages.roll;
+        pertab = config.packages.pertab;
+      };
       packages = {
         roll = roll;
         pertab = (
@@ -6709,6 +6710,7 @@ https://sukany.cz/blog/2026-03-23-emacs-gptel-setup/
       epkgs = pkgs.emacs.pkgs;
     in
     {
+      emacsOverlayAttrs.gptel-preset-collection = config.packages.gptel-preset-collection;
       packages.gptel-preset-collection = (
         epkgs.callPackage epkgs.trivialBuild rec {
           pname = "gptel-preset-collection";
@@ -7388,11 +7390,13 @@ context after cursor, followed by the context before cursor.
 
 {
   perSystem =
-    { pkgs, ... }:
+    { config, pkgs, ... }:
     let
       epkgs = pkgs.emacs.pkgs;
     in
     {
+      emacsOverlayAttrs.whisper = config.packages.whisper;
+
       packages.whisper = (
         epkgs.callPackage epkgs.trivialBuild rec {
           pname = "whisper";
@@ -8133,11 +8137,17 @@ Return the original TEXT if no command matched."
 { inputs, ... }:
 {
   perSystem =
-    { pkgs, system, ... }:
+    {
+      config,
+      pkgs,
+      system,
+      ...
+    }:
     let
       epkgs = pkgs.emacs.pkgs;
     in
     {
+      emacsOverlayAttrs.mcp-server = config.packages.emacs-mcp-server;
       overlayAttrs.serena = inputs.serena.packages.${system}.default;
 
       packages.emacs-mcp-server = epkgs.callPackage epkgs.trivialBuild rec {
@@ -8203,11 +8213,16 @@ Return the original TEXT if no command matched."
 { inputs, self, ... }:
 {
   perSystem =
-    { pkgs, ... }:
+    { config, pkgs, ... }:
     let
       epkgs = pkgs.emacs.pkgs;
     in
     {
+      emacsOverlayAttrs = {
+        agent-shell-sidebar = config.packages.agent-shell-sidebar;
+        agent-ui = config.packages.agent-ui;
+        agent-workspace = config.packages.agent-workspace;
+      };
       packages = rec {
         agent-shell-sidebar = (
           epkgs.callPackage epkgs.trivialBuild rec {
@@ -8564,6 +8579,7 @@ MCP resources include `obr://project/info`, `obr://issues/{id}`, `obr://schema`,
     in
     {
       overlayAttrs = { inherit (config.packages) playAlbum; };
+      emacsOverlayAttrs.mpc-wrapper = config.packages.mpc-wrapper;
       packages = {
         mpc-wrapper = (
           epkgs.callPackage epkgs.trivialBuild rec {
@@ -9595,11 +9611,12 @@ https://redlib.northboot.xyz/r/qutebrowser/comments/eh10i7/config_share_qute_wit
 
 {
   perSystem =
-    { pkgs, ... }:
+    { pkgs, config, ... }:
     let
       epkgs = pkgs.emacs.pkgs;
     in
     {
+      emacsOverlayAttrs.qutebrowser = config.packages.qutebrowser-emacs;
       packages.qutebrowser-emacs = (
         epkgs.callPackage epkgs.trivialBuild rec {
           pname = "qutebrowser";

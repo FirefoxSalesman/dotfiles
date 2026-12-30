@@ -6,6 +6,7 @@
       epkgs = pkgs.emacs.pkgs;
     in
     {
+      emacsOverlayAttrs.ezf = config.packages.ezf;
       overlayAttrs = { inherit (config.packages) ezf; };
       packages = {
         emacs-ezf = (

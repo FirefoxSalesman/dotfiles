@@ -31,6 +31,7 @@
 :SOURCE_REPO_PATH: /home/holschcc/.config
 :ORIGINAL_SIZE: 0
 :END:
+
 + [ ] https://github.com/danielfleischer/consult-symbol
 + [ ] https://github.com/lanceberge/consult-jj
 + [ ] https://github.com/agzam/consult-zoxide.el
@@ -85,17 +86,21 @@ From README Future Improvements:
 :ORIGINAL_SIZE: 0
 :END:
 
-* TODO [#C] Agent Tab Sucks
+* CANCELED [#C] Agent Tab Sucks
 :PROPERTIES:
 :OBR_SCHEMA_VERSION: 17
 :ID:       config-b29
 :LABELS:   []
 :ISSUE_TYPE: task
 :CREATED:  [2026-12-23 Wed 16:29]
-:MODIFIED: [2026-12-23 Wed 16:29]
+:MODIFIED: [2026-12-30 Wed 14:41]
 :CREATED_BY: holschcc
 :SOURCE_REPO: .config
 :SOURCE_REPO_PATH: /home/holschcc/.config
+:DELETED:  [2026-12-30 Wed 14:41]
+:DELETED_BY: holschcc
+:DELETE_REASON: delete
+:ORIGINAL_TYPE: task
 :ORIGINAL_SIZE: 0
 :END:
 
@@ -203,7 +208,7 @@ https://github.com/yoshinari-nomura/efzf
 
 Should resemble eat-eshell-mode
 
-* TODO [#C] The great refactor
+* DOING [#C] The great refactor
 :PROPERTIES:
 :OBR_SCHEMA_VERSION: 17
 :ID:       config-great-refactor-qza
@@ -218,17 +223,17 @@ Should resemble eat-eshell-mode
 :END:
 
 + [X] dash only has the startx line if we use xorg (use an option)
-+ [ ] ollama module (for agents. Make it start with startx.)
-+ [ ] Hydras should be built by a function, then pulled into the framework.
-  - [ ] Should have the shape hydra = { pre post map = {group = { key = { function docs }}}}
++ [X] ollama module (for agents. Make it start with startx.)
 + [X] Shell aliases is a module.
 + [X] Bash and fish get modules. They're pulled in by Eshell and ghostel.
 + [X] Create options for Bufler.
-  - attr set of lists of strs
-+ [ ] Pull the remaining features out of the work module.
-+ [ ] Figure out wrapper modules
 + [X] Make oglot nice
-  - We make an option & it fills out the config & setopt sections
++ [ ] Hydras should be built by a function, then pulled into the framework.
+  - [ ] Should have the shape hydra = { pre post map = {group = { key = { function docs }}}}
++ [ ] Hosts becomes a section of the config, & each host gets its own subsection.
++ [ ] pkgs moves into the overlay section as a flake option
++ [ ] System manager owns home manager
++ [ ] Figure out wrapper modules
 
 * TODO [#C] Evaluate hm-wrapper-modules
 :PROPERTIES:
@@ -254,7 +259,7 @@ Technically works, actually unpleasant & profoundly buggy
 :LABELS:   []
 :ISSUE_TYPE: task
 :CREATED:  [2026-12-28 Mon 12:49]
-:MODIFIED: [2026-12-28 Mon 12:49]
+:MODIFIED: [2026-12-30 Wed 14:40]
 :CREATED_BY: holschcc
 :SOURCE_REPO: .config
 :SOURCE_REPO_PATH: /home/holschcc/.config
@@ -285,17 +290,21 @@ Technically works, actually unpleasant & profoundly buggy
 + [X] Add a soft rebuild option using nom
 + [X] Nix diff
 
-* TODO [#C] Look into free models from hermes
+* CANCELED [#C] Look into free models from hermes
 :PROPERTIES:
 :OBR_SCHEMA_VERSION: 17
 :ID:       config-ip0
 :LABELS:   []
 :ISSUE_TYPE: task
 :CREATED:  [2026-12-17 Thu 16:48]
-:MODIFIED: [2026-12-17 Thu 16:48]
+:MODIFIED: [2026-12-30 Wed 14:41]
 :CREATED_BY: holschcc
 :SOURCE_REPO: .config
 :SOURCE_REPO_PATH: /home/holschcc/.config
+:DELETED:  [2026-12-30 Wed 14:41]
+:DELETED_BY: holschcc
+:DELETE_REASON: delete
+:ORIGINAL_TYPE: task
 :ORIGINAL_SIZE: 0
 :END:
 
@@ -320,7 +329,7 @@ Technically works, actually unpleasant & profoundly buggy
   1. Put a new mixin in the mixins folder
   2. Add that mixin to the mixin config
 
-* TODO [#C] Investigate system manager
+* DOING [#C] Investigate system manager
 :PROPERTIES:
 :OBR_SCHEMA_VERSION: 17
 :ID:       config-system-manager-bfm
@@ -339,6 +348,7 @@ Attempt to set up the following:
 + [ ] mpd (maybe)
 + [X] gpu
 + [ ] sops (maybe)
++ [ ] slock
 + [ ] doas (maybe)
 + [X] podman (for work)
 + [X] kmonad
@@ -406,3 +416,4 @@ Theme prismlauncher [[man:home-configuration.nix][Manpage for home-configuration
 :SOURCE_REPO_PATH: /home/holschcc/.config
 :ORIGINAL_SIZE: 0
 :END:
+

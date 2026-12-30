@@ -2,11 +2,12 @@
 
 {
   perSystem =
-    { pkgs, ... }:
+    { pkgs, config, ... }:
     let
       epkgs = pkgs.emacs.pkgs;
     in
     {
+      emacsOverlayAttrs.qutebrowser = config.packages.qutebrowser-emacs;
       packages.qutebrowser-emacs = (
         epkgs.callPackage epkgs.trivialBuild rec {
           pname = "qutebrowser";

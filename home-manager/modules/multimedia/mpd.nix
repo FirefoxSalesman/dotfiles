@@ -14,6 +14,7 @@
     in
     {
       overlayAttrs = { inherit (config.packages) playAlbum; };
+      emacsOverlayAttrs.mpc-wrapper = config.packages.mpc-wrapper;
       packages = {
         mpc-wrapper = (
           epkgs.callPackage epkgs.trivialBuild rec {

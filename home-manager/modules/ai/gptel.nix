@@ -12,6 +12,7 @@
       epkgs = pkgs.emacs.pkgs;
     in
     {
+      emacsOverlayAttrs.gptel-preset-collection = config.packages.gptel-preset-collection;
       packages.gptel-preset-collection = (
         epkgs.callPackage epkgs.trivialBuild rec {
           pname = "gptel-preset-collection";

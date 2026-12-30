@@ -1,11 +1,13 @@
 { inputs, ... }:
 {
   perSystem =
-    { pkgs, ... }:
+    { pkgs, config, ... }:
     let
       epkgs = pkgs.emacs.pkgs;
     in
     {
+      emacsOverlayAttrs.repeaters = config.packages.repeaters;
+
       packages.repeaters = (
         epkgs.callPackage epkgs.trivialBuild rec {
           pname = "repeaters";

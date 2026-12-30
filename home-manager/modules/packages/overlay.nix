@@ -1,52 +1,40 @@
-{ inputs, self, ... }:
-
-let
-  system = "x86_64-linux";
-in
 {
-  flake = {
-    pkgs-stable = import inputs.nixpkgs-stable let {
-      inherit system;
-      config = {
-        allowUnfree = true;
-        nvidia.acceptLicense = true;
-        permittedInsecurePackages = [
-          "qutebrowser-3.7.0"
-        ];
-      };
+  lib,
+  flake-parts-lib,
+  inputs,
+  ...
+}:
+
+{
+  options.perSystem = flake-parts-lib.mkPerSystemOption {
+    options.emacsOverlayAttrs = lib.mkOption {
+      type = lib.types.lazyAttrsOf lib.types.raw;
+      default = { };
+      description = "Emacs packages to add via emacsPackagesFor.overrideScope.";
+    };
+  };
+
+  config = {
+    perSystem = { pkgs, config, ... }: {
+      overlayAttrs.emacsPackagesFor =
+        emacs: (pkgs.emacsPackagesFor emacs).overrideScope (_nfinal: _nprev: config.emacsOverlayAttrs);
     };
 
-    overlay =
-      final: prev: pkgs: inputs:
+    flake =
       let
-        packages = self.packages.${pkgs.system};
+        system = "x86_64-linux";
       in
       {
-        emacsPackagesFor =
-          emacs:
-
-          ((prev.emacsPackagesFor emacs).overrideScope (
-            nfinal: nprev: {
-              qutebrowser = packages.qutebrowser-emacs;
-              doom-nano-modeline = packages.doom-nano-modeline;
-              repeaters = packages.repeaters;
-              app-launcher = packages.app-launcher;
-              ezf = packages.emacs-ezf;
-              mpc-wrapper = packages.mpc-wrapper;
-              roll = packages.roll;
-              pertab = packages.pertab;
-              agent-shell-sidebar = packages.agent-shell-sidebar;
-              agent-ui = packages.agent-ui;
-              agent-workspace = packages.agent-workspace;
-              mcp-server = packages.emacs-mcp-server;
-              embark = packages.embark;
-              code-review = packages.code-review;
-              oglot = packages.oglot;
-              whisper = packages.whisper;
-              bragi = packages.bragi;
-              gptel-preset-collection = packages.gptel-preset-collection;
-            }
-          ));
+        pkgs-stable = import inputs.nixpkgs-stable {
+          inherit system;
+          config = {
+            allowUnfree = true;
+            nvidia.acceptLicense = true;
+            permittedInsecurePackages = [
+              "qutebrowser-3.7.0"
+            ];
+          };
+        };
       };
   };
 }

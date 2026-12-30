@@ -1,11 +1,12 @@
 { self, inputs, ... }:
 {
   perSystem =
-    { pkgs, ... }:
+    { config, pkgs, ... }:
     let
       epkgs = pkgs.emacs.pkgs;
     in
     {
+      emacsOverlayAttrs.oglot = config.packages.oglot;
       packages.oglot = epkgs.callPackage epkgs.trivialBuild rec {
         pname = "oglot";
         version = "0.2";

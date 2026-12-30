@@ -16,6 +16,7 @@
         inherit (inputs.jujutsu-lfs.packages.${system}) jujutsu;
         gitWrapped = config.packages.git;
       };
+      emacsOverlayAttrs.code-review = config.packages.code-review;
       packages.code-review = epkgs.callPackage epkgs.trivialBuild rec {
         pname = "code-review";
         version = "pinned";
