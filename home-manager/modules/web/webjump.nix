@@ -1,7 +1,7 @@
 { self, ... }:
 {
   flake.homeModules.web = {
-    imports = self.mkKeyedModules [ "vertico" ];
+    imports = self.mkHomeModules [ "vertico" ];
     programs.emacs.init.usePackage.webjump = {
       enable = true;
       generalOne.global-leader."s" = "'webjump";

@@ -4,7 +4,7 @@
   flake.homeModules.bash =
     { pkgs, lib, ... }:
     {
-      imports = self.mkKeyedModules [ "shellAliases" ];
+      imports = self.mkHomeModules [ "shellAliases" ];
       programs = {
         direnv.enableBashIntegration = true;
 

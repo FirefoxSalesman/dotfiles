@@ -18,7 +18,7 @@
     };
 
   flake.homeModules.emacsTheme = {
-    imports = self.mkKeyedModules [ "stylix" ];
+    imports = self.mkHomeModules [ "stylix" ];
     programs.emacs.init.usePackage = {
       bragi = {
         enable = true;

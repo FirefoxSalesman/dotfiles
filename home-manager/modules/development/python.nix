@@ -2,7 +2,7 @@
 
 {
   flake.homeModules.python = {
-    imports = self.mkKeyedModules [
+    imports = self.mkHomeModules [
       "editorTools"
       "lsp"
       "debug"

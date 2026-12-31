@@ -3,7 +3,7 @@
 {
   flake.homeModules = {
     javascript = {
-      imports = self.mkKeyedModules [
+      imports = self.mkHomeModules [
         "lsp"
         "editorTools"
       ];
@@ -14,7 +14,7 @@
       };
     };
     webdev = {
-      imports = self.mkKeyedModules [ "javascript" ];
+      imports = self.mkHomeModules [ "javascript" ];
       programs.emacs.init = {
         ide.languages = {
           html = {

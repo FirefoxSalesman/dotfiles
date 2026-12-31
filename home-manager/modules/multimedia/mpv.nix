@@ -28,7 +28,7 @@
     };
 
     homeModules.mpv = { pkgs, config, ... }: {
-      imports = self.mkKeyedModules [
+      imports = self.mkHomeModules [
         "vertico"
         "stylix"
         "bufler"

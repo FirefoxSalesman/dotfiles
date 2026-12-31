@@ -1,7 +1,7 @@
 { self, ... }:
 {
   flake.homeModules = {
-    imports = self.mkKeyedModules [ "projectManagement" ];
+    imports = self.mkHomeModules [ "projectManagement" ];
     popper.programs.emacs.init.usePackage.popper = {
       enable = true;
       hook = [
@@ -35,7 +35,7 @@
       };
     };
     exwm = {
-      imports = self.mkKeyedModules [ "popper" ];
+      imports = self.mkHomeModules [ "popper" ];
       hosts.exwm.passthrough = [
         "?\\s-'"
         '''?\s-\"''

@@ -24,7 +24,7 @@
     }:
 
     {
-      imports = self.mkKeyedModules [
+      imports = self.mkHomeModules [
         "bufler"
         "latex"
         "markdown"

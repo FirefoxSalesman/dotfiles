@@ -3,7 +3,7 @@
 {
   flake.homeModules = {
     tabBar = {
-      imports = self.mkKeyedModules [
+      imports = self.mkHomeModules [
         "hydra"
         "vertico"
       ];
@@ -69,7 +69,7 @@
       };
     };
     exwm = {
-      imports = self.mkKeyedModules [ "tabBar" ];
+      imports = self.mkHomeModules [ "tabBar" ];
       hosts.exwm.passthrough = [
         '''?\s-u''
         '''?\s->''

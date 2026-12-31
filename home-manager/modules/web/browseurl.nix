@@ -1,7 +1,7 @@
 { self, ... }:
 {
   flake.homeModules.web = {
-    imports = self.mkKeyedModules [
+    imports = self.mkHomeModules [
       "eww"
       "qutebrowser"
     ];

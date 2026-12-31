@@ -1,97 +1,93 @@
-{ inputs, ... }:
-let
-  homeForHost = host: {
-    home-manager.users.holschcc = {
-      imports = [
-        inputs.self.homeModules.main
-        inputs.self.homeModules."${host}-host"
-      ];
-    };
-  };
-
-  systemOverlays = [
-    inputs.emacs-overlay.overlay
-    inputs.emacs-init.overlay
-    inputs.nur.overlays.default
-    inputs.self.overlays.default
-    # inputs.ewm.overlays.default
-  ];
-in
+{ inputs, self, ... }:
 {
-  flake.systemManagerModules.main = {
-    imports = with inputs.self.systemManagerModules; [
-      keyboard
-      ollama
-      extraPackages
-      slock
-      home
+  flake = {
+    systemOverlays = [
+      inputs.emacs-overlay.overlay
+      inputs.emacs-init.overlay
+      inputs.nur.overlays.default
+      inputs.self.overlays.default
+      # inputs.ewm.overlays.default
     ];
-    nixpkgs.hostPlatform = "x86_64-linux";
-    nixpkgs.config = {
-      problems.handlers.posthog.broken = "warn"; # or "ignore"
-      allowUnfree = true;
-      nvidia.acceptLicense = true;
-      permittedInsecurePackages = [
-        "qutebrowser-3.7.0"
+    homeModules = {
+      singleMonitorMachine = {
+        hosts = {
+          xrandr-command = ''
+            xrandr --setprovideroutputsource modesetting NVIDIA-0
+            xrandr --auto
+            xrandr --dpi 96
+          '';
+          exwm.monitors = [ ''0 "eDP-1-1"'' ];
+          wantBattery = true;
+        };
+      };
+      personalMachine.imports = self.mkHomeModules [
+        "gaming"
+        "ledger"
+        "webdev"
+        "torBrowser"
+        "personalAgents"
+        "gptelPersonal"
+        "minecraft"
+        "personalChat"
       ];
     };
-    system-manager.allowAnyDistro = true;
-  };
 
-  flake.systemManagerModules.home = {
-    imports = [ inputs.home-manager.nixosModules.home-manager ];
-    home-manager = {
-      useGlobalPkgs = true;
-      useUserPackages = false;
-      enableLegacyProfileManagement = true;
-    };
-
-    # Shadow entry for the host account. Home Manager reads name, home, and
-    # uid from here; userborn ignores disabled users, so Arch keeps owning
-    # the real account.
-    users.users.holschcc = {
-      enable = false;
-      isNormalUser = true;
-      uid = 1000;
-      home = "/home/holschcc";
-      group = "users";
-    };
-
-    # Activation needs the host's nix-env (and systemctl) from /usr/bin.
-    systemd.services.home-manager-holschcc.path = [ "/usr" ];
-  };
-
-  flake.systemConfigs = {
-    "emacs" = inputs.system-manager.lib.makeSystemConfig {
-      modules = [
-        inputs.self.systemManagerModules.main
-        (homeForHost "emacs")
-        (
-          { config, ... }:
-          {
-            systemd.tmpfiles.packages = [
-              config.home-manager.users.holschcc.targets.genericLinux.gpu.setupPackage
-            ];
-            hosts.keyboardName = "pci-0000:00:14.0-usbv2-0:1:1.0-event-kbd";
-          }
-        )
+    systemManagerModules.main = {
+      home-manager.users.holschcc.imports =
+        self.mkHomeModules [
+          "reader"
+          "eshell"
+          "bash"
+          "chat"
+          "dashboard"
+          "dashTemplate"
+          "gptelVc"
+          "mcp"
+          "nix"
+          "elisp"
+          "emacs"
+          "emacsTheme"
+          "exwm"
+          # "ewm"
+          "wm"
+          "fileManager"
+          "web"
+          "qutebrowserTheme"
+          "minuet"
+          "webAgent"
+          "transparency"
+          "posframes"
+          "proced"
+          "media"
+          "notifications"
+          "passwordManagement"
+          # "sage"
+          "shellConfig"
+          "modeline"
+          "denote"
+          "spellcheck"
+        ]
+        ++ (with inputs; [
+          emacs-init.homeModules.emacs-init
+          emacs-init.homeModules.emacs-presets
+        ]);
+      imports = with inputs.self.systemManagerModules; [
+        canary
+        ollama
+        extraPackages
+        slock
+        home
       ];
-      overlays = systemOverlays;
-    };
-    "monitors" = inputs.system-manager.lib.makeSystemConfig {
-      modules = [
-        inputs.self.systemManagerModules.main
-        (homeForHost "monitors")
-      ];
-      overlays = systemOverlays;
-    };
-    "work" = inputs.system-manager.lib.makeSystemConfig {
-      modules = [
-        inputs.self.systemManagerModules.main
-        inputs.self.systemManagerModules.docker
-        (homeForHost "work")
-      ];
-      overlays = systemOverlays;
+      nixpkgs.hostPlatform = "x86_64-linux";
+      nixpkgs.config = {
+        problems.handlers.posthog.broken = "warn"; # or "ignore"
+        allowUnfree = true;
+        nvidia.acceptLicense = true;
+        permittedInsecurePackages = [
+          "qutebrowser-3.7.0"
+        ];
+      };
+      system-manager.allowAnyDistro = true;
     };
   };
 

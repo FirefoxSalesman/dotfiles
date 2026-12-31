@@ -4,7 +4,7 @@
   flake.homeModules.fish =
     { lib, pkgs, ... }:
     {
-      imports = self.mkKeyedModules [ "shellAliases" ];
+      imports = self.mkHomeModules [ "shellAliases" ];
 
       programs = {
         starship = {

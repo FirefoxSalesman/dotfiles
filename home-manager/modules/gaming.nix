@@ -23,7 +23,7 @@
     };
 
     minecraft = { pkgs, ... }: {
-      imports = self.mkKeyedModules [
+      imports = self.mkHomeModules [
         "javascript"
         "dataLangs"
         "java"

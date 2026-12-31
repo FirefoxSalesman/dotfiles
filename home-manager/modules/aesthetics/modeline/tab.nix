@@ -1,7 +1,7 @@
 { self, ... }:
 {
   flake.homeModules.modeline = {
-    imports = self.mkKeyedModules [ "tabBar" ];
+    imports = self.mkHomeModules [ "tabBar" ];
     programs.emacs.init.usePackage.tab-bar = {
       custom.tab-bar-format = [
         "'tab-bar-format-tabs-groups"

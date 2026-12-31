@@ -1,16 +1,12 @@
-{ inputs, ... }:
+{ inputs, self, ... }:
 
 {
   perSystem =
-    {
-      pkgs,
-      config,
-      ...
-    }:
+    { pkgs, ... }:
     {
       overlayAttrs.kmonad = inputs.kmonad.packages.${pkgs.system}.default;
     };
-  flake.systemManagerModules.keyboard =
+  flake.systemManagerModules.canary =
     {
       pkgs,
       lib,
@@ -26,6 +22,7 @@
       };
 
       config = {
+        home-manager.users.holschcc.imports = self.mkHomeModules [ "canary" ];
         environment.etc = {
           "kmonad/kmonad.kbd".text = ''
             ;; ** For Linux **
@@ -142,22 +139,13 @@
       };
     };
 
-  flake.homeModules.canary =
-    {
-      ...
-    }:
-
-    {
-      config = {
-        home.file.".Xmodmap".text = ''
-          clear lock
-          clear mod3
-          clear mod4
-          keycode 66 = Hyper_R
-          keycode 105 = Caps_Lock
-          add mod3 = Hyper_L Hyper_R
-          add mod4 = Super_L Super_R
-        '';
-      };
-    };
+  flake.homeModules.canary.home.file.".Xmodmap".text = ''
+    clear lock
+    clear mod3
+    clear mod4
+    keycode 66 = Hyper_R
+    keycode 105 = Caps_Lock
+    add mod3 = Hyper_L Hyper_R
+    add mod4 = Super_L Super_R
+  '';
 }

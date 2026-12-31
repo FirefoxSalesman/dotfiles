@@ -2,7 +2,7 @@
 
 {
   flake.homeModules.dashboard = {
-    imports = self.mkKeyedModules [ "icons" ];
+    imports = self.mkHomeModules [ "icons" ];
     programs.emacs.init = {
       aesthetics.dashboard.enable = true;
       usePackage.dashboard.setopt = {

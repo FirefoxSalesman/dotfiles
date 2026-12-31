@@ -3,7 +3,7 @@
   flake.homeModules.spellcheck =
     { pkgs, ... }:
     {
-      imports = self.mkKeyedModules [ "vertico" ];
+      imports = self.mkHomeModules [ "vertico" ];
       home.packages = with pkgs; [
         hunspell
         hunspellDicts.en-us-large

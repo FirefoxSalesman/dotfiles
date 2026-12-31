@@ -3,7 +3,7 @@
   flake.homeModules.gptelPersonal =
     { pkgs, config, ... }:
     {
-      imports = self.mkKeyedModules [
+      imports = self.mkHomeModules [
         "gptel"
         "sops"
       ];

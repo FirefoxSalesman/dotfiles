@@ -3,7 +3,7 @@
   flake.homeModules.projectManagement =
     { pkgs, lib, ... }:
     {
-      imports = self.mkKeyedModules [
+      imports = self.mkHomeModules [
         "ghostel"
         "vertico"
       ];

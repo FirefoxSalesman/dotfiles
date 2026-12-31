@@ -1,7 +1,7 @@
 { self, ... }:
 {
   flake.homeModules.webAgent = {
-    imports = self.mkKeyedModules [
+    imports = self.mkHomeModules [
       "gptel"
       "popper"
       "qutebrowser"

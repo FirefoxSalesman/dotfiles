@@ -74,7 +74,7 @@
         [
           agent-skills.homeManagerModules.default
         ]
-        ++ self.mkKeyedModules [
+        ++ self.mkHomeModules [
           "markdown"
           "vertico"
         ];
@@ -183,7 +183,7 @@
     };
 
     personalAgents = {
-      imports = self.mkKeyedModules [ "agents" ];
+      imports = self.mkHomeModules [ "agents" ];
       programs =
         let
           roboLaws = ''
@@ -205,7 +205,7 @@
         };
     };
     workAgents = { pkgs, ... }: {
-      imports = self.mkKeyedModules [ "agents" ];
+      imports = self.mkHomeModules [ "agents" ];
       programs.emacs.init.usePackage = {
         agent-shell-sidebar.setopt.agent-shell-sidebar-default-config = "(agent-shell-cursor-make-agent-config)";
         agent-shell.custom.agent-shell-cursor-acp-command = [

@@ -5,7 +5,7 @@
     { pkgs, ... }:
 
     {
-      imports = self.mkKeyedModules [
+      imports = self.mkHomeModules [
         "lsp"
         "editorTools"
       ];

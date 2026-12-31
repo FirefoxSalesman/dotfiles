@@ -1,7 +1,7 @@
 { self, ... }:
 {
   flake.homeModules.elisp = {
-    imports = self.mkKeyedModules [
+    imports = self.mkHomeModules [
       "corfu"
       "editorTools"
     ];

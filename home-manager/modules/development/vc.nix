@@ -58,7 +58,7 @@
     homeModules.vc =
       { pkgs, lib, ... }:
       {
-        imports = self.mkKeyedModules [
+        imports = self.mkHomeModules [
           "ghostel"
           "ediff"
         ];

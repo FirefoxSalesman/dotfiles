@@ -1,7 +1,7 @@
 { self, ... }:
 {
   flake.homeModules.qutebrowserTheme = { lib, config, ... }: {
-    imports = self.mkKeyedModules [
+    imports = self.mkHomeModules [
       "stylix"
       "qutebrowser"
     ];

@@ -4,7 +4,7 @@
     wm =
       { lib, ... }:
       {
-        imports = self.mkKeyedModules [ "projectManagement" ];
+        imports = self.mkHomeModules [ "projectManagement" ];
         programs.emacs.init.usePackage.javelin = {
           enable = true;
           hook = [
@@ -31,7 +31,7 @@
         };
       };
     exwm = {
-      imports = self.mkKeyedModules [ "wm" ];
+      imports = self.mkHomeModules [ "wm" ];
       hosts.exwm.passthrough = [
         '''?\s-1''
         '''?\s-2''

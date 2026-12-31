@@ -10,7 +10,7 @@
     };
 
   flake.homeModules.media = { pkgs, ... }: {
-    imports = self.mkKeyedModules [
+    imports = self.mkHomeModules [
       "bufler"
       "stylix"
     ];

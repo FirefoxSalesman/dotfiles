@@ -84,7 +84,7 @@
       };
     };
     exwm = {
-      imports = self.mkKeyedModules [ "wm" ];
+      imports = self.mkHomeModules [ "wm" ];
       hosts.exwm.passthrough = [
         '''?\s-\H-i''
         '''?\s-\H-n''

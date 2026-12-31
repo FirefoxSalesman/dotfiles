@@ -2,7 +2,7 @@
 
 {
   flake.homeModules.qutebrowser = {
-    imports = self.mkKeyedModules [ "mpv" ];
+    imports = self.mkHomeModules [ "mpv" ];
     programs.qutebrowser.keyBindings.normal = {
       cn = "spawn --userscript org-protocol capture Pn";
       cd = "spawn --userscript org-protocol capture Pd";

@@ -5,7 +5,7 @@
     { lib, pkgs, ... }:
 
     {
-      imports = self.mkKeyedModules [ "lsp" ];
+      imports = self.mkHomeModules [ "lsp" ];
       programs.emacs.init.usePackage.jinja2-mode = {
         enable = true;
         mode = [ ''"\\.j2\\'"'' ];

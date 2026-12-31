@@ -2,7 +2,7 @@
 
 {
   flake.homeModules.ledger = {
-    imports = self.mkKeyedModules [
+    imports = self.mkHomeModules [
       "vertico"
       "corfu"
       "bufler"

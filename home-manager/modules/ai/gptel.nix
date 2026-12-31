@@ -30,7 +30,7 @@
       ...
     }:
     {
-      imports = self.mkKeyedModules [
+      imports = self.mkHomeModules [
         "org"
         "popper"
       ];

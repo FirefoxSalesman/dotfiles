@@ -2,7 +2,7 @@
 {
   flake.homeModules = {
     bufler = { lib, config, ... }: {
-      imports = self.mkKeyedModules [
+      imports = self.mkHomeModules [
         "projectManagement"
         "hydra"
         "tabBar"
@@ -148,7 +148,7 @@
       };
     };
     exwm = {
-      imports = self.mkKeyedModules [ "bufler" ];
+      imports = self.mkHomeModules [ "bufler" ];
       hosts.exwm.passthrough = [
         '''?\s-b''
         '''?\s-f''

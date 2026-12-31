@@ -9,7 +9,7 @@
     };
 
   flake.homeModules.fileManager = { pkgs, lib, ... }: {
-    imports = self.mkKeyedModules [
+    imports = self.mkHomeModules [
       "vertico"
       "icons"
       "mpv"

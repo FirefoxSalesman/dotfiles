@@ -40,7 +40,7 @@
   flake.homeModules.media =
     { pkgs, config, ... }:
     {
-      imports = self.mkKeyedModules [ "vertico" ];
+      imports = self.mkHomeModules [ "vertico" ];
       home.packages = [ pkgs.playAlbum ];
       services.mpd = {
         enable = true;

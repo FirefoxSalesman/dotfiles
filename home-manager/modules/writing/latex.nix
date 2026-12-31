@@ -3,7 +3,7 @@
   flake.homeModules.latex =
     { pkgs, ... }:
     {
-      imports = self.mkKeyedModules [
+      imports = self.mkHomeModules [
         "pdf"
         "lsp"
       ];

@@ -2,12 +2,12 @@
 {
   flake.homeModules = {
     chat = { pkgs, ... }: {
-      imports = self.mkKeyedModules [ "bufler" ];
+      imports = self.mkHomeModules [ "bufler" ];
       hosts.buflerGroups.Chat = [ ''(name-match "Thunderbird" (rx bos "Thunderbird"))'' ];
       home.packages = [ pkgs.thunderbird ];
     };
     personalChat = {
-      imports = self.mkKeyedModules [ "bufler" ];
+      imports = self.mkHomeModules [ "bufler" ];
       hosts.buflerGroups.Chat = [ ''(name-match "vesktop" (rx bos "vesktop"))'' ];
       programs.vesktop = {
         enable = true;

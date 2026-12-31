@@ -4,7 +4,7 @@
   flake.homeModules.passwordManagement =
     { pkgs, ... }:
     {
-      imports = self.mkKeyedModules [ "vertico" ];
+      imports = self.mkHomeModules [ "vertico" ];
       home.packages = with pkgs; [
         (pass.withExtensions (exts: with exts; [ pass-otp ]))
       ];

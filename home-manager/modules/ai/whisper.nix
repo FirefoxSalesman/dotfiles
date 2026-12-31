@@ -21,7 +21,7 @@
     };
 
   flake.homeModules.voice = { pkgs, ... }: {
-    imports = self.mkKeyedModules [ "hydra" ];
+    imports = self.mkHomeModules [ "hydra" ];
     programs.emacs.init.usePackage = {
       whisper = {
         enable = true;

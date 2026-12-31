@@ -2,7 +2,7 @@
 
 {
   flake.homeModules.reader = { lib, ... }: {
-    imports = self.mkKeyedModules [
+    imports = self.mkHomeModules [
       "eww"
       "elfeed"
     ];

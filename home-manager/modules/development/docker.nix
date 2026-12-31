@@ -2,7 +2,7 @@
 
 {
   flake.homeModules.docker = { pkgs, ... }: {
-    imports = self.mkKeyedModules [
+    imports = self.mkHomeModules [
       "editorTools"
       "lsp"
     ];
@@ -62,9 +62,10 @@
       };
 
       config = {
+        home-manager.users.holschcc.imports = self.mkHomeModules [ "docker" ];
         boot = lib.mkDefault { };
         virtualisation = {
-	  containers.storage.rootless.settings.storage.graphroot = "$HOME/.local/containers/storage";
+          containers.storage.rootless.settings.storage.graphroot = "$HOME/.local/containers/storage";
           podman = {
             enable = true;
             dockerCompat = true;

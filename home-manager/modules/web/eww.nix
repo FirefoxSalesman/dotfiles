@@ -1,7 +1,7 @@
 { self, ... }:
 {
   flake.homeModules.eww = {
-    imports = self.mkKeyedModules [ "bufler" ];
+    imports = self.mkHomeModules [ "bufler" ];
     hosts.buflerGroups.Browsers = [ ''(mode-match "eww-mode" (rx bos "eww-"))'' ];
     programs.emacs.init.usePackage.eww = {
       enable = true;

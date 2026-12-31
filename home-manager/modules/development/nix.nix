@@ -2,7 +2,7 @@
 
 {
   flake.homeModules.nix = {
-    imports = self.mkKeyedModules [
+    imports = self.mkHomeModules [
       "org"
       "editorTools"
     ];

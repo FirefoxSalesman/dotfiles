@@ -1,7 +1,7 @@
 { self, ... }:
 {
   flake.homeModules.corfu = {
-    imports = self.mkKeyedModules [ "icons" ];
+    imports = self.mkHomeModules [ "icons" ];
     programs.emacs.init = {
       completions = {
         tempel.enable = true;

@@ -3,7 +3,7 @@
   flake.homeModules.sage =
     { pkgs, ... }:
     {
-      imports = self.mkKeyedModules [
+      imports = self.mkHomeModules [
         "popper"
         "python"
       ];

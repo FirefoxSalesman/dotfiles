@@ -1,7 +1,7 @@
 { self, ... }:
 {
   flake.homeModules.proced = {
-    imports = self.mkKeyedModules [ "vertico" ];
+    imports = self.mkHomeModules [ "vertico" ];
     programs.emacs.init.usePackage.proced = {
       enable = true;
       command = [ "proced" ];

@@ -36,6 +36,7 @@ jiratui/
 jj
 kdeglobals
 kdenliverc
+Kvantum/
 kmonad
 lsp-mcp/
 libreoffice
@@ -52,6 +53,8 @@ pavucontrol.ini
 picom
 ppsspp
 pulse
+qt5ct
+qt6ct
 qutebrowser/autoconfig.yml
 qutebrowser/bookmarks
 qutebrowser/config.py

@@ -2,7 +2,7 @@
 
 {
   flake.homeModules.bash = {
-    imports = self.mkKeyedModules [
+    imports = self.mkHomeModules [
       "lsp"
       "editorTools"
     ];

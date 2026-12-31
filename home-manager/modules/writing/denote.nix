@@ -4,7 +4,7 @@
     { config, pkgs, ... }:
 
     {
-      imports = self.mkKeyedModules [
+      imports = self.mkHomeModules [
         "org"
         "vertico"
       ];

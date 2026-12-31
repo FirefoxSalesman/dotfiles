@@ -3,7 +3,7 @@
   flake.homeModules.gptelVc =
     { pkgs, lib, ... }:
     {
-      imports = self.mkKeyedModules [
+      imports = self.mkHomeModules [
         "gptel"
         "vc"
       ];

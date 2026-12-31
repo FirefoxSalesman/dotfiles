@@ -9,7 +9,7 @@
     }:
 
     {
-      imports = self.mkKeyedModules [ "dash" ];
+      imports = self.mkHomeModules [ "dash" ];
       options.hosts.xrandr-command = lib.mkOption {
         type = lib.types.str;
         default = "";

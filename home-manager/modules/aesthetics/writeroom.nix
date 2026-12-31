@@ -1,7 +1,7 @@
 { self, ... }:
 {
   flake.homeModules.reader = {
-    imports = self.mkKeyedModules [
+    imports = self.mkHomeModules [
       "help"
       "org"
     ];

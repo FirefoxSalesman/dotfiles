@@ -1,7 +1,7 @@
 { self, ... }:
 {
   flake.homeModules.emacs = {
-    imports = self.mkKeyedModules [ "hydra" ];
+    imports = self.mkHomeModules [ "hydra" ];
     programs.emacs.init.usePackage.evil-mc = {
       enable = true;
       defer = true;

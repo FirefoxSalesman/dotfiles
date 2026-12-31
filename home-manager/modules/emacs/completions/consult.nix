@@ -2,7 +2,7 @@
 
 {
   flake.homeModules.vertico = {
-    imports = self.mkKeyedModules [ "icons" ];
+    imports = self.mkHomeModules [ "icons" ];
     programs.emacs.init = {
       completions.smallExtras = {
         enable = true;

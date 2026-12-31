@@ -1,7 +1,7 @@
 { self, ... }:
 {
   flake.homeModules.elfeed = {
-    imports = self.mkKeyedModules [ "bufler" ];
+    imports = self.mkHomeModules [ "bufler" ];
     hosts.buflerGroups.Media = [
       ''(mode-match "elfeed-search-mode" (rx bos "elfeed-"))''
       ''(mode-match "elfeed-show-mode" (rx bos "elfeed-"))''

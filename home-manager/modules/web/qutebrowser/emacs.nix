@@ -29,7 +29,7 @@
     };
 
   flake.homeModules.qutebrowser = {
-    imports = self.mkKeyedModules [
+    imports = self.mkHomeModules [
       "vertico"
       "bufler"
     ];

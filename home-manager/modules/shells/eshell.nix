@@ -8,7 +8,7 @@
       ...
     }:
     {
-      imports = self.mkKeyedModules [
+      imports = self.mkHomeModules [
         "popper"
         "corfu"
 	"bash"

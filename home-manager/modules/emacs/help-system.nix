@@ -23,7 +23,7 @@
     };
 
   flake.homeModules.help = { lib, pkgs, ... }: {
-    imports = self.mkKeyedModules [
+    imports = self.mkHomeModules [
       "bufler"
       "popper"
       "vertico"

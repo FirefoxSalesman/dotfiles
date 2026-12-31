@@ -17,7 +17,7 @@
     };
 
   flake.homeModules.exwm = {
-    imports = self.mkKeyedModules [ "vertico" ];
+    imports = self.mkHomeModules [ "vertico" ];
     programs.emacs.init.usePackage.app-launcher = {
       enable = true;
       defer = true;

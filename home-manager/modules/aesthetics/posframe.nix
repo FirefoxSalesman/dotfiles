@@ -1,7 +1,7 @@
 { inputs, self, ... }:
 {
   flake.homeModules.posframes = {
-    imports = self.mkKeyedModules [
+    imports = self.mkHomeModules [
       "vertico"
       "hydra"
       "help"

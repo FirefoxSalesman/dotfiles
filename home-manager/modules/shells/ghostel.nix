@@ -1,7 +1,7 @@
 { self, ... }:
 {
   flake.homeModules.ghostel = {
-    imports = self.mkKeyedModules [
+    imports = self.mkHomeModules [
       "dash"
       "popper"
     ];

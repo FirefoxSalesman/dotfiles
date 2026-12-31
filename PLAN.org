@@ -231,10 +231,10 @@ Should resemble eat-eshell-mode
 + [X] Make oglot nice
 + [ ] Hydras should be built by a function, then pulled into the framework.
   - [ ] Should have the shape hydra = { pre post map = {group = { key = { function docs }}}}
-+ [ ] Hosts becomes a section of the config, & each host gets its own subsection.
-+ [ ] pkgs moves into the overlay section as a flake option
-+ [ ] System manager owns home manager
-+ [ ] Figure out wrapper modules
++ [X] Hosts becomes a section of the config, & each host gets its own subsection.
++ [ ] Host factory
++ [X] System manager owns home manager
++ [ ] Figure out modules
 + [ ] It is important that we get the emacs module split up further & ingested by its dependents. This will let the system manager modules have an easy time.
 
 * TODO [#C] Evaluate hm-wrapper-modules
@@ -418,4 +418,3 @@ Theme prismlauncher [[man:home-configuration.nix][Manpage for home-configuration
 :SOURCE_REPO_PATH: /home/holschcc/.config
 :ORIGINAL_SIZE: 0
 :END:
-

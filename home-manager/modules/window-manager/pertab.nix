@@ -119,7 +119,7 @@
       };
     };
     exwm = {
-      imports = self.mkKeyedModules [ "tabBar" ];
+      imports = self.mkHomeModules [ "tabBar" ];
       hosts.exwm.passthrough = [
         '''?\s-o''
         '''?\s-c''

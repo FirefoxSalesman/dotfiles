@@ -2,7 +2,7 @@
 
 {
   flake.homeModules.racket = {
-    imports = self.mkKeyedModules [
+    imports = self.mkHomeModules [
       "editorTools"
       "lsp"
     ];
