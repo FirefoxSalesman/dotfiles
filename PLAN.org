@@ -234,6 +234,7 @@ Should resemble eat-eshell-mode
 + [ ] pkgs moves into the overlay section as a flake option
 + [ ] System manager owns home manager
 + [ ] Figure out wrapper modules
++ [ ] It is important that we get the emacs module split up further & ingested by its dependents. This will let the system manager modules have an easy time.
 
 * TODO [#C] Evaluate hm-wrapper-modules
 :PROPERTIES:

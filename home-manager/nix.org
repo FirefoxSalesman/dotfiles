@@ -443,7 +443,6 @@ in
             "elisp"
             "emacs"
             "emacsTheme"
-            "extraPackages"
             "exwm"
             # "ewm"
             "wm"
@@ -2122,12 +2121,11 @@ I couldn't get olivetti to work.
 #+begin_src nix-ts :tangle modules/extra-packages.nix
 { self, ... }:
 {
-  flake.homeModules.extraPackages =
+  flake.systemManagerModules.extraPackages =
     { pkgs, ... }:
 
     {
-      home.packages = with pkgs; [
-        blockbench
+      environment.systemPackages = with pkgs; [
         wget
         zbar
         obr
@@ -10020,18 +10018,21 @@ For when you don't want the feds to know that you've been downloading Dr. Peters
       };
     };
 
-    minecraft = {
+    minecraft = { pkgs, ... }: {
       imports = self.mkKeyedModules [
         "javascript"
         "dataLangs"
         "java"
         "bufler"
       ];
-      home.file.".alsoftrc".text = ''
-        [general]
-        drivers=pulse
-        hrtf=true
-      '';
+      home = {
+        packages = [ pkgs.blockbench ];
+        file.".alsoftrc".text = ''
+          [general]
+          drivers=pulse
+          hrtf=true
+        '';
+      };
       hosts = {
         buflerGroups.Minecraft = [
           ''(dir "~/.local/PrismLauncher/")''
@@ -10259,33 +10260,41 @@ in
   };
 
   config = {
-    flake.systemManagerModules.core = {
+    flake.systemManagerModules.main = {
+      imports = with inputs.self.systemManagerModules; [
+        keyboard
+        ollama
+	extraPackages
+      ];
       nixpkgs.hostPlatform = "x86_64-linux";
       system-manager.allowAnyDistro = true;
     };
 
-    flake.systemConfigs = lib.genAttrs hosts (
-      host:
-      inputs.system-manager.lib.makeSystemConfig {
+    flake.systemConfigs = {
+      "emacs" = inputs.system-manager.lib.makeSystemConfig {
         modules = [
-          inputs.self.systemManagerModules.core
-          inputs.self.systemManagerModules.keyboard
-          inputs.self.systemManagerModules.ollama
-        ]
-        ++ lib.optionals (host == "emacs") [
+          inputs.self.systemManagerModules.main
           {
             systemd.tmpfiles.packages = [
               inputs.self.homeConfigurations."holschcc@emacs".config.targets.genericLinux.gpu.setupPackage
             ];
             hosts.keyboardName = "pci-0000:00:14.0-usbv2-0:1:1.0-event-kbd";
           }
-        ]
-        ++ lib.optionals (host == "work") [
+        ];
+        overlays = [ inputs.self.overlays.default ];
+      };
+      "monitors" = inputs.system-manager.lib.makeSystemConfig {
+        modules = [ inputs.self.systemManagerModules.main ];
+        overlays = [ inputs.self.overlays.default ];
+      };
+      "work" = inputs.system-manager.lib.makeSystemConfig {
+        modules = [
+          inputs.self.systemManagerModules.main
           inputs.self.systemManagerModules.docker
         ];
         overlays = [ inputs.self.overlays.default ];
-      }
-    );
+      };
+    };
 
     perSystem = { system, ... }: {
       packages.system-manager = inputs.system-manager.packages.${system}.default;

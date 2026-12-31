@@ -78,7 +78,6 @@ in
             "elisp"
             "emacs"
             "emacsTheme"
-            "extraPackages"
             "exwm"
             # "ewm"
             "wm"

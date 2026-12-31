@@ -22,18 +22,21 @@
       };
     };
 
-    minecraft = {
+    minecraft = { pkgs, ... }: {
       imports = self.mkKeyedModules [
         "javascript"
         "dataLangs"
         "java"
         "bufler"
       ];
-      home.file.".alsoftrc".text = ''
-        [general]
-        drivers=pulse
-        hrtf=true
-      '';
+      home = {
+        packages = [ pkgs.blockbench ];
+        file.".alsoftrc".text = ''
+          [general]
+          drivers=pulse
+          hrtf=true
+        '';
+      };
       hosts = {
         buflerGroups.Minecraft = [
           ''(dir "~/.local/PrismLauncher/")''

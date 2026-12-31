@@ -1,11 +1,10 @@
 { self, ... }:
 {
-  flake.homeModules.extraPackages =
+  flake.systemManagerModules.extraPackages =
     { pkgs, ... }:
 
     {
-      home.packages = with pkgs; [
-        blockbench
+      environment.systemPackages = with pkgs; [
         wget
         zbar
         obr

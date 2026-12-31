@@ -27,33 +27,41 @@ in
   };
 
   config = {
-    flake.systemManagerModules.core = {
+    flake.systemManagerModules.main = {
+      imports = with inputs.self.systemManagerModules; [
+        keyboard
+        ollama
+	extraPackages
+      ];
       nixpkgs.hostPlatform = "x86_64-linux";
       system-manager.allowAnyDistro = true;
     };
 
-    flake.systemConfigs = lib.genAttrs hosts (
-      host:
-      inputs.system-manager.lib.makeSystemConfig {
+    flake.systemConfigs = {
+      "emacs" = inputs.system-manager.lib.makeSystemConfig {
         modules = [
-          inputs.self.systemManagerModules.core
-          inputs.self.systemManagerModules.keyboard
-          inputs.self.systemManagerModules.ollama
-        ]
-        ++ lib.optionals (host == "emacs") [
+          inputs.self.systemManagerModules.main
           {
             systemd.tmpfiles.packages = [
               inputs.self.homeConfigurations."holschcc@emacs".config.targets.genericLinux.gpu.setupPackage
             ];
             hosts.keyboardName = "pci-0000:00:14.0-usbv2-0:1:1.0-event-kbd";
           }
-        ]
-        ++ lib.optionals (host == "work") [
+        ];
+        overlays = [ inputs.self.overlays.default ];
+      };
+      "monitors" = inputs.system-manager.lib.makeSystemConfig {
+        modules = [ inputs.self.systemManagerModules.main ];
+        overlays = [ inputs.self.overlays.default ];
+      };
+      "work" = inputs.system-manager.lib.makeSystemConfig {
+        modules = [
+          inputs.self.systemManagerModules.main
           inputs.self.systemManagerModules.docker
         ];
         overlays = [ inputs.self.overlays.default ];
-      }
-    );
+      };
+    };
 
     perSystem = { system, ... }: {
       packages.system-manager = inputs.system-manager.packages.${system}.default;
