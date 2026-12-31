@@ -1,13 +1,12 @@
 { self, inputs, ... }:
 {
   perSystem =
-    { pkgs, config, ... }:
+    { pkgs, ... }:
     let
       epkgs = pkgs.emacs.pkgs;
     in
     {
-      emacsOverlayAttrs.bragi = config.packages.bragi;
-      packages.bragi = (
+      emacsOverlayAttrs.bragi = (
         epkgs.callPackage epkgs.trivialBuild rec {
           pname = "bragi";
           version = "current";

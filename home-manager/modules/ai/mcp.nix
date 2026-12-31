@@ -2,7 +2,6 @@
 {
   perSystem =
     {
-      config,
       pkgs,
       system,
       ...
@@ -11,10 +10,8 @@
       epkgs = pkgs.emacs.pkgs;
     in
     {
-      emacsOverlayAttrs.mcp-server = config.packages.emacs-mcp-server;
       overlayAttrs.serena = inputs.serena.packages.${system}.default;
-
-      packages.emacs-mcp-server = epkgs.callPackage epkgs.trivialBuild rec {
+      emacsOverlayAttrs.mcp-server = epkgs.callPackage epkgs.trivialBuild {
         pname = "emacs-mcp-server";
         version = "0.7.0";
         src = inputs.emacs-mcp-server;

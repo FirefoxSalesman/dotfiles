@@ -1,10 +1,9 @@
 { self, inputs, ... }:
 {
   perSystem =
-    { pkgs, config, ... }:
+    { pkgs, ... }:
     {
-      overlayAttrs = { inherit (config.packages) mpvmacs; };
-      packages.mpvmacs = pkgs.writeShellScriptBin "mpvmacs" ''
+      overlayAttrs.mpvmacs = pkgs.writeShellScriptBin "mpvmacs" ''
         emacsclient -e "(mpv-play \"$1\")"
       '';
     };

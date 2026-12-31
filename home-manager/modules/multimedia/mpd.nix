@@ -13,32 +13,28 @@
       epkgs = pkgs.emacs.pkgs;
     in
     {
-      overlayAttrs = { inherit (config.packages) playAlbum; };
-      emacsOverlayAttrs.mpc-wrapper = config.packages.mpc-wrapper;
-      packages = {
-        mpc-wrapper = (
-          epkgs.callPackage epkgs.trivialBuild rec {
-            pname = "mpc-wrapper";
-            version = "current";
-            src = inputs.mpc-wrapper;
-          }
-        );
-        playAlbum = pkgs.writeShellScriptBin "play-album" ''
-          set -o nounset -o errexit -o pipefail
-          
-          mpc clear
-          
-          album="$(mpc ls -f %album% | uniq | ${lib.getExe self'.packages.ezf})"
-          
-          readarray -t files < <(${lib.getExe pkgs.mpc} search "(album == \"$album\")")
-          
-          # Loop through each file, play it with mpc
-          for file in "''${files[@]}"; do
-            ${lib.getExe pkgs.mpc} add "$file"
-          done
-          ${lib.getExe pkgs.mpc} play
-        '';
-      };
+      overlayAttrs.playAlbum = pkgs.writeShellScriptBin "play-album" ''
+        set -o nounset -o errexit -o pipefail
+        
+        mpc clear
+        
+        album="$(mpc ls -f %album% | uniq | ${lib.getExe self'.packages.ezf})"
+        
+        readarray -t files < <(${lib.getExe pkgs.mpc} search "(album == \"$album\")")
+        
+        # Loop through each file, play it with mpc
+        for file in "''${files[@]}"; do
+          ${lib.getExe pkgs.mpc} add "$file"
+        done
+        ${lib.getExe pkgs.mpc} play
+      '';
+      emacsOverlayAttrs.mpc-wrapper = (
+        epkgs.callPackage epkgs.trivialBuild rec {
+          pname = "mpc-wrapper";
+          version = "current";
+          src = inputs.mpc-wrapper;
+        }
+      );
     };
 
   flake.homeModules.media =

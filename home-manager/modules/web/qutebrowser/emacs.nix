@@ -7,8 +7,7 @@
       epkgs = pkgs.emacs.pkgs;
     in
     {
-      emacsOverlayAttrs.qutebrowser = config.packages.qutebrowser-emacs;
-      packages.qutebrowser-emacs = (
+      emacsOverlayAttrs.qutebrowser = (
         epkgs.callPackage epkgs.trivialBuild rec {
           pname = "qutebrowser";
           version = "current";

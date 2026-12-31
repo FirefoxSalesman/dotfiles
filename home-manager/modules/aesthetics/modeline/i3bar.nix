@@ -1,9 +1,6 @@
 {
-  perSystem = { pkgs, config, ... }: {
-    overlayAttrs = {
-      inherit (config.packages) i3status-rs;
-    };
-    packages.i3status-rs = pkgs.writeShellScriptBin "i3status-rust" ''
+  perSystem = { pkgs, ... }: {
+    overlayAttrs.i3status-rs = pkgs.writeShellScriptBin "i3status-rust" ''
       ${pkgs.i3status-rust}/bin/i3status-rs ~/.config/i3status-rust/config-default.toml
     '';
   };

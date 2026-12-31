@@ -2,14 +2,13 @@
 
 {
   perSystem =
-    { pkgs, config, ... }:
+    { pkgs, ... }:
     let
       epkgs = pkgs.emacs.pkgs;
     in
     {
-      emacsOverlayAttrs.app-launcher = config.packages.app-launcher;
-      packages.app-launcher = (
-        epkgs.callPackage epkgs.trivialBuild rec {
+      emacsOverlayAttrs.app-launcher = (
+        epkgs.callPackage epkgs.trivialBuild {
           pname = "app-launcher";
           version = "current";
           src = inputs.app-launcher;

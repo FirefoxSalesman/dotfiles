@@ -7,11 +7,6 @@
     in
     {
       emacsOverlayAttrs = {
-        agent-shell-sidebar = config.packages.agent-shell-sidebar;
-        agent-ui = config.packages.agent-ui;
-        agent-workspace = config.packages.agent-workspace;
-      };
-      packages = rec {
         agent-shell-sidebar = (
           epkgs.callPackage epkgs.trivialBuild rec {
             pname = "agent-shell-sidebar";
@@ -25,25 +20,7 @@
             buildInputs = propagatedUserEnvPkgs;
           }
         );
-        agent-ui = (
-          epkgs.callPackage epkgs.trivialBuild rec {
-            pname = "agent-ui";
-            version = "current";
-            src = inputs.agent-ui;
-
-            propagatedUserEnvPkgs = with epkgs; [
-              agent-shell
-              vui
-            ];
-
-            buildInputs = propagatedUserEnvPkgs;
-
-            postInstall = ''
-              cp -r bin skills assets $out/share/emacs/site-lisp/
-              chmod +x $out/share/emacs/site-lisp/bin/agent-ui
-            '';
-          }
-        );
+        agent-ui = config.packages.agent-ui;
         agent-workspace = (
           epkgs.callPackage epkgs.trivialBuild rec {
             pname = "agent-workspace";
@@ -57,7 +34,7 @@
 
             propagatedUserEnvPkgs = [
               epkgs.agent-shell
-              agent-ui
+              config.packages.agent-ui
             ];
 
             buildInputs = propagatedUserEnvPkgs;
@@ -69,6 +46,25 @@
           }
         );
       };
+      packages.agent-ui = (
+        epkgs.callPackage epkgs.trivialBuild rec {
+          pname = "agent-ui";
+          version = "current";
+          src = inputs.agent-ui;
+
+          propagatedUserEnvPkgs = with epkgs; [
+            agent-shell
+            vui
+          ];
+
+          buildInputs = propagatedUserEnvPkgs;
+
+          postInstall = ''
+            cp -r bin skills assets $out/share/emacs/site-lisp/
+            chmod +x $out/share/emacs/site-lisp/bin/agent-ui
+          '';
+        }
+      );
     };
 
   flake.homeModules = {

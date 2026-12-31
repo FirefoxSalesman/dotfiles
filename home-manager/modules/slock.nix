@@ -2,15 +2,9 @@
 
 {
   perSystem =
+    { pkgs, ... }:
     {
-      pkgs,
-      config,
-      ...
-    }:
-    {
-      overlayAttrs = { inherit (config.packages) slock; };
-
-      packages.slock = pkgs.stdenv.mkDerivation {
+      overlayAttrs.slock = pkgs.stdenv.mkDerivation {
         pname = "slock";
         version = "1.4";
         src = inputs.slock;

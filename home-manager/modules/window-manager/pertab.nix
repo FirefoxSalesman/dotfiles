@@ -14,12 +14,7 @@
       );
     in
     {
-
       emacsOverlayAttrs = {
-        roll = config.packages.roll;
-        pertab = config.packages.pertab;
-      };
-      packages = {
         roll = roll;
         pertab = (
           epkgs.callPackage epkgs.trivialBuild rec {

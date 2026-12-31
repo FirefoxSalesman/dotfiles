@@ -5,12 +5,10 @@
     {
       pkgs,
       self',
-      config,
       ...
     }:
     {
-      overlayAttrs = { inherit (config.packages) wiki; };
-      packages.wiki = pkgs.writeShellScriptBin "wiki" ''
+      overlayAttrs.wiki = pkgs.writeShellScriptBin "wiki" ''
         dir="/usr/share/doc/arch-wiki/html/en/"
         doc="$(${pkgs.findutils}/bin/find $dir -iname "*.html" | \
         ${pkgs.coreutils}/bin/cut -d '/' -f8- | \

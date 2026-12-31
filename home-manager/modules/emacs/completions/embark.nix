@@ -2,13 +2,12 @@
 
 {
   perSystem =
-    { pkgs, config, ... }:
+    { pkgs, ... }:
     let
       epkgs = pkgs.emacs.pkgs;
     in
     {
-      emacsOverlayAttrs.embark = config.packages.embark;
-      packages.embark = epkgs.callPackage (
+      emacsOverlayAttrs.embark = epkgs.callPackage (
         {
           org,
           consult,
@@ -50,13 +49,13 @@
         };
         generalTwo.":n".vertico-map."a" = "'embark-act";
         generalOneConfig = {
-	  embark-region-map = {
-	    "r" = '''(gptel-rewrite :which-key "rewrite with gptel")'';
-	    "a" = '''(gptel-add :which-key "add to context")'';
-	    "s" = '''(gptel-send :which-key "send to gptel")'';
-	  };
-	  embark-file-map = {
-	    "a" = '''(gptel-add-file :which-key "add to context")'';
+          embark-region-map = {
+            "r" = '''(gptel-rewrite :which-key "rewrite with gptel")'';
+            "a" = '''(gptel-add :which-key "add to context")'';
+            "s" = '''(gptel-send :which-key "send to gptel")'';
+          };
+          embark-file-map = {
+            "a" = '''(gptel-add-file :which-key "add to context")'';
             "v" = "(my/embark-split-action find-file pertab-vertical-split)";
             "h" = "(my/embark-split-action find-file pertab-horizontal-split)";
             "t" = "(my/embark-split-action find-file tab-new)";
@@ -64,7 +63,7 @@
             "g" = "'efs/vcs-status";
           };
           embark-buffer-map = {
-	    "a" = '''(gptel-add :which-key "add to context")'';
+            "a" = '''(gptel-add :which-key "add to context")'';
             "v" = "(my/embark-split-action switch-to-buffer pertab-vertical-split)";
             "h" = "(my/embark-split-action switch-to-buffer pertab-horizontal-split)";
             "t" = "(my/embark-split-action switch-to-buffer tab-new)";
@@ -78,7 +77,8 @@
           };
           embark-symbol-map."R" = "'elisp-refs-symbol";
           embark-identifier-map."$" = "'jinx-correct";
-	  embark-flymake-map."a" = '''(efs/embark-gptel-explain-diagnostic :which-key "explain diagnostic with gptel")'';
+          embark-flymake-map."a" =
+            '''(efs/embark-gptel-explain-diagnostic :which-key "explain diagnostic with gptel")'';
         };
         preface = ''
           (eval-when-compile

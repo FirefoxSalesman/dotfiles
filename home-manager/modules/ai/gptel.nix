@@ -2,18 +2,12 @@
 
 {
   perSystem =
-    {
-      lib,
-      pkgs,
-      config,
-      ...
-    }:
+    { pkgs, ... }:
     let
       epkgs = pkgs.emacs.pkgs;
     in
     {
-      emacsOverlayAttrs.gptel-preset-collection = config.packages.gptel-preset-collection;
-      packages.gptel-preset-collection = (
+      emacsOverlayAttrs.gptel-preset-collection = (
         epkgs.callPackage epkgs.trivialBuild rec {
           pname = "gptel-preset-collection";
           version = "current";

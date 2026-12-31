@@ -226,12 +226,9 @@ Org-mode issue tracker built from its flake (needs its pinned Rust nightly).
 ** Scripts
 *** HDMI Helper
 #+begin_src nix-ts :tangle modules/packages/scripts/hdmi-helper.nix
-{ inputs, ... }:
-
 {
-  perSystem = { config, pkgs, ... }: {
-    overlayAttrs = { inherit (config.packages) hdmihelper; };
-    packages.hdmihelper = pkgs.writeShellScriptBin "hdmihelper" ''
+  perSystem = { pkgs, ... }: {
+    overlayAttrs.hdmihelper = pkgs.writeShellScriptBin "hdmihelper" ''
       case "$1" in
         dual ) xrandr --output HDMI-1-0 --right-of eDP-1 --mode 1920x1080 --output eDP-1 --primary --mode 1920x1080 ;;
         mirror ) xrandr --output HDMI-1-0 --mode 1920x1080 --output eDP-1 --mode 1920x1080 ;;
@@ -253,7 +250,6 @@ Dev templates: https://github.com/the-nix-way/dev-templates
     {
       lib,
       pkgs,
-      config,
       self',
       ...
     }:
@@ -268,8 +264,7 @@ Dev templates: https://github.com/the-nix-way/dev-templates
       '';
     in
     {
-      overlayAttrs = { inherit (config.packages) pkg; };
-      packages.pkg = pkgs.writeShellScriptBin "pkg" ''
+      overlayAttrs.pkg = pkgs.writeShellScriptBin "pkg" ''
         <<Pkg Body>>
       '';
     };
@@ -1232,7 +1227,7 @@ At the moment we're using picom
 #+end_src
 
 *** Color scheme
-Stylix does a bad job of theming emacs, so we use pywal instead
+We use stylix for almost all of our themes, but stylix does a bad job of theming emacs, so we use pywal instead
 
 Pywal integration: https://github.com/danth/stylix/issues/99
 #+begin_src nix-ts :tangle modules/aesthetics/colors.nix :noweb yes
@@ -1334,17 +1329,17 @@ Pywal integration: https://github.com/danth/stylix/issues/99
 #+end_src
 
 *** Emacs Theme
+Ewal gives us a nice colour scheme. Bragi gives us pretty comments
 #+begin_src nix-ts :tangle modules/aesthetics/emacs-colors.nix :noweb yes
 { self, inputs, ... }:
 {
   perSystem =
-    { pkgs, config, ... }:
+    { pkgs, ... }:
     let
       epkgs = pkgs.emacs.pkgs;
     in
     {
-      emacsOverlayAttrs.bragi = config.packages.bragi;
-      packages.bragi = (
+      emacsOverlayAttrs.bragi = (
         epkgs.callPackage epkgs.trivialBuild rec {
           pname = "bragi";
           version = "current";
@@ -1393,11 +1388,8 @@ Pywal integration: https://github.com/danth/stylix/issues/99
 We use this to format the date, time, & battery percentage in our modeline.
 #+begin_src nix-ts :tangle modules/aesthetics/modeline/i3bar.nix
 {
-  perSystem = { pkgs, config, ... }: {
-    overlayAttrs = {
-      inherit (config.packages) i3status-rs;
-    };
-    packages.i3status-rs = pkgs.writeShellScriptBin "i3status-rust" ''
+  perSystem = { pkgs, ... }: {
+    overlayAttrs.i3status-rs = pkgs.writeShellScriptBin "i3status-rust" ''
       ${pkgs.i3status-rust}/bin/i3status-rs ~/.config/i3status-rust/config-default.toml
     '';
   };
@@ -1477,13 +1469,12 @@ The powerline separators were borrowed from punchline, because I think they look
 
 {
   perSystem =
-    { config, pkgs, ... }:
+    { pkgs, ... }:
     let
       epkgs = pkgs.emacs.pkgs;
     in
     {
-      emacsOverlayAttrs.doom-nano-modeline = config.packages.doom-nano-modeline;
-      packages.doom-nano-modeline = (
+      emacsOverlayAttrs.doom-nano-modeline = (
         epkgs.callPackage epkgs.trivialBuild rec {
           pname = "doom-nano-modeline";
           version = "current";
@@ -2150,15 +2141,9 @@ My custom =slock= build, exposed to users as a setuid wrapper in =/run/wrappers/
 
 {
   perSystem =
+    { pkgs, ... }:
     {
-      pkgs,
-      config,
-      ...
-    }:
-    {
-      overlayAttrs = { inherit (config.packages) slock; };
-
-      packages.slock = pkgs.stdenv.mkDerivation {
+      overlayAttrs.slock = pkgs.stdenv.mkDerivation {
         pname = "slock";
         version = "1.4";
         src = inputs.slock;
@@ -2297,8 +2282,7 @@ I think most of it was from the github page for lsp mode, but it's been a while,
         inherit (inputs.jujutsu-lfs.packages.${system}) jujutsu;
         gitWrapped = config.packages.git;
       };
-      emacsOverlayAttrs.code-review = config.packages.code-review;
-      packages.code-review = epkgs.callPackage epkgs.trivialBuild rec {
+      emacsOverlayAttrs.code-review = epkgs.callPackage epkgs.trivialBuild rec {
         pname = "code-review";
         version = "pinned";
         src = inputs.code-review;
@@ -3317,10 +3301,9 @@ I'm running dired with a couple of small packages that improve on it
 { self, inputs, ... }:
 {
   perSystem =
-    { pkgs, config, ... }:
+    { pkgs, ... }:
     {
-      overlayAttrs = { inherit (config.packages) mpvmacs; };
-      packages.mpvmacs = pkgs.writeShellScriptBin "mpvmacs" ''
+      overlayAttrs.mpvmacs = pkgs.writeShellScriptBin "mpvmacs" ''
         emacsclient -e "(mpv-play \"$1\")"
       '';
     };
@@ -3898,22 +3881,14 @@ Cursors hydra: https://hungyi.net/posts/hydra-for-evil-mc/
 **** Leader Key
 Note: You still need to install udisks manually if you're not using this on nixos.
 #+begin_src nix-ts :tangle modules/emacs/evil/leader.nix
-{ inputs, ... }:
-
 {
   perSystem =
-    {
-      pkgs,
-      self',
-      config,
-      ...
-    }:
+    { pkgs, self', ... }:
     let
       ezf = self'.packages.ezf;
     in
     {
-      overlayAttrs = { inherit (config.packages) udisksmenu; };
-      packages.udisksmenu = pkgs.writeShellScriptBin "udisksmenu" ''
+      overlayAttrs.udisksmenu = pkgs.writeShellScriptBin "udisksmenu" ''
         action=$(${pkgs.coreutils}/bin/printf 'mount\nunmount' | ${ezf}/bin/ezf)
         disk=$(${pkgs.coreutils}/bin/ls /dev | ${pkgs.ripgrep}/bin/rg sd[a-z] | ${ezf}/bin/ezf)
 
@@ -4641,13 +4616,12 @@ https://blog.fidelramos.net/software/embark-custom-actions
 
 {
   perSystem =
-    { pkgs, config, ... }:
+    { pkgs, ... }:
     let
       epkgs = pkgs.emacs.pkgs;
     in
     {
-      emacsOverlayAttrs.embark = config.packages.embark;
-      packages.embark = epkgs.callPackage (
+      emacsOverlayAttrs.embark = epkgs.callPackage (
         {
           org,
           consult,
@@ -4689,13 +4663,13 @@ https://blog.fidelramos.net/software/embark-custom-actions
         };
         generalTwo.":n".vertico-map."a" = "'embark-act";
         generalOneConfig = {
-	  embark-region-map = {
-	    "r" = '''(gptel-rewrite :which-key "rewrite with gptel")'';
-	    "a" = '''(gptel-add :which-key "add to context")'';
-	    "s" = '''(gptel-send :which-key "send to gptel")'';
-	  };
-	  embark-file-map = {
-	    "a" = '''(gptel-add-file :which-key "add to context")'';
+          embark-region-map = {
+            "r" = '''(gptel-rewrite :which-key "rewrite with gptel")'';
+            "a" = '''(gptel-add :which-key "add to context")'';
+            "s" = '''(gptel-send :which-key "send to gptel")'';
+          };
+          embark-file-map = {
+            "a" = '''(gptel-add-file :which-key "add to context")'';
             "v" = "(my/embark-split-action find-file pertab-vertical-split)";
             "h" = "(my/embark-split-action find-file pertab-horizontal-split)";
             "t" = "(my/embark-split-action find-file tab-new)";
@@ -4703,7 +4677,7 @@ https://blog.fidelramos.net/software/embark-custom-actions
             "g" = "'efs/vcs-status";
           };
           embark-buffer-map = {
-	    "a" = '''(gptel-add :which-key "add to context")'';
+            "a" = '''(gptel-add :which-key "add to context")'';
             "v" = "(my/embark-split-action switch-to-buffer pertab-vertical-split)";
             "h" = "(my/embark-split-action switch-to-buffer pertab-horizontal-split)";
             "t" = "(my/embark-split-action switch-to-buffer tab-new)";
@@ -4717,7 +4691,8 @@ https://blog.fidelramos.net/software/embark-custom-actions
           };
           embark-symbol-map."R" = "'elisp-refs-symbol";
           embark-identifier-map."$" = "'jinx-correct";
-	  embark-flymake-map."a" = '''(efs/embark-gptel-explain-diagnostic :which-key "explain diagnostic with gptel")'';
+          embark-flymake-map."a" =
+            '''(efs/embark-gptel-explain-diagnostic :which-key "explain diagnostic with gptel")'';
         };
         preface = ''
           <<Emacs Embark Preface>>
@@ -4778,14 +4753,13 @@ Diagnostic (%s): %s\n\nCode:\n%s"
 
 {
   perSystem =
-    { pkgs, config, ... }:
+    { pkgs, ... }:
     let
       epkgs = pkgs.emacs.pkgs;
     in
     {
-      emacsOverlayAttrs.app-launcher = config.packages.app-launcher;
-      packages.app-launcher = (
-        epkgs.callPackage epkgs.trivialBuild rec {
+      emacsOverlayAttrs.app-launcher = (
+        epkgs.callPackage epkgs.trivialBuild {
           pname = "app-launcher";
           version = "current";
           src = inputs.app-launcher;
@@ -4843,25 +4817,27 @@ An alternative to fzf.
 { inputs, ... }:
 {
   perSystem =
-    { pkgs, self', config, ... }:
+    {
+      pkgs,
+      self',
+      config,
+      ...
+    }:
     let
       epkgs = pkgs.emacs.pkgs;
     in
     {
-      emacsOverlayAttrs.ezf = config.packages.ezf;
+      emacsOverlayAttrs.ezf = (
+        epkgs.callPackage epkgs.trivialBuild rec {
+          pname = "ezf";
+          version = "current";
+          src = inputs.ezf;
+        }
+      );
       overlayAttrs = { inherit (config.packages) ezf; };
-      packages = {
-        emacs-ezf = (
-          epkgs.callPackage epkgs.trivialBuild rec {
-            pname = "ezf";
-            version = "current";
-            src = inputs.ezf;
-          }
-        );
-        ezf = pkgs.writeShellScriptBin "ezf" ''
-          <<Ezf>>
-        '';
-      };
+      packages.ezf = pkgs.writeShellScriptBin "ezf" ''
+        <<Ezf>>
+      '';
     };
 
   flake.homeModules.vertico = {
@@ -4922,12 +4898,10 @@ Helpful gives more information, & which-key tells what keybinds you have availab
     {
       pkgs,
       self',
-      config,
       ...
     }:
     {
-      overlayAttrs = { inherit (config.packages) wiki; };
-      packages.wiki = pkgs.writeShellScriptBin "wiki" ''
+      overlayAttrs.wiki = pkgs.writeShellScriptBin "wiki" ''
         <<Wiki>>
       '';
     };
@@ -5040,14 +5014,12 @@ All of this config was origally stolen from Karthinks. I don't think any of the 
 { inputs, ... }:
 {
   perSystem =
-    { pkgs, config, ... }:
+    { pkgs, ... }:
     let
       epkgs = pkgs.emacs.pkgs;
     in
     {
-      emacsOverlayAttrs.repeaters = config.packages.repeaters;
-
-      packages.repeaters = (
+      emacsOverlayAttrs.repeaters = (
         epkgs.callPackage epkgs.trivialBuild rec {
           pname = "repeaters";
           version = "current";
@@ -5159,13 +5131,12 @@ How to add a latex package
 { self, inputs, ... }:
 {
   perSystem =
-    { config, pkgs, ... }:
+    { pkgs, ... }:
     let
       epkgs = pkgs.emacs.pkgs;
     in
     {
-      emacsOverlayAttrs.oglot = config.packages.oglot;
-      packages.oglot = epkgs.callPackage epkgs.trivialBuild rec {
+      emacsOverlayAttrs.oglot = epkgs.callPackage epkgs.trivialBuild rec {
         pname = "oglot";
         version = "0.2";
         src = inputs.oglot;
@@ -5816,12 +5787,7 @@ I borrowed pretty heavily from here: https://github.com/jamescherti/vim-tab-bar.
       );
     in
     {
-
       emacsOverlayAttrs = {
-        roll = config.packages.roll;
-        pertab = config.packages.pertab;
-      };
-      packages = {
         roll = roll;
         pertab = (
           epkgs.callPackage epkgs.trivialBuild rec {
@@ -6766,18 +6732,12 @@ https://sukany.cz/blog/2026-03-23-emacs-gptel-setup/
 
 {
   perSystem =
-    {
-      lib,
-      pkgs,
-      config,
-      ...
-    }:
+    { pkgs, ... }:
     let
       epkgs = pkgs.emacs.pkgs;
     in
     {
-      emacsOverlayAttrs.gptel-preset-collection = config.packages.gptel-preset-collection;
-      packages.gptel-preset-collection = (
+      emacsOverlayAttrs.gptel-preset-collection = (
         epkgs.callPackage epkgs.trivialBuild rec {
           pname = "gptel-preset-collection";
           version = "current";
@@ -7456,14 +7416,12 @@ context after cursor, followed by the context before cursor.
 
 {
   perSystem =
-    { config, pkgs, ... }:
+    { pkgs, ... }:
     let
       epkgs = pkgs.emacs.pkgs;
     in
     {
-      emacsOverlayAttrs.whisper = config.packages.whisper;
-
-      packages.whisper = (
+      emacsOverlayAttrs.whisper = (
         epkgs.callPackage epkgs.trivialBuild rec {
           pname = "whisper";
           version = "current";
@@ -8204,7 +8162,6 @@ Return the original TEXT if no command matched."
 {
   perSystem =
     {
-      config,
       pkgs,
       system,
       ...
@@ -8213,10 +8170,8 @@ Return the original TEXT if no command matched."
       epkgs = pkgs.emacs.pkgs;
     in
     {
-      emacsOverlayAttrs.mcp-server = config.packages.emacs-mcp-server;
       overlayAttrs.serena = inputs.serena.packages.${system}.default;
-
-      packages.emacs-mcp-server = epkgs.callPackage epkgs.trivialBuild rec {
+      emacsOverlayAttrs.mcp-server = epkgs.callPackage epkgs.trivialBuild {
         pname = "emacs-mcp-server";
         version = "0.7.0";
         src = inputs.emacs-mcp-server;
@@ -8285,11 +8240,6 @@ Return the original TEXT if no command matched."
     in
     {
       emacsOverlayAttrs = {
-        agent-shell-sidebar = config.packages.agent-shell-sidebar;
-        agent-ui = config.packages.agent-ui;
-        agent-workspace = config.packages.agent-workspace;
-      };
-      packages = rec {
         agent-shell-sidebar = (
           epkgs.callPackage epkgs.trivialBuild rec {
             pname = "agent-shell-sidebar";
@@ -8303,25 +8253,7 @@ Return the original TEXT if no command matched."
             buildInputs = propagatedUserEnvPkgs;
           }
         );
-        agent-ui = (
-          epkgs.callPackage epkgs.trivialBuild rec {
-            pname = "agent-ui";
-            version = "current";
-            src = inputs.agent-ui;
-
-            propagatedUserEnvPkgs = with epkgs; [
-              agent-shell
-              vui
-            ];
-
-            buildInputs = propagatedUserEnvPkgs;
-
-            postInstall = ''
-              cp -r bin skills assets $out/share/emacs/site-lisp/
-              chmod +x $out/share/emacs/site-lisp/bin/agent-ui
-            '';
-          }
-        );
+        agent-ui = config.packages.agent-ui;
         agent-workspace = (
           epkgs.callPackage epkgs.trivialBuild rec {
             pname = "agent-workspace";
@@ -8335,7 +8267,7 @@ Return the original TEXT if no command matched."
 
             propagatedUserEnvPkgs = [
               epkgs.agent-shell
-              agent-ui
+              config.packages.agent-ui
             ];
 
             buildInputs = propagatedUserEnvPkgs;
@@ -8347,6 +8279,25 @@ Return the original TEXT if no command matched."
           }
         );
       };
+      packages.agent-ui = (
+        epkgs.callPackage epkgs.trivialBuild rec {
+          pname = "agent-ui";
+          version = "current";
+          src = inputs.agent-ui;
+
+          propagatedUserEnvPkgs = with epkgs; [
+            agent-shell
+            vui
+          ];
+
+          buildInputs = propagatedUserEnvPkgs;
+
+          postInstall = ''
+            cp -r bin skills assets $out/share/emacs/site-lisp/
+            chmod +x $out/share/emacs/site-lisp/bin/agent-ui
+          '';
+        }
+      );
     };
 
   flake.homeModules = {
@@ -8597,10 +8548,9 @@ MCP resources include `obr://project/info`, `obr://issues/{id}`, `obr://schema`,
 
 {
   perSystem =
-    { pkgs, config, ... }:
+    { pkgs, ... }:
     {
-      overlayAttrs = { inherit (config.packages) doomer; };
-      packages.doomer = pkgs.writeShellScriptBin "doomer" ''
+      overlayAttrs.doomer = pkgs.writeShellScriptBin "doomer" ''
         ${pkgs.sox}/bin/sox "$1" "$1.flac" pitch -500 treble -20 pad 0 3 reverb 80 tempo .8 highpass 1000 lowpass 700 compand 0.3,0.8 0
       '';
     };
@@ -8644,20 +8594,16 @@ MCP resources include `obr://project/info`, `obr://issues/{id}`, `obr://schema`,
       epkgs = pkgs.emacs.pkgs;
     in
     {
-      overlayAttrs = { inherit (config.packages) playAlbum; };
-      emacsOverlayAttrs.mpc-wrapper = config.packages.mpc-wrapper;
-      packages = {
-        mpc-wrapper = (
-          epkgs.callPackage epkgs.trivialBuild rec {
-            pname = "mpc-wrapper";
-            version = "current";
-            src = inputs.mpc-wrapper;
-          }
-        );
-        playAlbum = pkgs.writeShellScriptBin "play-album" ''
-          <<Play Album>>
-        '';
-      };
+      overlayAttrs.playAlbum = pkgs.writeShellScriptBin "play-album" ''
+        <<Play Album>>
+      '';
+      emacsOverlayAttrs.mpc-wrapper = (
+        epkgs.callPackage epkgs.trivialBuild rec {
+          pname = "mpc-wrapper";
+          version = "current";
+          src = inputs.mpc-wrapper;
+        }
+      );
     };
 
   flake.homeModules.media =
@@ -8852,16 +8798,15 @@ For moving massive quantities of Jordan Peterson's podcast into my mp3 player
       packages = self'.packages;
     in
     {
-      overlayAttrs = { inherit (config.packages) cast ffmpeg-bulk masstube; };
-      packages = {
+      packages.ffmpeg-bulk = (
+        pkgs.writeShellScriptBin "ffmpeg-bulk" ''
+          <<FFmpeg Bulk>>
+        ''
+      );
+      overlayAttrs = {
         cast = (
           pkgs.writeShellScriptBin "cast" ''
             <<Cast>>
-          ''
-        );
-        ffmpeg-bulk = (
-          pkgs.writeShellScriptBin "ffmpeg-bulk" ''
-            <<FFmpeg Bulk>>
           ''
         );
         masstube = pkgs.writeShellScriptBin "masstube" ''
@@ -9135,8 +9080,7 @@ Kmonad runs as a system-manager system service with its config in =/etc/kmonad/k
       ...
     }:
     {
-      overlayAttrs = { inherit (config.packages) kmonad; };
-      packages.kmonad = inputs.kmonad.packages.${pkgs.system}.default;
+      overlayAttrs.kmonad = inputs.kmonad.packages.${pkgs.system}.default;
     };
   flake.systemManagerModules.keyboard =
     {
@@ -9158,7 +9102,8 @@ Kmonad runs as a system-manager system service with its config in =/etc/kmonad/k
           "kmonad/kmonad.kbd".text = ''
             <<Kmonad>>
           '';
-	  "udev/rules.d/kmonad.rules".text = ''KERNEL=="uinput", MODE="0660", GROUP="uinput", OPTIONS+="static_node=uinput"'';
+          "udev/rules.d/kmonad.rules".text =
+            ''KERNEL=="uinput", MODE="0660", GROUP="uinput", OPTIONS+="static_node=uinput"'';
         };
         systemd.services.kmonad = {
           description = "KMonad service";
@@ -9682,8 +9627,7 @@ https://redlib.northboot.xyz/r/qutebrowser/comments/eh10i7/config_share_qute_wit
       epkgs = pkgs.emacs.pkgs;
     in
     {
-      emacsOverlayAttrs.qutebrowser = config.packages.qutebrowser-emacs;
-      packages.qutebrowser-emacs = (
+      emacsOverlayAttrs.qutebrowser = (
         epkgs.callPackage epkgs.trivialBuild rec {
           pname = "qutebrowser";
           version = "current";

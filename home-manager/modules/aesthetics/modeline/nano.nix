@@ -2,13 +2,12 @@
 
 {
   perSystem =
-    { config, pkgs, ... }:
+    { pkgs, ... }:
     let
       epkgs = pkgs.emacs.pkgs;
     in
     {
-      emacsOverlayAttrs.doom-nano-modeline = config.packages.doom-nano-modeline;
-      packages.doom-nano-modeline = (
+      emacsOverlayAttrs.doom-nano-modeline = (
         epkgs.callPackage epkgs.trivialBuild rec {
           pname = "doom-nano-modeline";
           version = "current";

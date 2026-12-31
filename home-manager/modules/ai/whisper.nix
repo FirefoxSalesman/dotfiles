@@ -2,14 +2,12 @@
 
 {
   perSystem =
-    { config, pkgs, ... }:
+    { pkgs, ... }:
     let
       epkgs = pkgs.emacs.pkgs;
     in
     {
-      emacsOverlayAttrs.whisper = config.packages.whisper;
-
-      packages.whisper = (
+      emacsOverlayAttrs.whisper = (
         epkgs.callPackage epkgs.trivialBuild rec {
           pname = "whisper";
           version = "current";

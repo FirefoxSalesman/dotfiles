@@ -8,8 +8,7 @@
       ...
     }:
     {
-      overlayAttrs = { inherit (config.packages) kmonad; };
-      packages.kmonad = inputs.kmonad.packages.${pkgs.system}.default;
+      overlayAttrs.kmonad = inputs.kmonad.packages.${pkgs.system}.default;
     };
   flake.systemManagerModules.keyboard =
     {
@@ -114,7 +113,8 @@
               _        @    !    $     \(  ~  \)    1    2    3    #    _                      _
               _       _    _               ret              _        _                     _    _    _)
           '';
-	  "udev/rules.d/kmonad.rules".text = ''KERNEL=="uinput", MODE="0660", GROUP="uinput", OPTIONS+="static_node=uinput"'';
+          "udev/rules.d/kmonad.rules".text =
+            ''KERNEL=="uinput", MODE="0660", GROUP="uinput", OPTIONS+="static_node=uinput"'';
         };
         systemd.services.kmonad = {
           description = "KMonad service";
