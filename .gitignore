@@ -57,6 +57,7 @@ qutebrowser/bookmarks
 qutebrowser/config.py
 qutebrowser/quickmarks
 qutebrowser/greasemonkey
+result
 retroarch/
 sage
 sops/

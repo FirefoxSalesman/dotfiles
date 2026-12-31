@@ -1347,6 +1347,7 @@
         "repeaters": "repeaters",
         "roll": "roll",
         "serena": "serena",
+        "slock": "slock",
         "sops-nix": "sops-nix",
         "stylix": "stylix",
         "system-manager": "system-manager",
@@ -1518,6 +1519,22 @@
       "original": {
         "type": "file",
         "url": "https://devimages-cdn.apple.com/design/resources/download/SF-Pro.dmg"
+      }
+    },
+    "slock": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1658108825,
+        "narHash": "sha256-1l/SBSNjl0H7VXfI6qS8OQS1c+7GIc7Rox8mS5kpecg=",
+        "owner": "FirefoxSalesman",
+        "repo": "slock",
+        "rev": "c4301267a599430e6dd95342ca98a0ce9de3e1e2",
+        "type": "github"
+      },
+      "original": {
+        "owner": "FirefoxSalesman",
+        "repo": "slock",
+        "type": "github"
       }
     },
     "sops-nix": {

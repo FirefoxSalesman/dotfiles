@@ -35,6 +35,7 @@
 + [ ] https://github.com/danielfleischer/consult-symbol
 + [ ] https://github.com/lanceberge/consult-jj
 + [ ] https://github.com/agzam/consult-zoxide.el
++ [ ] https://github.com/wmedrano/consult-agent-shell
 
 * TODO [#C] minecraft modding skill
 :PROPERTIES:
@@ -349,7 +350,7 @@ Attempt to set up the following:
 + [ ] mpd (maybe)
 + [X] gpu
 + [ ] sops (maybe)
-+ [ ] slock
++ [X] slock
 + [ ] doas (maybe)
 + [X] podman (for work)
 + [X] kmonad

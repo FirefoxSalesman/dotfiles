@@ -151,6 +151,11 @@
       flake = false;
     };
 
+    slock = {
+      url = "github:FirefoxSalesman/slock";
+      flake = false;
+    };
+
         # jj with git.ignore-LFS) from https://github.com/jj-vcs/jj/pull/9635
     jujutsu-lfs.url = "github:jj-vcs/jj/d89dd9c4ddcc1452e8683301a8f5301697e8cf7c";
   };
@@ -1145,7 +1150,7 @@ aliasesStr = concatStringsSep "\n"
     GTK2_RC_FILES = "/home/holschcc/.gtkrc-2.0";
     SSH_AUTH_SOCK = "$(gpgconf --list-dirs agent-ssh-socket)";
     _JAVA_AWT_WM_NONREPARENTING = "1";
-    PATH = "/home/holschcc/.nix-profile/bin:/home/holschcc/.local/bin:/run/system-manager/sw/bin:/usr/local/sbin:/usr/local/bin:/usr/bin:/usr/bin/site_perl:/usr/bin/vendor_perl:/usr/bin/core_perl";
+    PATH = "/run/wrappers/bin:/home/holschcc/.nix-profile/bin:/home/holschcc/.local/bin:/run/system-manager/sw/bin:/usr/local/sbin:/usr/local/bin:/usr/bin:/usr/bin/site_perl:/usr/bin/vendor_perl:/usr/bin/core_perl";
     OLLAMA_API_BASE = "http://127.0.0.1:11434";
     GEMINI_API_KEY = "TERM"; # This makes minuet happy
   };
@@ -2135,6 +2140,69 @@ I couldn't get olivetti to work.
         pkg
       ];
     };
+}
+#+end_src
+
+** Slock
+My custom =slock= build, exposed to users as a setuid wrapper in =/run/wrappers/bin=.
+#+begin_src nix-ts :tangle modules/slock.nix
+{ inputs, ... }:
+
+{
+  perSystem =
+    {
+      pkgs,
+      config,
+      ...
+    }:
+    {
+      overlayAttrs = { inherit (config.packages) slock; };
+
+      packages.slock = pkgs.stdenv.mkDerivation {
+        pname = "slock";
+        version = "1.4";
+        src = inputs.slock;
+
+        buildInputs = [
+          pkgs.xorgproto
+          pkgs.libx11
+          pkgs.libxext
+          pkgs.libxrandr
+          pkgs.libxcrypt
+        ];
+
+        postPatch = ''
+          rm -f slock slock.o explicit_bzero.o
+          sed -i '/chmod u+s/d' Makefile
+          sed -i \
+            -e 's|^INCS = .*|INCS = -I.|' \
+            -e 's|^LIBS = .*|LIBS = -lc -lcrypt -lX11 -lXext -lXrandr|' \
+            config.mk
+        '';
+
+        makeFlags = [
+          "CC:=$(CC)"
+        ];
+
+        installFlags = [
+          "PREFIX=${placeholder "out"}"
+          "MANPREFIX=${placeholder "out"}/share/man"
+        ];
+
+        meta = {
+          description = "Simple X display locker (Holscher's build)";
+          homepage = "https://github.com/FirefoxSalesman/slock";
+          license = pkgs.lib.licenses.mit;
+          mainProgram = "slock";
+          platforms = pkgs.lib.platforms.linux;
+        };
+      };
+    };
+
+  flake.systemManagerModules.slock = { nixosModulesPath, ... }: {
+    imports = [ (nixosModulesPath + "/programs/slock.nix") ];
+    programs.slock.enable = true;
+  };
 }
 #+end_src
 
@@ -10264,7 +10332,8 @@ in
       imports = with inputs.self.systemManagerModules; [
         keyboard
         ollama
-	extraPackages
+        extraPackages
+        slock
       ];
       nixpkgs.hostPlatform = "x86_64-linux";
       system-manager.allowAnyDistro = true;

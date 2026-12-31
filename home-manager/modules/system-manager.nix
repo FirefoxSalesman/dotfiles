@@ -31,7 +31,8 @@ in
       imports = with inputs.self.systemManagerModules; [
         keyboard
         ollama
-	extraPackages
+        extraPackages
+        slock
       ];
       nixpkgs.hostPlatform = "x86_64-linux";
       system-manager.allowAnyDistro = true;
