@@ -4,26 +4,6 @@
   lib,
   ...
 }:
-let
-  system = "x86_64-linux";
-  pkgs = import inputs.nixpkgs {
-    inherit system;
-    config = {
-      problems.handlers.posthog.broken = "warn"; # or "ignore"
-      allowUnfree = true;
-      nvidia.acceptLicense = true;
-      permittedInsecurePackages = [
-        "qutebrowser-3.7.0"
-      ];
-    };
-    overlays = [
-      inputs.emacs-overlay.overlay
-      inputs.emacs-init.overlay
-      self.overlays.default
-      # inputs.ewm.overlays.default
-    ];
-  };
-in
 {
   imports = with inputs; [
     home-manager.flakeModules.home-manager
@@ -39,29 +19,8 @@ in
         imports = [ inputs.self.homeModules."${name}" ];
       }) names;
 
-    homeConfigurations."holschcc@emacs" = inputs.home-manager.lib.homeManagerConfiguration {
-      inherit pkgs;
-      modules = [
-        inputs.self.homeModules.main
-        inputs.self.homeModules.emacs-host
-      ];
-    };
-    homeConfigurations."holschcc@work" = inputs.home-manager.lib.homeManagerConfiguration {
-      inherit pkgs;
-      modules = [
-        inputs.self.homeModules.main
-        inputs.self.homeModules.work-host
-      ];
-    };
-    homeConfigurations."holschcc@monitors" = inputs.home-manager.lib.homeManagerConfiguration {
-      inherit pkgs;
-      modules = [
-        inputs.self.homeModules.main
-        inputs.self.homeModules.monitors-host
-      ];
-    };
     homeModules.main =
-      { config, ... }:
+      { ... }:
       {
         imports =
           self.mkKeyedModules [
@@ -100,22 +59,16 @@ in
           ++ (with inputs; [
             emacs-init.homeModules.emacs-init
             emacs-init.homeModules.emacs-presets
-            nur.modules.homeManager.default
           ]);
 
-        home = {
-          username = "holschcc";
-          homeDirectory = "/home/${config.home.username}";
-
-          # This value determines the Home Manager release that your configuration is
-          # compatible with. This helps avoid breakage when a new Home Manager release
-          # introduces backwards incompatible changes.
-          #
-          # You should not change this value, even if you update Home Manager. If you do
-          # want to update the value, then make sure to first check the Home Manager
-          # release notes.
-          stateVersion = "23.05"; # Please read the comment before changing.
-        };
+        # This value determines the Home Manager release that your configuration is
+        # compatible with. This helps avoid breakage when a new Home Manager release
+        # introduces backwards incompatible changes.
+        #
+        # You should not change this value, even if you update Home Manager. If you do
+        # want to update the value, then make sure to first check the Home Manager
+        # release notes.
+        home.stateVersion = "23.05"; # Please read the comment before changing.
         # Let Home Manager install and manage itself.
         programs.home-manager.enable = true;
 

@@ -280,7 +280,7 @@ optimize() {
 }
 
 rebuild() {
-    ${lib.getExe nh} home switch -c $(printf "holschcc@" | cat - /etc/hostname)
+    system
 }
 
 system() {
@@ -306,6 +306,7 @@ help() {
     ${pkgs.coreutils}/bin/echo "eval: pretty nix eval"
     ${pkgs.coreutils}/bin/echo "diff: get the difference between 2 nix derivations"
     ${pkgs.coreutils}/bin/echo "system: switch system-manager config"
+    ${pkgs.coreutils}/bin/echo "rebuild: alias for system"
 }
 
 eval() {
@@ -369,26 +370,6 @@ MimeType=x-scheme-handler/org-protocol
   lib,
   ...
 }:
-let
-  system = "x86_64-linux";
-  pkgs = import inputs.nixpkgs {
-    inherit system;
-    config = {
-      problems.handlers.posthog.broken = "warn"; # or "ignore"
-      allowUnfree = true;
-      nvidia.acceptLicense = true;
-      permittedInsecurePackages = [
-        "qutebrowser-3.7.0"
-      ];
-    };
-    overlays = [
-      inputs.emacs-overlay.overlay
-      inputs.emacs-init.overlay
-      self.overlays.default
-      # inputs.ewm.overlays.default
-    ];
-  };
-in
 {
   imports = with inputs; [
     home-manager.flakeModules.home-manager
@@ -404,29 +385,8 @@ in
         imports = [ inputs.self.homeModules."${name}" ];
       }) names;
 
-    homeConfigurations."holschcc@emacs" = inputs.home-manager.lib.homeManagerConfiguration {
-      inherit pkgs;
-      modules = [
-        inputs.self.homeModules.main
-        inputs.self.homeModules.emacs-host
-      ];
-    };
-    homeConfigurations."holschcc@work" = inputs.home-manager.lib.homeManagerConfiguration {
-      inherit pkgs;
-      modules = [
-        inputs.self.homeModules.main
-        inputs.self.homeModules.work-host
-      ];
-    };
-    homeConfigurations."holschcc@monitors" = inputs.home-manager.lib.homeManagerConfiguration {
-      inherit pkgs;
-      modules = [
-        inputs.self.homeModules.main
-        inputs.self.homeModules.monitors-host
-      ];
-    };
     homeModules.main =
-      { config, ... }:
+      { ... }:
       {
         imports =
           self.mkKeyedModules [
@@ -465,22 +425,16 @@ in
           ++ (with inputs; [
             emacs-init.homeModules.emacs-init
             emacs-init.homeModules.emacs-presets
-            nur.modules.homeManager.default
           ]);
 
-        home = {
-          username = "holschcc";
-          homeDirectory = "/home/${config.home.username}";
-
-          # This value determines the Home Manager release that your configuration is
-          # compatible with. This helps avoid breakage when a new Home Manager release
-          # introduces backwards incompatible changes.
-          #
-          # You should not change this value, even if you update Home Manager. If you do
-          # want to update the value, then make sure to first check the Home Manager
-          # release notes.
-          stateVersion = "23.05"; # Please read the comment before changing.
-        };
+        # This value determines the Home Manager release that your configuration is
+        # compatible with. This helps avoid breakage when a new Home Manager release
+        # introduces backwards incompatible changes.
+        #
+        # You should not change this value, even if you update Home Manager. If you do
+        # want to update the value, then make sure to first check the Home Manager
+        # release notes.
+        home.stateVersion = "23.05"; # Please read the comment before changing.
         # Let Home Manager install and manage itself.
         programs.home-manager.enable = true;
 
@@ -1247,6 +1201,9 @@ Pywal integration: https://github.com/danth/stylix/issues/99
 
       stylix = {
         enable = true;
+        # Home Manager shares system-manager's pkgs; overlays cannot be set
+        # from the Home Manager side in that mode.
+        overlays.enable = false;
         polarity = "dark";
         targets.emacs.enable = false;
         image = ../../wallpaper.png;
@@ -10241,21 +10198,10 @@ Poor man's mcdev
      (substring name 0 (- (length name) 5)))))
 #+end_src
 
-* System Manager
+* System Manager Flake-Parts Options
+This is what lets us use the dendritic pattern on system-manager
 #+begin_src nix-ts :tangle modules/system-manager.nix
-{
-  inputs,
-  lib,
-  flake-parts-lib,
-  ...
-}:
-let
-  hosts = [
-    "emacs"
-    "work"
-    "monitors"
-  ];
-in
+{ lib, flake-parts-lib, ... }:
 {
   options.flake = flake-parts-lib.mkSubmoduleOptions {
     systemConfigs = lib.mkOption {
@@ -10270,48 +10216,110 @@ in
       description = "Reusable system-manager modules.";
     };
   };
+}
+#+end_src
 
-  config = {
-    flake.systemManagerModules.main = {
-      imports = with inputs.self.systemManagerModules; [
-        keyboard
-        ollama
-        extraPackages
-        slock
+* System Configs
+#+begin_src nix-ts :tangle modules/system-configs.nix
+{ inputs, ... }:
+let
+  homeForHost = host: {
+    home-manager.users.holschcc = {
+      imports = [
+        inputs.self.homeModules.main
+        inputs.self.homeModules."${host}-host"
       ];
-      nixpkgs.hostPlatform = "x86_64-linux";
-      system-manager.allowAnyDistro = true;
+    };
+  };
+
+  systemOverlays = [
+    inputs.emacs-overlay.overlay
+    inputs.emacs-init.overlay
+    inputs.nur.overlays.default
+    inputs.self.overlays.default
+    # inputs.ewm.overlays.default
+  ];
+in
+{
+  flake.systemManagerModules.main = {
+    imports = with inputs.self.systemManagerModules; [
+      keyboard
+      ollama
+      extraPackages
+      slock
+      home
+    ];
+    nixpkgs.hostPlatform = "x86_64-linux";
+    nixpkgs.config = {
+      problems.handlers.posthog.broken = "warn"; # or "ignore"
+      allowUnfree = true;
+      nvidia.acceptLicense = true;
+      permittedInsecurePackages = [
+        "qutebrowser-3.7.0"
+      ];
+    };
+    system-manager.allowAnyDistro = true;
+  };
+
+  flake.systemManagerModules.home = {
+    imports = [ inputs.home-manager.nixosModules.home-manager ];
+    home-manager = {
+      useGlobalPkgs = true;
+      useUserPackages = false;
+      enableLegacyProfileManagement = true;
     };
 
-    flake.systemConfigs = {
-      "emacs" = inputs.system-manager.lib.makeSystemConfig {
-        modules = [
-          inputs.self.systemManagerModules.main
+    # Shadow entry for the host account. Home Manager reads name, home, and
+    # uid from here; userborn ignores disabled users, so Arch keeps owning
+    # the real account.
+    users.users.holschcc = {
+      enable = false;
+      isNormalUser = true;
+      uid = 1000;
+      home = "/home/holschcc";
+      group = "users";
+    };
+
+    # Activation needs the host's nix-env (and systemctl) from /usr/bin.
+    systemd.services.home-manager-holschcc.path = [ "/usr" ];
+  };
+
+  flake.systemConfigs = {
+    "emacs" = inputs.system-manager.lib.makeSystemConfig {
+      modules = [
+        inputs.self.systemManagerModules.main
+        (homeForHost "emacs")
+        (
+          { config, ... }:
           {
             systemd.tmpfiles.packages = [
-              inputs.self.homeConfigurations."holschcc@emacs".config.targets.genericLinux.gpu.setupPackage
+              config.home-manager.users.holschcc.targets.genericLinux.gpu.setupPackage
             ];
             hosts.keyboardName = "pci-0000:00:14.0-usbv2-0:1:1.0-event-kbd";
           }
-        ];
-        overlays = [ inputs.self.overlays.default ];
-      };
-      "monitors" = inputs.system-manager.lib.makeSystemConfig {
-        modules = [ inputs.self.systemManagerModules.main ];
-        overlays = [ inputs.self.overlays.default ];
-      };
-      "work" = inputs.system-manager.lib.makeSystemConfig {
-        modules = [
-          inputs.self.systemManagerModules.main
-          inputs.self.systemManagerModules.docker
-        ];
-        overlays = [ inputs.self.overlays.default ];
-      };
+        )
+      ];
+      overlays = systemOverlays;
     };
+    "monitors" = inputs.system-manager.lib.makeSystemConfig {
+      modules = [
+        inputs.self.systemManagerModules.main
+        (homeForHost "monitors")
+      ];
+      overlays = systemOverlays;
+    };
+    "work" = inputs.system-manager.lib.makeSystemConfig {
+      modules = [
+        inputs.self.systemManagerModules.main
+        inputs.self.systemManagerModules.docker
+        (homeForHost "work")
+      ];
+      overlays = systemOverlays;
+    };
+  };
 
-    perSystem = { system, ... }: {
-      packages.system-manager = inputs.system-manager.packages.${system}.default;
-    };
+  perSystem = { system, ... }: {
+    packages.system-manager = inputs.system-manager.packages.${system}.default;
   };
 }
 #+end_src

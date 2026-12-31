@@ -26,7 +26,7 @@
         }
         
         rebuild() {
-            ${lib.getExe nh} home switch -c $(printf "holschcc@" | cat - /etc/hostname)
+            system
         }
         
         system() {
@@ -52,6 +52,7 @@
             ${pkgs.coreutils}/bin/echo "eval: pretty nix eval"
             ${pkgs.coreutils}/bin/echo "diff: get the difference between 2 nix derivations"
             ${pkgs.coreutils}/bin/echo "system: switch system-manager config"
+            ${pkgs.coreutils}/bin/echo "rebuild: alias for system"
         }
         
         eval() {

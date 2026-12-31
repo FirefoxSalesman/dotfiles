@@ -14,6 +14,9 @@
 
       stylix = {
         enable = true;
+        # Home Manager shares system-manager's pkgs; overlays cannot be set
+        # from the Home Manager side in that mode.
+        overlays.enable = false;
         polarity = "dark";
         targets.emacs.enable = false;
         image = ../../wallpaper.png;
