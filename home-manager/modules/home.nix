@@ -13,7 +13,6 @@
       # Let Home Manager install and manage itself.
       programs.home-manager.enable = true;
 
-      nix.nixPath = [ "nixpkgs=${inputs.nixpkgs}" ];
       targets.genericLinux.gpu.enable = true;
     };
 

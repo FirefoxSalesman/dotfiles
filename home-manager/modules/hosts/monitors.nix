@@ -1,8 +1,9 @@
-{ inputs, self, ... }:
-{
-  flake = {
-    homeModules.monitors-host = {
-      imports = self.mkHomeModules [ "personalMachine" ];
+{ self, ... }:
+let
+  host = self.factory.host {
+    name = "monitors";
+    features = [ "personalMachine" ];
+    home = {
       hosts = {
         xrandr-command = ''
           xrandr --output DP-4 --primary --mode 1920x1080 --output DVI-I-1 --mode 1920x1200
@@ -15,13 +16,9 @@
       };
       programs.qutebrowser.settings.qt.force_software_rendering = "chromium";
     };
-
-    systemConfigs.monitors = inputs.system-manager.lib.makeSystemConfig {
-      modules = [
-        inputs.self.systemManagerModules.main
-        { home-manager.users.holschcc.imports = self.mkHomeModules [ "monitors-host" ]; }
-      ];
-      overlays = self.systemOverlays;
-    };
   };
+in
+{
+  flake.homeModules.monitors-host = host.homeModules.monitors-host;
+  flake.systemConfigs.monitors = host.systemConfigs.monitors;
 }

@@ -30,7 +30,7 @@
         }
         
         system() {
-            PATH=${sudoShim}/bin:$PATH nix run ~/.config/home-manager#system-manager -- switch --flake ~/.config/home-manager#$(cat /etc/hostname) --sudo
+            PATH=${sudoShim}/bin:$PATH ${lib.getExe self'.packages.system-manager} switch --flake ~/.config/home-manager#$(cat /etc/hostname) --sudo
         }
         
         update() {

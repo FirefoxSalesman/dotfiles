@@ -103,7 +103,6 @@
             "highlight"
             "describe"
             "emacsclient"
-            "file-links"
             "obr"
           ];
           targets.agents.enable = true;
@@ -143,7 +142,7 @@
                 namesDeferred = [ "agent-shell-mode" ];
                 actions = [
                   "(lambda () (display-line-numbers-mode -1))"
-                  "(local! completion-at-point-functions (list 'agent-shell--command-completion-at-point 'agent-shell--file-completion-at-point 'cape-file 'cape-dict 'cape-dabbrev))"
+                  "(local! completion-at-point-functions (list 'agent-shell--command-completion-at-point 'agent-shell---completion-at-point 'cape-file 'cape-dict 'cape-dabbrev))"
                 ];
               }
             ];

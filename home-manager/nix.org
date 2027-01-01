@@ -1,4 +1,4 @@
-#+title: Holscher's Home Manager Config
+#+title: Holscher's System Manager Config
 #+startup: overview
 #+auto_tangle: t
 * Flake
@@ -284,7 +284,7 @@ rebuild() {
 }
 
 system() {
-    PATH=${sudoShim}/bin:$PATH nix run ~/.config/home-manager#system-manager -- switch --flake ~/.config/home-manager#$(cat /etc/hostname) --sudo
+    PATH=${sudoShim}/bin:$PATH ${lib.getExe self'.packages.system-manager} switch --flake ~/.config/home-manager#$(cat /etc/hostname) --sudo
 }
 
 update() {
@@ -367,22 +367,34 @@ MimeType=x-scheme-handler/org-protocol
   self,
   inputs,
   lib,
+  flake-parts-lib,
   ...
 }:
 {
+  options.flake = flake-parts-lib.mkSubmoduleOptions {
+    factory = lib.mkOption {
+      type = lib.types.attrsOf lib.types.unspecified;
+      default = { };
+      description = "Factory aspect functions.";
+    };
+  };
+
   imports = with inputs; [
     home-manager.flakeModules.home-manager
     flake-parts.flakeModules.easyOverlay
     wrapper-modules.flakeModules.wrappers
   ];
-  systems = [ "x86_64-linux" ];
-  flake = {
-    mkHomeModules =
-      names:
-      lib.map (name: {
-        key = name;
-        imports = [ inputs.self.homeModules."${name}" ];
-      }) names;
+
+  config = {
+    systems = [ "x86_64-linux" ];
+    flake = {
+      mkHomeModules =
+        names:
+        lib.map (name: {
+          key = name;
+          imports = [ inputs.self.homeModules."${name}" ];
+        }) names;
+    };
   };
 }
 #+end_src
@@ -2657,41 +2669,44 @@ https://gist.github.com/rosholger/e519c04243ae7ccb5bbf7ebef3f1cec2
 
 ** Nix
 #+begin_src nix-ts :tangle modules/development/nix.nix
-{ self, ... }:
+{ self, inputs, ... }:
 
 {
-  flake.homeModules.nix = {
-    imports = self.mkHomeModules [
-      "org"
-      "editorTools"
-    ];
-    hosts.oglotModes = [ "nix-ts" ];
-    programs.emacs.init = {
-      ide.languages.nix.enable = true;
-      # Yoinked from heks-emacs
-      completions.tempel.templates.nix-ts-mode = {
-        buildphase = ''> "buildPhase= ''' " n (p " Build Instructions ") n " ''';"'';
-        checkPhase = ''> "checkPhase= ''' " n (p " ") n " ''';"'';
-        configurephase = ''> "configurePhase= ''' " n (p " ") n " ''';"'';
-        fixupphase = ''> "fixupPhase= ''' " n (p " ") n " ''';"'';
-        distphase = ''> "distPhase= ''' " n (p " ") n " ''';"'';
-        patchphase = ''> "patchPhase= ''' " n (p " ") n " ''';"'';
-        unpackphase = ''> "unpackPhase= ''' " n (p " ") n " ''';"'';
-        installCheckPhasephase = ''> "installCheckPhasePhase= ''' " n (p " ") n " ''';"'';
-        installphase = ''> "installphase= '''" n p " mkdir -p $out/bin" n> "for f in $(find . -executable -type f);" n> "do" n> "cp $f $out/bin" n> "done}" n> " ''';"'';
-        gitpackage = ''
-          "{ lib" n ", stdenv" n ", fetchFromGitHub" n ", " (p "inputs") n ", " (p "inputs") n "}:" n n>
-          "stdenv.mkDerivation rec {" n> "pname = \"" (p "" pkgn nil) "\";" n> "version = \"" p "\";" n n>
-          "src = fetchFromGitHub {" n> "owner = \"" (p "" own) "\";" n> "repo = \"" (s pkgn) "\";" n>
-          "rev = \"" "v''${version}" "\";" n> "sha256 = \"" "''${lib.fakeSha256}" "\";" n> "};" n n>
-          "nativeBuildInputs = [ " (p "makeWrapper") " ];" n n> "BuildInputs = [ " (p) " ];" n n>
-          "meta = with lib; {" n>
-          "homepage = \"" "https://github.com/" (s own) "/" (s pkgn) "\";" n>
-          "description = \"" (p) "\";" n>
-          "license = licenses." (p (completing-read "License: " '("agpl3" "asl20" "bsd1" "bsd2" "bsd3" "free" "gpl2" "gpl2Only" "gpl2Plus" "gpl3" "gpl3Only" "gpl3Plus" "isc" "lgpl21Only" "lgpl21Plus" "lgpl2Only" "lgpl2Plus" "lgpl3" "lgpl3Only" "mit" "mpl20" "ofl" "unfree"))) ";" n>
-          "maintainers = with maintainers; [ " (s own) " ];" n>
-          "platforms = platforms."
-          (p (completing-read "Platform: " '("all" "allBut" "arm" "cygwin" "darwin" "freebsd" "gnu" "i686" "illumos" "linux" "mesaPlatforms" "mips" "netbsd" "none" "openbsd" "unix" "x86"))) ";" n> q "};" n> "}"'';
+  flake = {
+    nix.nixPath = [ "nixpkgs=${inputs.nixpkgs}" ];
+    homeModules.nix = {
+      imports = self.mkHomeModules [
+        "org"
+        "editorTools"
+      ];
+      hosts.oglotModes = [ "nix-ts" ];
+      programs.emacs.init = {
+        ide.languages.nix.enable = true;
+        # Yoinked from heks-emacs
+        completions.tempel.templates.nix-ts-mode = {
+          buildphase = ''> "buildPhase= ''' " n (p " Build Instructions ") n " ''';"'';
+          checkPhase = ''> "checkPhase= ''' " n (p " ") n " ''';"'';
+          configurephase = ''> "configurePhase= ''' " n (p " ") n " ''';"'';
+          fixupphase = ''> "fixupPhase= ''' " n (p " ") n " ''';"'';
+          distphase = ''> "distPhase= ''' " n (p " ") n " ''';"'';
+          patchphase = ''> "patchPhase= ''' " n (p " ") n " ''';"'';
+          unpackphase = ''> "unpackPhase= ''' " n (p " ") n " ''';"'';
+          installCheckPhasephase = ''> "installCheckPhasePhase= ''' " n (p " ") n " ''';"'';
+          installphase = ''> "installphase= '''" n p " mkdir -p $out/bin" n> "for f in $(find . -executable -type f);" n> "do" n> "cp $f $out/bin" n> "done}" n> " ''';"'';
+          gitpackage = ''
+            "{ lib" n ", stdenv" n ", fetchFromGitHub" n ", " (p "inputs") n ", " (p "inputs") n "}:" n n>
+            "stdenv.mkDerivation rec {" n> "pname = \"" (p "" pkgn nil) "\";" n> "version = \"" p "\";" n n>
+            "src = fetchFromGitHub {" n> "owner = \"" (p "" own) "\";" n> "repo = \"" (s pkgn) "\";" n>
+            "rev = \"" "v''${version}" "\";" n> "sha256 = \"" "''${lib.fakeSha256}" "\";" n> "};" n n>
+            "nativeBuildInputs = [ " (p "makeWrapper") " ];" n n> "BuildInputs = [ " (p) " ];" n n>
+            "meta = with lib; {" n>
+            "homepage = \"" "https://github.com/" (s own) "/" (s pkgn) "\";" n>
+            "description = \"" (p) "\";" n>
+            "license = licenses." (p (completing-read "License: " '("agpl3" "asl20" "bsd1" "bsd2" "bsd3" "free" "gpl2" "gpl2Only" "gpl2Plus" "gpl3" "gpl3Only" "gpl3Plus" "isc" "lgpl21Only" "lgpl21Plus" "lgpl2Only" "lgpl2Plus" "lgpl3" "lgpl3Only" "mit" "mpl20" "ofl" "unfree"))) ";" n>
+            "maintainers = with maintainers; [ " (s own) " ];" n>
+            "platforms = platforms."
+            (p (completing-read "Platform: " '("all" "allBut" "arm" "cygwin" "darwin" "freebsd" "gnu" "i686" "illumos" "linux" "mesaPlatforms" "mips" "netbsd" "none" "openbsd" "unix" "x86"))) ";" n> q "};" n> "}"'';
+        };
       };
     };
   };
@@ -8161,7 +8176,6 @@ Return the original TEXT if no command matched."
             "highlight"
             "describe"
             "emacsclient"
-            "file-links"
             "obr"
           ];
           targets.agents.enable = true;
@@ -8201,7 +8215,7 @@ Return the original TEXT if no command matched."
                 namesDeferred = [ "agent-shell-mode" ];
                 actions = [
                   "(lambda () (display-line-numbers-mode -1))"
-                  "(local! completion-at-point-functions (list 'agent-shell--command-completion-at-point 'agent-shell--file-completion-at-point 'cape-file 'cape-dict 'cape-dabbrev))"
+                  "(local! completion-at-point-functions (list 'agent-shell--command-completion-at-point 'agent-shell---completion-at-point 'cape-file 'cape-dict 'cape-dabbrev))"
                 ];
               }
             ];
@@ -10086,7 +10100,6 @@ This enables & whatever general settings it might need to do its job
       # Let Home Manager install and manage itself.
       programs.home-manager.enable = true;
 
-      nix.nixPath = [ "nixpkgs=${inputs.nixpkgs}" ];
       targets.genericLinux.gpu.enable = true;
     };
 
@@ -10120,86 +10133,55 @@ This enables & whatever general settings it might need to do its job
 #+begin_src nix-ts :tangle modules/system-configs.nix
 { inputs, self, ... }:
 {
-  flake = {
-    systemOverlays = [
-      inputs.emacs-overlay.overlay
-      inputs.emacs-init.overlay
-      inputs.nur.overlays.default
-      inputs.self.overlays.default
-      # inputs.ewm.overlays.default
+  flake.systemManagerModules.main = {
+    home-manager.users.holschcc.imports =
+      self.mkHomeModules [
+        "reader"
+        "eshell"
+        "bash"
+        "chat"
+        "dashboard"
+        "dashTemplate"
+        "gptelVc"
+        "mcp"
+        "nix"
+        "elisp"
+        "emacs"
+        "emacsTheme"
+        "exwm"
+        # "ewm"
+        "wm"
+        "fileManager"
+        "web"
+        "qutebrowserTheme"
+        "minuet"
+        "webAgent"
+        "transparency"
+        "posframes"
+        "proced"
+        "media"
+        "notifications"
+        "passwordManagement"
+        # "sage"
+        "shellConfig"
+        "modeline"
+        "denote"
+        "spellcheck"
+      ]
+      ++ (with inputs; [
+        emacs-init.homeModules.emacs-init
+        emacs-init.homeModules.emacs-presets
+      ]);
+    imports = with inputs.self.systemManagerModules; [
+      canary
+      ollama
+      extraPackages
+      slock
+      home
     ];
-    homeModules = {
-      singleMonitorMachine = {
-        hosts = {
-          xrandr-command = ''
-            xrandr --setprovideroutputsource modesetting NVIDIA-0
-            xrandr --auto
-            xrandr --dpi 96
-          '';
-          exwm.monitors = [ ''0 "eDP-1-1"'' ];
-          wantBattery = true;
-        };
-      };
-      personalMachine.imports = self.mkHomeModules [
-        "gaming"
-        "ledger"
-        "webdev"
-        "torBrowser"
-        "personalAgents"
-        "gptelPersonal"
-        "minecraft"
-        "personalChat"
-      ];
-    };
-
-    systemManagerModules.main = {
-      home-manager.users.holschcc.imports =
-        self.mkHomeModules [
-          "reader"
-          "eshell"
-          "bash"
-          "chat"
-          "dashboard"
-          "dashTemplate"
-          "gptelVc"
-          "mcp"
-          "nix"
-          "elisp"
-          "emacs"
-          "emacsTheme"
-          "exwm"
-          # "ewm"
-          "wm"
-          "fileManager"
-          "web"
-          "qutebrowserTheme"
-          "minuet"
-          "webAgent"
-          "transparency"
-          "posframes"
-          "proced"
-          "media"
-          "notifications"
-          "passwordManagement"
-          # "sage"
-          "shellConfig"
-          "modeline"
-          "denote"
-          "spellcheck"
-        ]
-        ++ (with inputs; [
-          emacs-init.homeModules.emacs-init
-          emacs-init.homeModules.emacs-presets
-        ]);
-      imports = with inputs.self.systemManagerModules; [
-        canary
-        ollama
-        extraPackages
-        slock
-        home
-      ];
-      nixpkgs.hostPlatform = "x86_64-linux";
-      nixpkgs.config = {
+    nixpkgs = {
+      hostPlatform = "x86_64-linux";
+      config = {
         problems.handlers.posthog.broken = "warn"; # or "ignore"
         allowUnfree = true;
         nvidia.acceptLicense = true;
@@ -10207,8 +10189,8 @@ This enables & whatever general settings it might need to do its job
           "qutebrowser-3.7.0"
         ];
       };
-      system-manager.allowAnyDistro = true;
     };
+    system-manager.allowAnyDistro = true;
   };
 
   perSystem = { system, ... }: {
@@ -10220,60 +10202,135 @@ This enables & whatever general settings it might need to do its job
 * Hosts
 Each of these modules is a machine that I use.
 
+** Factory
+Constructs configs & mostly gets rid of boilerplate
+#+begin_src nix-ts :tangle modules/hosts/factory.nix
+{
+  self,
+  inputs,
+  lib,
+  ...
+}:
+{
+  flake.factory.host =
+    {
+      name,
+      features ? [ ],
+      home ? null,
+      systemModules ? [ ],
+    }:
+    let
+      hostModule = "${name}-host";
+    in
+    {
+      homeModules."${hostModule}".imports =
+        self.mkHomeModules features ++ lib.optional (home != null) home;
+
+      systemConfigs.${name} = inputs.system-manager.lib.makeSystemConfig {
+        modules = [
+          self.systemManagerModules.main
+          {
+            home-manager.users.holschcc.imports = self.mkHomeModules [ hostModule ];
+          }
+        ]
+        ++ systemModules;
+        overlays = [
+          inputs.emacs-overlay.overlay
+          inputs.emacs-init.overlay
+          inputs.nur.overlays.default
+          inputs.self.overlays.default
+          # inputs.ewm.overlays.default
+        ];
+      };
+    };
+}
+#+end_src
+
+** Helpers
+Collections of features that are reused across multiple hosts
+#+begin_src nix-ts :tangle modules/hosts/helpers.nix
+{ self, ... }:
+{
+  flake.homeModules = {
+    singleMonitorMachine = {
+      hosts = {
+        xrandr-command = ''
+          xrandr --setprovideroutputsource modesetting NVIDIA-0
+          xrandr --auto
+          xrandr --dpi 96
+        '';
+        exwm.monitors = [ ''0 "eDP-1-1"'' ];
+        wantBattery = true;
+      };
+    };
+    personalMachine.imports = self.mkHomeModules [
+      "gaming"
+      "ledger"
+      "webdev"
+      "torBrowser"
+      "personalAgents"
+      "gptelPersonal"
+      "minecraft"
+      "personalChat"
+    ];
+  };
+}
+#+end_src
+
 ** Emacs
 My personal laptop
 #+begin_src nix-ts :tangle modules/hosts/emacs.nix
-{ inputs, self, ... }:
-{
-  flake = {
-    homeModules.emacs-host = {
+{ self, ... }:
+let
+  host = self.factory.host {
+    name = "emacs";
+    features = [
+      "personalMachine"
+      "singleMonitorMachine"
+      "voice"
+    ];
+    home = {
       targets.genericLinux.gpu.nvidia = {
         enable = true;
         sha256 = "sha256-CqsFGNtTz3PEEtx/MrvIUMqV6DnYkj0N5L/0LByRac4=";
         version = "580.196.07";
       };
-      imports = self.mkHomeModules [
-        "personalMachine"
-        "singleMonitorMachine"
-        "voice"
-      ];
     };
-
-    systemConfigs.emacs = inputs.system-manager.lib.makeSystemConfig {
-      modules = [
-        inputs.self.systemManagerModules.main
-        { home-manager.users.holschcc.imports = self.mkHomeModules [ "emacs-host" ]; }
-        (
-          { config, ... }:
-          {
-            systemd.tmpfiles.packages = [
-              config.home-manager.users.holschcc.targets.genericLinux.gpu.setupPackage
-            ];
-            hosts.keyboardName = "pci-0000:00:14.0-usbv2-0:1:1.0-event-kbd";
-          }
-        )
-      ];
-      overlays = self.systemOverlays;
-    };
+    systemModules = [
+      (
+        { config, ... }:
+        {
+          systemd.tmpfiles.packages = [
+            config.home-manager.users.holschcc.targets.genericLinux.gpu.setupPackage
+          ];
+          hosts.keyboardName = "pci-0000:00:14.0-usbv2-0:1:1.0-event-kbd";
+        }
+      )
+    ];
   };
+in
+{
+  flake.homeModules.emacs-host = host.homeModules.emacs-host;
+  flake.systemConfigs.emacs = host.systemConfigs.emacs;
 }
 #+end_src
 
 ** Work
 #+begin_src nix-ts :tangle modules/hosts/work.nix
-{ inputs, self, ... }:
-{
-  flake = {
-    homeModules.work-host = { pkgs, ... }: {
-      imports = self.mkHomeModules [
-        "c"
-        "singleMonitorMachine"
-        "workAgents"
-        "jinja"
-        "jira"
-        "python"
-        "dataLangs"
-      ];
+{ self, ... }:
+let
+  host = self.factory.host {
+    name = "work";
+    features = [
+      "c"
+      "singleMonitorMachine"
+      "workAgents"
+      "jinja"
+      "jira"
+      "python"
+      "dataLangs"
+    ];
+    home = { pkgs, ... }: {
       home.packages = [ pkgs.firefox ];
       programs.emacs.init = {
         ide.languages.rust.enable = true;
@@ -10287,26 +10344,23 @@ My personal laptop
         '';
       };
     };
-
-    systemConfigs.work = inputs.system-manager.lib.makeSystemConfig {
-      modules = [
-        inputs.self.systemManagerModules.main
-        inputs.self.systemManagerModules.docker
-        { home-manager.users.holschcc.imports = self.mkHomeModules [ "work-host" ]; }
-      ];
-      overlays = self.systemOverlays;
-    };
+    systemModules = [ self.systemManagerModules.docker ];
   };
+in
+{
+  flake.homeModules.work-host = host.homeModules.work-host;
+  flake.systemConfigs.work = host.systemConfigs.work;
 }
 #+end_src
 
 ** Monitors
 #+begin_src nix-ts :tangle modules/hosts/monitors.nix
-{ inputs, self, ... }:
-{
-  flake = {
-    homeModules.monitors-host = {
-      imports = self.mkHomeModules [ "personalMachine" ];
+{ self, ... }:
+let
+  host = self.factory.host {
+    name = "monitors";
+    features = [ "personalMachine" ];
+    home = {
       hosts = {
         xrandr-command = ''
           xrandr --output DP-4 --primary --mode 1920x1080 --output DVI-I-1 --mode 1920x1200
@@ -10319,15 +10373,11 @@ My personal laptop
       };
       programs.qutebrowser.settings.qt.force_software_rendering = "chromium";
     };
-
-    systemConfigs.monitors = inputs.system-manager.lib.makeSystemConfig {
-      modules = [
-        inputs.self.systemManagerModules.main
-        { home-manager.users.holschcc.imports = self.mkHomeModules [ "monitors-host" ]; }
-      ];
-      overlays = self.systemOverlays;
-    };
   };
+in
+{
+  flake.homeModules.monitors-host = host.homeModules.monitors-host;
+  flake.systemConfigs.monitors = host.systemConfigs.monitors;
 }
 #+end_src
 

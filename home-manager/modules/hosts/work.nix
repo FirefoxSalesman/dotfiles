@@ -1,16 +1,17 @@
-{ inputs, self, ... }:
-{
-  flake = {
-    homeModules.work-host = { pkgs, ... }: {
-      imports = self.mkHomeModules [
-        "c"
-        "singleMonitorMachine"
-        "workAgents"
-        "jinja"
-        "jira"
-        "python"
-        "dataLangs"
-      ];
+{ self, ... }:
+let
+  host = self.factory.host {
+    name = "work";
+    features = [
+      "c"
+      "singleMonitorMachine"
+      "workAgents"
+      "jinja"
+      "jira"
+      "python"
+      "dataLangs"
+    ];
+    home = { pkgs, ... }: {
       home.packages = [ pkgs.firefox ];
       programs.emacs.init = {
         ide.languages.rust.enable = true;
@@ -24,14 +25,10 @@
         '';
       };
     };
-
-    systemConfigs.work = inputs.system-manager.lib.makeSystemConfig {
-      modules = [
-        inputs.self.systemManagerModules.main
-        inputs.self.systemManagerModules.docker
-        { home-manager.users.holschcc.imports = self.mkHomeModules [ "work-host" ]; }
-      ];
-      overlays = self.systemOverlays;
-    };
+    systemModules = [ self.systemManagerModules.docker ];
   };
+in
+{
+  flake.homeModules.work-host = host.homeModules.work-host;
+  flake.systemConfigs.work = host.systemConfigs.work;
 }

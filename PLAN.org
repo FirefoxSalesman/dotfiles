@@ -223,18 +223,8 @@ Should resemble eat-eshell-mode
 :ORIGINAL_SIZE: 0
 :END:
 
-+ [X] dash only has the startx line if we use xorg (use an option)
-+ [X] ollama module (for agents. Make it start with startx.)
-+ [X] Shell aliases is a module.
-+ [X] Bash and fish get modules. They're pulled in by Eshell and ghostel.
-+ [X] Create options for Bufler.
-+ [X] Make oglot nice
 + [ ] Hydras should be built by a function, then pulled into the framework.
   - [ ] Should have the shape hydra = { pre post map = {group = { key = { function docs }}}}
-+ [X] Hosts becomes a section of the config, & each host gets its own subsection.
-+ [ ] Host factory
-+ [X] System manager owns home manager
-+ [ ] Figure out modules
 + [ ] It is important that we get the emacs module split up further & ingested by its dependents. This will let the system manager modules have an easy time.
 
 * TODO [#C] Evaluate hm-wrapper-modules
