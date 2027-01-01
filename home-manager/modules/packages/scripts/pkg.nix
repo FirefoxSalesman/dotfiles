@@ -68,29 +68,29 @@
         }
         
         template() {
-          nix flake init --template "https://flakehub.com/f/the-nix-way/dev-templates/*#$(getTemplates)"
-          ${pkgs.direnv}/bin/direnv allow
+            nix flake init --template "https://flakehub.com/f/the-nix-way/dev-templates/*#$(getTemplates)"
+            ${pkgs.direnv}/bin/direnv allow
         }
         
         list() {
-          yay -Qq
+            yay -Qq
         }
         
         case "$1" in
-          diff ) diff ''${@:2} ;;
-          eval ) eval ''${@:2} ;;
-          optimize ) optimize ;;
-          update ) update ;;
-          add ) yay -S ''${@:2} ;;
-          rm ) yay -Rs ''${@:2} ;;
-          flake ) nix flake ''${@:2} ;;
-          tmp ) nix-shell -p ''${@:2};;
-          rebuild ) rebuild ;;
-          system ) system ;;
-          template ) template ;;
-          query ) list | ${pkgs.ripgrep}/bin/rg ''${@:2} ;;
-          search ) ${lib.getExe nh} search ''${@:2} ;;
-          help ) help ;;
+            diff ) diff ''${@:2} ;;
+            eval ) eval ''${@:2} ;;
+            optimize ) optimize ;;
+            update ) update ;;
+            add ) yay -S ''${@:2} ;;
+            rm ) yay -Rs ''${@:2} ;;
+            flake ) nix flake ''${@:2} ;;
+            tmp ) nix-shell -p ''${@:2};;
+            rebuild ) rebuild ;;
+            system ) system ;;
+            template ) template ;;
+            query ) list | ${pkgs.ripgrep}/bin/rg ''${@:2} ;;
+            search ) ${lib.getExe nh} search ''${@:2} ;;
+            help ) help ;;
         esac
       '';
     };

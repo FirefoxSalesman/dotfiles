@@ -209,20 +209,6 @@
 }
 #+end_src
 
-** Obr
-Org-mode issue tracker built from its flake (needs its pinned Rust nightly).
-
-#+begin_src nix-ts :tangle modules/packages/obr.nix
-{ inputs, ... }:
-{
-  perSystem =
-    { system, ... }:
-    {
-      overlayAttrs.obr = inputs.obr.packages.${system}.default;
-    };
-}
-#+end_src
-
 ** Scripts
 *** HDMI Helper
 #+begin_src nix-ts :tangle modules/packages/scripts/hdmi-helper.nix
@@ -322,29 +308,29 @@ getTemplates() {
 }
 
 template() {
-  nix flake init --template "https://flakehub.com/f/the-nix-way/dev-templates/*#$(getTemplates)"
-  ${pkgs.direnv}/bin/direnv allow
+    nix flake init --template "https://flakehub.com/f/the-nix-way/dev-templates/*#$(getTemplates)"
+    ${pkgs.direnv}/bin/direnv allow
 }
 
 list() {
-  yay -Qq
+    yay -Qq
 }
 
 case "$1" in
-  diff ) diff ''${@:2} ;;
-  eval ) eval ''${@:2} ;;
-  optimize ) optimize ;;
-  update ) update ;;
-  add ) yay -S ''${@:2} ;;
-  rm ) yay -Rs ''${@:2} ;;
-  flake ) nix flake ''${@:2} ;;
-  tmp ) nix-shell -p ''${@:2};;
-  rebuild ) rebuild ;;
-  system ) system ;;
-  template ) template ;;
-  query ) list | ${pkgs.ripgrep}/bin/rg ''${@:2} ;;
-  search ) ${lib.getExe nh} search ''${@:2} ;;
-  help ) help ;;
+    diff ) diff ''${@:2} ;;
+    eval ) eval ''${@:2} ;;
+    optimize ) optimize ;;
+    update ) update ;;
+    add ) yay -S ''${@:2} ;;
+    rm ) yay -Rs ''${@:2} ;;
+    flake ) nix flake ''${@:2} ;;
+    tmp ) nix-shell -p ''${@:2};;
+    rebuild ) rebuild ;;
+    system ) system ;;
+    template ) template ;;
+    query ) list | ${pkgs.ripgrep}/bin/rg ''${@:2} ;;
+    search ) ${lib.getExe nh} search ''${@:2} ;;
+    help ) help ;;
 esac
 #+end_src
 
@@ -1950,7 +1936,6 @@ I couldn't get olivetti to work.
       environment.systemPackages = with pkgs; [
         wget
         zbar
-        obr
         # scripts
         ezf
         hdmihelper
@@ -6561,6 +6546,7 @@ NEG subtracts if it is true."
    :model 'nvidia/nemotron-3.5-super-vl:free)
   (setopt gptel-agent-preset 'subagent))
 #+end_src
+
 ** Gptel
 https://sukany.cz/blog/2026-03-23-emacs-gptel-setup/
 #+begin_src nix-ts :tangle modules/ai/gptel.nix :noweb yes
@@ -6599,6 +6585,7 @@ https://sukany.cz/blog/2026-03-23-emacs-gptel-setup/
       imports = self.mkHomeModules [
         "org"
         "popper"
+	"agentTools"
       ];
 
       programs.emacs.init = {
@@ -7996,9 +7983,18 @@ Return the original TEXT if no command matched."
 
 #+end_src
 
-** MCP
-#+begin_src nix-ts :tangle modules/ai/mcp.nix
-{ inputs, ... }:
+** Agent Tools
+This contains the skills, mcp servers, & other tools. Used by both traditional agents & gptel
+
+We're running:
++ Serena: Generalized lsp support
++ Emacs mcp server (lets the agent do org things & gives an elisp eval tool)
++ Nixos mcp server (lets the agent get nix packages/options)
++ Emacs skills (for dired, mostly)
++ Caveman (saves tokens in opencode. Useful for stretching your budget of $0)
++ Obr is an issue tracker by John Weigley. The MCP seems to be broken, but we've got a skill that opencode wrote.
+#+begin_src nix-ts :tangle modules/ai/agent-tools.nix
+{ inputs, self, ... }:
 {
   perSystem =
     {
@@ -8010,7 +8006,10 @@ Return the original TEXT if no command matched."
       epkgs = pkgs.emacs.pkgs;
     in
     {
-      overlayAttrs.serena = inputs.serena.packages.${system}.default;
+      overlayAttrs = {
+        serena = inputs.serena.packages.${system}.default;
+        obr = inputs.obr.packages.${system}.default;
+      };
       emacsOverlayAttrs.mcp-server = epkgs.callPackage epkgs.trivialBuild {
         pname = "emacs-mcp-server";
         version = "0.7.0";
@@ -8021,7 +8020,7 @@ Return the original TEXT if no command matched."
       };
     };
 
-  flake.homeModules.mcp =
+  flake.homeModules.agentTools =
     {
       pkgs,
       lib,
@@ -8029,44 +8028,141 @@ Return the original TEXT if no command matched."
       ...
     }:
     {
-      programs.mcp = {
-        enable = true;
-        servers = {
-          nixos = {
-            enabled = true;
-            command = lib.getExe pkgs.mcp-nixos;
+      imports = [ inputs.agent-skills.homeManagerModules.default ];
+      programs = {
+        agent-skills = {
+          enable = true;
+          sources.emacs = {
+            path = inputs.emacs-skills;
+            subdir = "skills";
           };
-          serena = {
-            enabled = true;
-            command = lib.getExe pkgs.serena;
-            args = [
-              "start-mcp-server"
-              "--headless"
-            ];
+          sources.grug.path = inputs.grug-skill;
+          sources.obr = {
+            path = self;
+            subdir = "skills";
           };
-          emacs = {
-            enabled = true;
-            command = lib.getExe pkgs.socat;
-            args = [
-              "-"
-              "UNIX-CONNECT:${config.home.homeDirectory}/.cache/emacs/emacs-mcp-server.sock"
-            ];
+          skills.enable = [
+            "caveman"
+            "dired"
+            "open"
+            "select"
+            "highlight"
+            "describe"
+            "emacsclient"
+            "obr"
+          ];
+          targets.agents.enable = true;
+        };
+
+        mcp = {
+          enable = true;
+          servers = {
+            nixos = {
+              enabled = true;
+              command = lib.getExe pkgs.mcp-nixos;
+            };
+            serena = {
+              enabled = true;
+              command = lib.getExe pkgs.serena;
+              args = [
+                "start-mcp-server"
+                "--headless"
+              ];
+            };
+            emacs = {
+              enabled = true;
+              command = lib.getExe pkgs.socat;
+              args = [
+                "-"
+                "UNIX-CONNECT:${config.home.homeDirectory}/.cache/emacs/emacs-mcp-server.sock"
+              ];
+            };
           };
         };
-      };
 
-      programs.emacs.init.usePackage.mcp-server = {
-        enable = true;
-        hook = [
-          {
-            names = [ "emacs-startup" ];
-            actions = [ "'mcp-server-start-unix" ];
-          }
-        ];
-        setopt.mcp-server-socket-directory = ''"~/.cache/emacs/"'';
+        emacs.init.usePackage.mcp-server = {
+          enable = true;
+          hook = [
+            {
+              names = [ "emacs-startup" ];
+              actions = [ "'mcp-server-start-unix" ];
+            }
+          ];
+          setopt.mcp-server-socket-directory = ''"~/.cache/emacs/"'';
+        };
       };
     };
 }
+#+end_src
+
+#+begin_src markdown-ts :tangle skills/obr/SKILL.md
+---
+name: obr
+description: Use the obr issue tracker to inspect, create, update, close, and link issues in PLAN.org-backed workspaces, through OBR MCP tools or the obr CLI. Use when working with obr, PLAN.org issues, project backlogs, dependency graphs, or issue IDs.
+---
+
+# Use obr
+
+`obr` is a local-first issue tracker. It stores a per-machine SQLite cache in `.obr/` and syncs to the tracked `PLAN.org` surface. Never edit `.obr/` by hand; use `obr` commands or the OBR MCP tools.
+
+## Choose the interface
+
+- If OBR MCP tools are loaded, prefer them for normal issue work. They expose the same storage contract and auto-flush mutations.
+- Use the `obr` CLI for bulk work, shell pipelines, sync/status checks, and commands the MCP surface does not expose.
+- For CLI automation, always request machine output (`--json`, or `--format toon` when compact output helps), set `RUST_LOG=error`, and set `--actor` (or `OBR_ACTOR`) for audit attribution.
+- Check exit codes before parsing output. Structured errors go to stderr.
+
+## Find the workspace
+
+Run commands from inside the workspace. Discover it with `obr where --json`.
+
+- New workspace: `obr init --prefix <prefix>`.
+- Fresh checkout with `PLAN.org` but no `.obr/`: `obr init && obr sync --import-only --rebuild`.
+- `PLAN.org` is the tracked source; `.obr/` is cache and should stay ignored by version control.
+
+## MCP tools and CLI equivalents
+
+|MCP tool             |CLI equivalent                                                                                             |Purpose                                                                        |
+|---------------------|-----------------------------------------------------------------------------------------------------------|-------------------------------------------------------------------------------|
+|`project_overview`   |`obr ready --json`, `obr blocked --json`, `obr stats --format json`                                        |Summarize project health, counts, blocked and ready work.                      |
+|`list_issues`        |`obr list --json`, `obr search <text> --format json`                                                       |List or search issues; MCP supports `queries[]` for batches.                   |
+|`show_issue`         |`obr show <id> --json`                                                                                     |Full details for one issue; MCP supports `ids[]`.                              |
+|`create_issue`       |`obr create "Title" ... --json`, `obr q "Title"`                                                           |Create issues; MCP supports `issues[]`. Search first to avoid duplicates.      |
+|`update_issue`       |`obr update <id> ... --json`, `obr comments add <id> --message ...`                                        |Change fields, labels, status, assignee, or comments; MCP supports `updates[]`.|
+|`close_issue`        |`obr close <id> --reason "..." --json`                                                                     |Close issues with close metadata; MCP supports `ids[]`.                        |
+|`manage_dependencies`|`obr dep add <issue> <depends-on> --type blocks --json`, `obr dep list <id> --direction both --format json`|Add, remove, or list dependency edges; MCP supports `operations[]`.            |
+
+MCP resources include `obr://project/info`, `obr://issues/{id}`, `obr://schema`, `obr://labels`, `obr://issues/ready`, `obr://issues/blocked`, `obr://issues/in_progress`, `obr://issues/deferred`, `obr://issues/bottlenecks`, `obr://coordination/status`, `obr://graph/health`, and `obr://events/recent`. MCP prompts include `triage`, `status_report`, `plan_next_work`, and `polish_backlog`.
+
+## Standard workflow
+
+1. **Orient.** Start with `project_overview` or `obr ready --json`. Use `obr ready` rather than hand-rolled status filters; project policy defines readiness. For multi-agent work, inspect `obr coordination status --json` before touching existing `in_progress` claims.
+2. **Search before creating.** Use `obr search "<term>" --format json` or `list_issues`/`obr list --json`. Inspect an issue with `show_issue`/`obr show <id> --json`.
+3. **Claim.** Atomically set assignee and in-progress with `obr update <id> --claim --actor <name> --json`. Do not blindly reclaim a fresh or active claim; if a claim looks stale, inspect coordination evidence and leave an audit comment first.
+4. **Work.** If new work is discovered, create a linked issue with `obr create "..." --deps discovered-from:<id> --json`.
+5. **Record progress.** Update fields with `obr update <id> ... --json`; add investigation notes with `obr comments add <id> --message "..." --json`. Use `--description-file` for multi-paragraph descriptions instead of fragile shell quoting.
+6. **Close.** Check open blockers, then run `obr close <id> --reason "Completed: <proof>" --json`. Use `--suggest-next` to see newly unblocked work. Do not set `--status closed` through `update`.
+7. **Sync.** Mutations normally auto-flush to `PLAN.org`, but run `obr sync --flush-only` as an idempotent final check before handoff.
+
+## Issues and dependencies
+
+- Useful fields: title, description, status (`open`, `in_progress`, `deferred`, `closed`), priority (`0` critical through `4` backlog), type (`task`, `bug`, `feature`, etc.), labels, assignee, parent, estimate, due date, defer date, and external reference.
+- For dependency commands, `obr dep add <issue> <depends-on> --type blocks` means `<issue>` is blocked by `<depends-on>`. List with `obr dep list <id> --direction both --format json`; check for cycles with `obr dep cycles --json`.
+- Close or unassign work you cannot finish; do not leave stale `in_progress` claims.
+- Use `obr doctor --json` if storage or schema health looks wrong. Do not migrate schemas implicitly; follow the explicit `obr doctor migrate-schema plan` → receipt token → `apply` flow.
+
+## Sync and safety
+
+- `obr` never commits, pushes, pulls, or installs git hooks. Commit code and the tracked `PLAN.org` together yourself; never commit `.obr/`.
+- `obr sync` only writes inside `.obr/` and the tracked `PLAN.org` unless explicitly allowed.
+- If `PLAN.org` was edited by hand, import or merge before flushing: `obr sync --import-only` or `obr sync --merge`. Check state with `obr sync --status --json`.
+- Conflict markers and invalid data are rejected on import; do not bypass guards casually. Back up or inspect before `--force`.
+- For unfamiliar commands or output shapes, use:
+  - `obr capabilities --format json`
+  - `obr robot-docs guide`
+  - `obr schema commands --format json`
+  - `obr <command> --help`
+
 #+end_src
 
 ** Agents
@@ -8074,25 +8170,149 @@ Return the original TEXT if no command matched."
 { inputs, self, ... }:
 {
   perSystem =
-    { config, pkgs, ... }:
+    { pkgs, ... }:
+    {
+      emacsOverlayAttrs.agent-shell-sidebar =
+        let
+          epkgs = pkgs.emacs.pkgs;
+        in
+        (epkgs.callPackage epkgs.trivialBuild rec {
+          pname = "agent-shell-sidebar";
+          version = "current";
+          src = inputs.agent-shell-sidebar;
+
+          propagatedUserEnvPkgs = with epkgs; [
+            agent-shell
+          ];
+
+          buildInputs = propagatedUserEnvPkgs;
+        });
+    };
+
+  flake.homeModules.agents = { pkgs, ... }: {
+    imports = self.mkHomeModules [
+      "agentTools"
+      "markdown"
+      "vertico"
+    ];
+
+    home.packages = [ pkgs.pi-acp ];
+    programs = {
+      pi-coding-agent = {
+        enable = true;
+        models.providers = {
+          ollama = {
+            api = "openai-completions";
+            apiKey = "ollama";
+            baseUrl = "http://localhost:11434/v1";
+            models = [
+              { id = "qwen2.5:3b"; }
+              { id = "lfm2.5:8b"; }
+              { id = "nanbeige/Nanbeige4.3-3B:q4_k_m"; }
+            ];
+          };
+        };
+        settings = {
+          defaultModel = "lfm2.5:8b";
+          defaultProvider = "ollama";
+          compaction = {
+            enabled = true;
+            keepRecentTokens = 20000;
+            reserveTokens = 16384;
+          };
+        };
+      };
+
+      emacs.init.usePackage = {
+        agent-shell = {
+          enable = true;
+          setopt.agent-shell-session-restore-verbosity = "'full";
+          hook = [
+            {
+              namesDeferred = [ "agent-shell-mode" ];
+              actions = [
+                "(lambda () (display-line-numbers-mode -1))"
+                "(local! completion-at-point-functions (list 'agent-shell--command-completion-at-point 'agent-shell---completion-at-point 'cape-file 'cape-dict 'cape-dabbrev))"
+              ];
+            }
+          ];
+          generalOne.global-leader = {
+            "a" = "'(:ignore t)";
+            "as" = "'agent-shell";
+            "ar" = "'agent-shell-send-region";
+          };
+          config = ''
+            (with-eval-after-load 'evil-collection-agent-shell
+              (efs/evil-collection-remap 'evil-collection-agent-shell-setup
+               'insert agent-shell-mode-map
+               "S-<return>" nil
+               "S-RET" nil))
+          '';
+        };
+
+        ob-agent-shell = {
+          enable = true;
+          after = [
+            "agent-shell"
+            "org"
+          ];
+          babel = "agent-shell";
+        };
+
+        agent-shell-sidebar = {
+          enable = true;
+          generalOne.project-prefix-map.a = "'agent-shell-sidebar-toggle";
+          setopt.agent-shell-sidebar-minimum-width = ''"25%"'';
+        };
+      };
+    };
+  };
+}
+#+end_src
+
+*** Personal
+I have a strong preference to opencode, mainly due to its generous free plan
+#+begin_src nix-ts :tangle modules/ai/personal-agents.nix
+{ self, ... }:
+
+{
+  flake.homeModules.personalAgents = {
+    imports = self.mkHomeModules [ "agents" ];
+    programs =
+      let
+        roboLaws = ''
+          - When you are in a JJ repository, always start a new change before doing any work, & describe that change after you finish your work.
+          - If you're trying to find something in a codebase, you should prefer the codebase-memory tools over standard read/grep tools.
+          - Always talk like grug.
+        '';
+      in
+      {
+        emacs.init.usePackage = {
+          agent-shell.setopt.agent-shell-opencode-default-model-id = ''"opencode/deepseek-v4.1-flash-free"'';
+          agent-shell-sidebar.setopt.agent-shell-sidebar-default-config = "(agent-shell-opencode-make-agent-config)";
+        };
+        opencode = {
+          enable = true;
+          enableMcpIntegration = true;
+          context = roboLaws;
+        };
+      };
+  };
+}
+#+end_src
+
+*** Work
+I can only use cursor or local models on the work machine. I am also encouraged to stack the cursors in a pyramid shape for whatever reason.
+#+begin_src nix-ts :tangle modules/ai/work-agents.nix
+{ self, inputs, ... }:
+{
+  perSystem =
+    { pkgs, config, ... }:
     let
       epkgs = pkgs.emacs.pkgs;
     in
     {
       emacsOverlayAttrs = {
-        agent-shell-sidebar = (
-          epkgs.callPackage epkgs.trivialBuild rec {
-            pname = "agent-shell-sidebar";
-            version = "current";
-            src = inputs.agent-shell-sidebar;
-
-            propagatedUserEnvPkgs = with epkgs; [
-              agent-shell
-            ];
-
-            buildInputs = propagatedUserEnvPkgs;
-          }
-        );
         agent-ui = config.packages.agent-ui;
         agent-workspace = (
           epkgs.callPackage epkgs.trivialBuild rec {
@@ -8119,6 +8339,7 @@ Return the original TEXT if no command matched."
           }
         );
       };
+
       packages.agent-ui = (
         epkgs.callPackage epkgs.trivialBuild rec {
           pname = "agent-ui";
@@ -8140,180 +8361,43 @@ Return the original TEXT if no command matched."
       );
     };
 
-  flake.homeModules = {
-    agents = { pkgs, ... }: {
-      imports =
-        with inputs;
-        [
-          agent-skills.homeManagerModules.default
-        ]
-        ++ self.mkHomeModules [
-          "markdown"
-          "vertico"
+  flake.homeModules.workAgents = { pkgs, ... }: {
+    imports = self.mkHomeModules [ "agents" ];
+    home.packages = [ pkgs.cursor-cli ];
+    programs.emacs.init.usePackage = {
+      agent-shell-sidebar.setopt.agent-shell-sidebar-default-config = "(agent-shell-cursor-make-agent-config)";
+      agent-shell = {
+        config = ''
+          <<Work Agent Shell Config>>
+        '';
+        custom.agent-shell-cursor-acp-command = [
+          ''"cursor-agent"''
+          ''"acp"''
         ];
-
-      home.packages = [ pkgs.pi-acp ];
-      programs = {
-        agent-skills = {
-          enable = true;
-          sources.emacs = {
-            path = inputs.emacs-skills;
-            subdir = "skills";
-          };
-          sources.grug = {
-            path = inputs.grug-skill;
-            # subdir = "caveman";
-          };
-          sources.obr = {
-            path = self;
-            subdir = "skills";
-          };
-          skills.enable = [
-            "caveman"
-            "dired"
-            "open"
-            "select"
-            "highlight"
-            "describe"
-            "emacsclient"
-            "obr"
-          ];
-          targets.agents.enable = true;
-        };
-
-        pi-coding-agent = {
-          enable = true;
-          models.providers = {
-            ollama = {
-              api = "openai-completions";
-              apiKey = "ollama";
-              baseUrl = "http://localhost:11434/v1";
-              models = [
-                { id = "qwen2.5:3b"; }
-                { id = "lfm2.5:8b"; }
-                { id = "nanbeige/Nanbeige4.3-3B:q4_k_m"; }
-              ];
-            };
-          };
-          settings = {
-            defaultModel = "lfm2.5:8b";
-            defaultProvider = "ollama";
-            compaction = {
-              enabled = true;
-              keepRecentTokens = 20000;
-              reserveTokens = 16384;
-            };
-          };
-        };
-
-        emacs.init.usePackage = {
-          agent-shell = {
-            enable = true;
-            setopt.agent-shell-session-restore-verbosity = "'full";
-            hook = [
-              {
-                namesDeferred = [ "agent-shell-mode" ];
-                actions = [
-                  "(lambda () (display-line-numbers-mode -1))"
-                  "(local! completion-at-point-functions (list 'agent-shell--command-completion-at-point 'agent-shell---completion-at-point 'cape-file 'cape-dict 'cape-dabbrev))"
-                ];
-              }
-            ];
-            generalOne.global-leader = {
-              "a" = "'(:ignore t)";
-              "as" = "'agent-shell";
-              "ar" = "'agent-shell-send-region";
-            };
-            config = ''
-              (with-eval-after-load 'evil-collection-agent-shell
-                (efs/evil-collection-remap 'evil-collection-agent-shell-setup
-                 'insert agent-shell-mode-map
-                 "S-<return>" nil
-                 "S-RET" nil))
-            '';
-          };
-
-          ob-agent-shell = {
-            enable = true;
-            after = [
-              "agent-shell"
-              "org"
-            ];
-            babel = "agent-shell";
-          };
-
-          agent-shell-sidebar = {
-            enable = true;
-            generalOne.project-prefix-map.a = "'agent-shell-sidebar-toggle";
-            setopt.agent-shell-sidebar-minimum-width = ''"25%"'';
-          };
-        };
       };
-    };
 
-    personalAgents = {
-      imports = self.mkHomeModules [ "agents" ];
-      programs =
-        let
-          roboLaws = ''
-            - When you are in a JJ repository, always start a new change before doing any work, & describe that change after you finish your work.
-            - If you're trying to find something in a codebase, you should prefer the codebase-memory tools over standard read/grep tools.
-            - Always talk like grug.
-          '';
-        in
-        {
-          emacs.init.usePackage = {
-            agent-shell.setopt.agent-shell-opencode-default-model-id = ''"opencode/deepseek-v4.1-flash-free"'';
-            agent-shell-sidebar.setopt.agent-shell-sidebar-default-config = "(agent-shell-opencode-make-agent-config)";
-          };
-          opencode = {
-            enable = true;
-            enableMcpIntegration = true;
-            context = roboLaws;
-          };
-        };
-    };
-    workAgents = { pkgs, ... }: {
-      imports = self.mkHomeModules [ "agents" ];
-      home.packages = [ pkgs.cursor-cli ];
-      programs.emacs.init.usePackage = {
-        agent-shell-sidebar.setopt.agent-shell-sidebar-default-config = "(agent-shell-cursor-make-agent-config)";
-        agent-shell = {
-          config = ''
-            <<Agent Shell Config>>
-          '';
-          custom.agent-shell-cursor-acp-command = [
-            ''"cursor-agent"''
-            ''"acp"''
-          ];
-        };
+      agent-ui = {
+        enable = true;
+        after = [ "agent-shell" ];
+        config = ''
+          (agent-ui-mode 1)
+            (with-eval-after-load 'evil
+              (evil-set-initial-state 'agent-ui-canvas-mode 'emacs))
+        '';
+      };
 
-        agent-ui = {
-          enable = true;
-          after = [ "agent-shell" ];
-          config = ''
-            (agent-ui-mode 1)
-              (with-eval-after-load 'evil
-                (evil-set-initial-state 'agent-ui-canvas-mode 'emacs))
-          '';
-        };
-
-        agent-workspace = {
-          enable = true;
-          extraPackages = [
-            pkgs.jujutsu
-            pkgs.obr
-          ];
-          setopt.agent-workspace-kind = "'cursor";
-          generalOne.global-leader."PA" = "'agent-workspace-open";
-        };
+      agent-workspace = {
+        enable = true;
+        extraPackages = [ pkgs.jujutsu ];
+        setopt.agent-workspace-kind = "'cursor";
+        generalOne.global-leader."PA" = "'agent-workspace-open";
       };
     };
   };
 }
 #+end_src
 
-#+name: Agent Shell Config
+#+name: Work Agent Shell Config
 #+begin_src emacs-lisp
 ;; Cursor writes ~/.cursor/plans/*.plan.md only after the client
 ;; answers cursor/create_plan.  agent-shell currently replies
@@ -8464,76 +8548,6 @@ ORIG-FUN is `agent-shell--on-request'.  ARGS are its keyword arguments."
 (advice-add
  'agent-shell--on-request
  :around #'efs/agent-shell-open-cursor-plan-advice)
-#+end_src
-
-#+begin_src markdown-ts :tangle skills/obr/SKILL.md
----
-name: obr
-description: Use the obr issue tracker to inspect, create, update, close, and link issues in PLAN.org-backed workspaces, through OBR MCP tools or the obr CLI. Use when working with obr, PLAN.org issues, project backlogs, dependency graphs, or issue IDs.
----
-
-# Use obr
-
-`obr` is a local-first issue tracker. It stores a per-machine SQLite cache in `.obr/` and syncs to the tracked `PLAN.org` surface. Never edit `.obr/` by hand; use `obr` commands or the OBR MCP tools.
-
-## Choose the interface
-
-- If OBR MCP tools are loaded, prefer them for normal issue work. They expose the same storage contract and auto-flush mutations.
-- Use the `obr` CLI for bulk work, shell pipelines, sync/status checks, and commands the MCP surface does not expose.
-- For CLI automation, always request machine output (`--json`, or `--format toon` when compact output helps), set `RUST_LOG=error`, and set `--actor` (or `OBR_ACTOR`) for audit attribution.
-- Check exit codes before parsing output. Structured errors go to stderr.
-
-## Find the workspace
-
-Run commands from inside the workspace. Discover it with `obr where --json`.
-
-- New workspace: `obr init --prefix <prefix>`.
-- Fresh checkout with `PLAN.org` but no `.obr/`: `obr init && obr sync --import-only --rebuild`.
-- `PLAN.org` is the tracked source; `.obr/` is cache and should stay ignored by version control.
-
-## MCP tools and CLI equivalents
-
-|MCP tool             |CLI equivalent                                                                                             |Purpose                                                                        |
-|---------------------|-----------------------------------------------------------------------------------------------------------|-------------------------------------------------------------------------------|
-|`project_overview`   |`obr ready --json`, `obr blocked --json`, `obr stats --format json`                                        |Summarize project health, counts, blocked and ready work.                      |
-|`list_issues`        |`obr list --json`, `obr search <text> --format json`                                                       |List or search issues; MCP supports `queries[]` for batches.                   |
-|`show_issue`         |`obr show <id> --json`                                                                                     |Full details for one issue; MCP supports `ids[]`.                              |
-|`create_issue`       |`obr create "Title" ... --json`, `obr q "Title"`                                                           |Create issues; MCP supports `issues[]`. Search first to avoid duplicates.      |
-|`update_issue`       |`obr update <id> ... --json`, `obr comments add <id> --message ...`                                        |Change fields, labels, status, assignee, or comments; MCP supports `updates[]`.|
-|`close_issue`        |`obr close <id> --reason "..." --json`                                                                     |Close issues with close metadata; MCP supports `ids[]`.                        |
-|`manage_dependencies`|`obr dep add <issue> <depends-on> --type blocks --json`, `obr dep list <id> --direction both --format json`|Add, remove, or list dependency edges; MCP supports `operations[]`.            |
-
-MCP resources include `obr://project/info`, `obr://issues/{id}`, `obr://schema`, `obr://labels`, `obr://issues/ready`, `obr://issues/blocked`, `obr://issues/in_progress`, `obr://issues/deferred`, `obr://issues/bottlenecks`, `obr://coordination/status`, `obr://graph/health`, and `obr://events/recent`. MCP prompts include `triage`, `status_report`, `plan_next_work`, and `polish_backlog`.
-
-## Standard workflow
-
-1. **Orient.** Start with `project_overview` or `obr ready --json`. Use `obr ready` rather than hand-rolled status filters; project policy defines readiness. For multi-agent work, inspect `obr coordination status --json` before touching existing `in_progress` claims.
-2. **Search before creating.** Use `obr search "<term>" --format json` or `list_issues`/`obr list --json`. Inspect an issue with `show_issue`/`obr show <id> --json`.
-3. **Claim.** Atomically set assignee and in-progress with `obr update <id> --claim --actor <name> --json`. Do not blindly reclaim a fresh or active claim; if a claim looks stale, inspect coordination evidence and leave an audit comment first.
-4. **Work.** If new work is discovered, create a linked issue with `obr create "..." --deps discovered-from:<id> --json`.
-5. **Record progress.** Update fields with `obr update <id> ... --json`; add investigation notes with `obr comments add <id> --message "..." --json`. Use `--description-file` for multi-paragraph descriptions instead of fragile shell quoting.
-6. **Close.** Check open blockers, then run `obr close <id> --reason "Completed: <proof>" --json`. Use `--suggest-next` to see newly unblocked work. Do not set `--status closed` through `update`.
-7. **Sync.** Mutations normally auto-flush to `PLAN.org`, but run `obr sync --flush-only` as an idempotent final check before handoff.
-
-## Issues and dependencies
-
-- Useful fields: title, description, status (`open`, `in_progress`, `deferred`, `closed`), priority (`0` critical through `4` backlog), type (`task`, `bug`, `feature`, etc.), labels, assignee, parent, estimate, due date, defer date, and external reference.
-- For dependency commands, `obr dep add <issue> <depends-on> --type blocks` means `<issue>` is blocked by `<depends-on>`. List with `obr dep list <id> --direction both --format json`; check for cycles with `obr dep cycles --json`.
-- Close or unassign work you cannot finish; do not leave stale `in_progress` claims.
-- Use `obr doctor --json` if storage or schema health looks wrong. Do not migrate schemas implicitly; follow the explicit `obr doctor migrate-schema plan` → receipt token → `apply` flow.
-
-## Sync and safety
-
-- `obr` never commits, pushes, pulls, or installs git hooks. Commit code and the tracked `PLAN.org` together yourself; never commit `.obr/`.
-- `obr sync` only writes inside `.obr/` and the tracked `PLAN.org` unless explicitly allowed.
-- If `PLAN.org` was edited by hand, import or merge before flushing: `obr sync --import-only` or `obr sync --merge`. Check state with `obr sync --status --json`.
-- Conflict markers and invalid data are rejected on import; do not bypass guards casually. Back up or inspect before `--force`.
-- For unfamiliar commands or output shapes, use:
-  - `obr capabilities --format json`
-  - `obr robot-docs guide`
-  - `obr schema commands --format json`
-  - `obr <command> --help`
-
 #+end_src
 
 * Multimedia
@@ -10143,7 +10157,6 @@ This enables & whatever general settings it might need to do its job
         "dashboard"
         "dashTemplate"
         "gptelVc"
-        "mcp"
         "nix"
         "elisp"
         "emacs"

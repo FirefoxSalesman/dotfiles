@@ -10,7 +10,6 @@
         "dashboard"
         "dashTemplate"
         "gptelVc"
-        "mcp"
         "nix"
         "elisp"
         "emacs"

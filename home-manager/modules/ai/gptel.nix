@@ -33,6 +33,7 @@
       imports = self.mkHomeModules [
         "org"
         "popper"
+	"agentTools"
       ];
 
       programs.emacs.init = {

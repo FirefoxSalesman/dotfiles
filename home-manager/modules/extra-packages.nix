@@ -7,7 +7,6 @@
       environment.systemPackages = with pkgs; [
         wget
         zbar
-        obr
         # scripts
         ezf
         hdmihelper

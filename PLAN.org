@@ -225,7 +225,6 @@ Should resemble eat-eshell-mode
 
 + [ ] Hydras should be built by a function, then pulled into the framework.
   - [ ] Should have the shape hydra = { pre post map = {group = { key = { function docs }}}}
-+ [ ] It is important that we get the emacs module split up further & ingested by its dependents. This will let the system manager modules have an easy time.
 
 * TODO [#C] Evaluate hm-wrapper-modules
 :PROPERTIES:
